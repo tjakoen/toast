@@ -31,8 +31,8 @@ Fragments render in a Durable Object and swap on every phone.
 
 ## Resume card
 
-- Stopped: Engine ported to src/render.ts with tests and decision 0005, committed locally as 346f42d.
-- Next: Render a counter fragment through the engine in room.ts and add the 20-phone counter test page.
-- Waiting on: Owner consent to push 346f42d, and an auditor review of the port.
+- Stopped: Counter rules, the engine-rendered counter fragment, public/counter.html and the audit fixes are committed locally through 3e2a3ee; the first wrangler deploy was not run.
+- Next: After Tjakoen says yes, run bunx wrangler deploy, then open /counter.html?code=QWXZ on 20 phones and confirm every phone swaps the counter.
+- Waiting on: Tjakoen yes for the first wrangler deploy and for pushing 4 local commits to main.
 - Ended: handoff
-- Left: 2026-12-19T06:20:44.401Z by claude on Tjakoens-MacBook-Air.local
+- Left: 2026-12-19T06:40:05.926Z by opencode (deepseek-v4.1-flash-free) on Tjakoens-MacBook-Air.local

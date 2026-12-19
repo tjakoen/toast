@@ -25,8 +25,8 @@ touched:
   - artifacts/reviews/2026-12-19-m0-spike-audit.md
   - artifacts/runs/2026-12-19-m0-counter-and-page.md
 gates: pass
-diffstat: 12 files changed, 721 insertions(+), 32 deletions(-)
-unpushed: 4 | push is owner-gated
+diffstat: 12 files changed, 726 insertions(+), 36 deletions(-)
+unpushed: 5 | push is owner-gated
 verifiedBy: independent reviewer subagent that did not write the port or this run, plus a two-socket wrangler dev check of the Durable Object broadcast
 doctor: 20 checks, 0 failing, 2 due; carried worktree-isolation and AGENTS.md symlink warnings
 ---
@@ -128,7 +128,8 @@ literal <x-item /> inside a script body is untouched.
   around textarea or quoted props).
 - plans/adopt-grain-dashboard-v1.md and plans/adopt-grain-native-pwa-v1.md were left untracked.
 - The pantry doctor warnings for worktree isolation and the missing AGENTS.md symlink were
-  carried, not fixed in this run.
+  carried, not fixed in this run. The resume card in plans/m0-spike.md names the next deploy
+  step.
 
 ## What needs human eyes
 

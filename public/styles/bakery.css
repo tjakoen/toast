@@ -263,3 +263,7 @@ body.oven:not(.in-town) { box-shadow: inset 0 0 0 7px var(--toast-grass); }
 
 /* With the arena under a game, the big banner gives its room to the game. */
 body.has-arena .oven-banner { display: none; }
+
+/* The page above the arena scrolls on its own, so no button ever hides behind the strip. */
+body.has-arena { height: 100vh; height: 100dvh; overflow: hidden; }
+body.has-arena main { height: calc(100vh - var(--arena-h, 0px)); height: calc(100dvh - var(--arena-h, 0px)); overflow-y: auto; box-sizing: border-box; }

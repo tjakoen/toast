@@ -30,7 +30,7 @@ The walkable lobby: painted sprites on a CSS 3D ground, voting by standing in a 
 - [x] Halloween and Christmas seasons in the town: ground, props, tint, falling leaves or snow and a plaque tint, switched by the stage's data-season attribute or ?season= on the page (tools/town/season.py).
 - [x] Set data-season from the room's theme when the town is wired to the room socket.
 - [x] Season hats: every toast with a hat anchor wears a Santa hat at Christmas or a witch hat at Halloween, replacing its normal hat (Ana keeps her painted headphones).
-- [ ] Move the prototype's colors onto the toast.css tokens (it hardcodes them today).
+- [x] The town HUD colors read the toast.css tokens (trim, wood edge, glow, matcha, jam) with the old values as fallbacks; the ink and accent stay fixed because the HUD plaques are wood in every color scheme.
 - [x] Wire the prototype to the room socket.
 
 ## Gate

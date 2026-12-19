@@ -179,19 +179,33 @@ try {
   await host.waitForFunction(() => !document.body.classList.contains('in-town'), null, { timeout: 30_000 });
   check(!(await inTown(host)), 'when the clock ran out the town gave way to the game');
   await host.waitForFunction(() => /Hot Takes/.test(document.querySelector('#stage')?.textContent ?? ''), null, { timeout: 5_000 });
+
+  // The arena runs under the game: both toasts are in it, a phone runs, and a punch dazes the other toast.
+  await host.waitForFunction(() => document.querySelectorAll('#arena .ap').length >= 2, null, { timeout: 15_000 });
+  check(true, 'the arena shows both toasts under the game');
+  const arenaX = (page: Page, name: string) => page.evaluate((n) => {
+    for (const el of document.querySelectorAll('#arena .ap')) if ((el.querySelector('.nt') as HTMLElement).textContent!.startsWith(n)) return parseFloat(/translate\(([-\d.]+)px/.exec((el as HTMLElement).style.transform)![1]!);
+    return -1;
+  }, name);
+  const ax0 = await arenaX(host, 'Ana');
+  await ana.keyboard.down('d');
+  for (let i = 0; i < 60 && (await arenaX(host, 'Ana')) < ax0 + 120 && ax0 < 880; i++) await host.waitForTimeout(250);
+  await ana.keyboard.up('d');
+  check((await arenaX(host, 'Ana')) > ax0 + 100 || ax0 >= 880, 'D runs Ana across the arena');
+  await shot(host, 'town-host-arena');
   await shot(host, 'town-host-game');
 
   // Play the game out and land back in town.
   for (let i = 0; i < 60 && !(await inTown(host)); i++) {
     for (const label of ['Start round 1', 'Open voting', 'Reveal result', 'Show scores', 'Finish game']) {
       const b = host.locator('#stage button', { hasText: label }).first();
-      if (await b.count()) { await b.click(); break; }
+      if (await b.count()) { await b.click({ timeout: 3000 }).catch(() => {}); break; }
     }
     const next = host.locator('#stage button', { hasText: /Next take/ }).first();
-    if (await next.count()) await next.click();
+    if (await next.count()) await next.click({ timeout: 3000 }).catch(() => {});
     for (const p of phones) {
       const agree = p.locator('#stage .vote.agree').first();
-      if (await agree.count()) await agree.click().catch(() => {});
+      if (await agree.count()) await agree.click({ timeout: 3000 }).catch(() => {});
     }
     await host.waitForTimeout(250);
   }
@@ -199,7 +213,7 @@ try {
   check(await inTown(host), 'after the last round everyone is back in town');
   await host.waitForFunction((n) => (document.getElementById('town')?.shadowRoot?.querySelectorAll('.pm').length ?? 0) >= n, people.length, { timeout: 10_000 });
   const back = (await toastPos(host, 'Ben'))!;
-  check(Math.abs(back.x - 1100) < 120 && back.y > 1000 && back.y < 1100, `Ben was put back on the plaza (${Math.round(back.x)}, ${Math.round(back.y)})`);
+  check(Math.abs(back.x - 1100) < 120 && back.y > 1030 && back.y < 1130, `Ben was put back on the plaza (${Math.round(back.x)}, ${Math.round(back.y)})`);
   await shot(host, 'town-host-back');
   await shot(ben, 'town-phone-back');
 

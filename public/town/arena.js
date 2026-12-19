@@ -85,7 +85,7 @@
     // The host shows the whole floor. A phone is too narrow for that, so it zooms in and follows you.
     k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.28 * vh) / H);
     mount.style.height = `${Math.round(H * k)}px`;
-    document.body.style.paddingBottom = on ? `${Math.round(H * k) + 10}px` : '';
+    document.documentElement.style.setProperty('--arena-h', on ? `${Math.round(H * k)}px` : '0px');
     document.body.classList.toggle('has-arena', on);
     place();
   }

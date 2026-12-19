@@ -55,9 +55,16 @@ def ground_svg():
         seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % WD
         c = ['#FFFFFF', '#F6D36B', '#F2A3B3', '#C9B8F2'][i % 4]
         s += f'<g class="fl-g" fill="{c}"><circle cx="{x}" cy="{y}" r="3"/><circle cx="{x+4}" cy="{y+3}" r="3"/><circle cx="{x-2}" cy="{y+4}" r="3"/></g>'
-    # dirt paths
-    for d in ['M1040 990 C 900 1060 760 1080 640 1110', 'M1160 990 C 1300 1060 1440 1100 1560 1170', 'M1100 1000 V1300']:
-        s += f'<path d="{d}" stroke="#B49766" stroke-width="86" fill="none" stroke-linecap="round"/><path d="{d}" stroke="url(#dirt)" stroke-width="74" fill="none" stroke-linecap="round"/>'
+    # dirt paths: one network that runs from the plaza to every building's door, feathered into the grass
+    s += '<defs><filter id="feather" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="4"/></filter></defs>'
+    PATHS = ['M1040 1000 C 980 1090 920 1160 885 1262', 'M1160 1000 C 1260 1080 1420 1160 1540 1268', 'M1100 1000 V1420',
+             'M880 820 C 760 850 610 830 500 792', 'M1320 800 C 1450 806 1590 800 1700 786', 'M900 960 C 780 1010 660 1000 600 1010']
+    for d in PATHS:
+        s += f'<path d="{d}" stroke="#8F7648" stroke-opacity=".55" stroke-width="96" fill="none" stroke-linecap="round" filter="url(#feather)"/>'
+    for d in PATHS:
+        s += f'<path d="{d}" stroke="#B49766" stroke-width="80" fill="none" stroke-linecap="round"/><path d="{d}" stroke="url(#dirt)" stroke-width="68" fill="none" stroke-linecap="round"/>'
+    for d in PATHS:
+        s += f'<path d="{d}" stroke="#E6D3A4" stroke-opacity=".55" stroke-width="5" fill="none" stroke-dasharray="2 22" stroke-linecap="round"/>'
     # street + plaza (cobble)
     s += f'<rect x="-20" y="392" width="{WW + 40}" height="104" fill="#A99878"/><rect x="-20" y="398" width="{WW + 40}" height="92" fill="url(#cob)"/>'
     s += '<rect x="1046" y="480" width="108" height="140" fill="url(#cob)"/>'

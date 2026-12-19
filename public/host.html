@@ -71,6 +71,14 @@
   body.in-town .join-bar #join-link { display: none; }
   body.in-town #stage { position: absolute; right: 14px; bottom: 14px; width: min(360px, calc(100vw - 28px)); min-height: 0; max-height: calc(100vh - 120px); overflow: auto; pointer-events: auto; z-index: 3; padding: 16px 18px; gap: 10px; }
   body.in-town #stage h2 { font-size: 22px; }
+  /* A tall or narrow screen: the tray spans the bottom and the join card moves up under the HUD. */
+  @media (max-aspect-ratio: 1/1), (max-width: 900px) {
+    body.in-town #stage { left: 12px; right: 12px; width: auto; bottom: 12px; max-height: 46vh; }
+    body.in-town .join-bar { left: auto; right: 12px; top: 58px; bottom: auto; padding: 6px 10px; gap: 8px; }
+    body.in-town .join-bar img { width: 56px; height: 56px; }
+    body.in-town .join-bar .room-code { font-size: 22px; }
+    body.in-town .join-bar .eyebrow, body.in-town .join-bar [class*="label"] { display: none; }
+  }
   body.in-town #stage .seat-list, body.in-town #stage .theme-form button { display: none; }
   .vote-open { display: grid; gap: 8px; }
   .vote-open label, .theme-form label { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }

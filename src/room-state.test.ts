@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RINGS, RoomError, bump, createRoom, hydrate, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
+import { RINGS, RoomError, advanceHotTakes, bump, createRoom, disconnect, hydrate, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
 
 const oven = RINGS.find((r) => r.game === 'hot-takes')!;
 const hall = RINGS.find((r) => r.game === 'category-clash')!;
@@ -110,6 +110,205 @@ describe('the counter', () => {
     expect(s.counter).toBe(0);
     expect(s.lastBump).toBeNull();
     expect(bump(s, 'ana', 1).counter).toBe(1);
+  });
+});
+
+describe('reconnect by player id', () => {
+  test('a dropped player keeps their seat, score and host role', () => {
+    let s = room('Ana', 'Ben');
+    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco' }, 2);
+    s = { ...s, players: { ...s.players, ana: { ...s.players.ana!, score: 240 } } };
+    s = disconnect(s, 'ana');
+    expect(s.players.ana!.online).toBe(false);
+    expect(s.players.ana!.score).toBe(240);
+    expect(s.hostId).toBe('ana');
+    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco' }, 5);
+    expect(s.players.ana!.online).toBe(true);
+    expect(s.players.ana!.score).toBe(240);
+    expect(s.hostId).toBe('ana');
+  });
+  test('a second disconnect for the same player is harmless', () => {
+    const s = disconnect(room('Ana'), 'ana');
+    expect(disconnect(s, 'ana')).toBe(s);
+  });
+  test('an older stored player loads with zero score and online', () => {
+    const s = room('Ana');
+    const { score: _s, online: _o, ...oldPlayer } = s.players.ana!;
+    const { hotTakes: _h, ...base } = s;
+    const loaded = hydrate({ ...base, players: { ana: oldPlayer }, phase: 'playing' });
+    expect(loaded.players.ana!.score).toBe(0);
+    expect(loaded.players.ana!.online).toBe(true);
+    expect(loaded.phase).toBe('lobby');
+    expect(loaded.hotTakes).toBeNull();
+  });
+});
+
+describe('Hot Takes phase machine', () => {
+  test('only the host starts a game and it opens in the lobby', () => {
+    const s = room('Ana', 'Ben');
+    expect(() => startHotTakes(s, 'ben', 'classic')).toThrow('Only the host');
+    const started = startHotTakes(s, 'ana', 'classic');
+    expect(started.phase).toBe('lobby');
+    expect(started.game).toBe('hot-takes');
+    expect(started.hotTakes!.mode).toBe('classic');
+    expect(started.hotTakes!.round).toBe(1);
+  });
+  test('classic goes lobby, prompt, answer, reveal, score and ends back in town', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), 'ana', 'classic', { rounds: 1 });
+    expect(s.phase).toBe('lobby');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
+    expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('answer');
+    s = voteHotTakes(s, 'ana', 'agree');
+    s = voteHotTakes(s, 'ben', 'disagree');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('reveal');
+    expect(s.hotTakes!.result!.agree).toBe(1);
+    expect(s.hotTakes!.result!.disagree).toBe(1);
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('score');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('town');
+    expect(s.game).toBeNull();
+    expect(s.hotTakes).toBeNull();
+  });
+  test('a score phase advances to the next take until the rounds run out', () => {
+    let s = startHotTakes(room('Ana'), 'ana', 'classic', { rounds: 2 });
+    for (let i = 0; i < 4; i++) s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('score');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.round).toBe(2);
+    expect(s.hotTakes!.take!.text).toBe('Pineapple belongs on the team pizza order.');
+  });
+  test('a non-host cannot advance the phases', () => {
+    const s = startHotTakes(room('Ana', 'Ben'), 'ana', 'classic');
+    expect(() => advanceHotTakes(s, 'ben')).toThrow('Only the host');
+  });
+  test('walking is blocked in every game phase', () => {
+    const s = startHotTakes(room('Ana'), 'ana', 'classic');
+    expect(() => move(s, 'ana', 1, 1)).toThrow('A game is running');
+  });
+  test('classic voting before the answer phase is refused', () => {
+    const s = startHotTakes(room('Ana'), 'ana', 'classic');
+    expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
+    expect(() => voteHotTakes(s, 'ana', 'maybe' as 'agree')).toThrow(RoomError);
+  });
+  test('the deck wraps after the last bundled take', () => {
+    let s = startHotTakes(room('Ana'), 'ana', 'classic', { rounds: 13 });
+    s = advanceHotTakes(s, 'ana');
+    for (let r = 1; r < 13; r++) {
+      for (let i = 0; i < 4; i++) s = advanceHotTakes(s, 'ana');
+    }
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.round).toBe(13);
+    expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
+  });
+});
+
+describe('Hot Takes scoring', () => {
+  const take = { id: 't', text: 'x', authorId: 'ana' };
+  const players = room('Ana', 'Ben', 'Carla', 'Dan').players;
+
+  test('majority voters get +100 and the brave minority gets +150', () => {
+    const r = scoreHotTakes('classic', take, { ana: 'agree', ben: 'agree', carla: 'agree', dan: 'disagree' }, players);
+    expect([r.agree, r.disagree, r.votes]).toEqual([3, 1, 4]);
+    expect(r.majority).toBe('agree');
+    expect(r.voterPoints).toEqual({ ana: 100, ben: 100, carla: 100, dan: 150 });
+    expect(r.authorPoints).toBe(0);
+  });
+  test('a tie gives every voter +100', () => {
+    const r = scoreHotTakes('classic', take, { ana: 'agree', ben: 'agree', carla: 'disagree', dan: 'disagree' }, players);
+    expect(r.majority).toBeNull();
+    expect(r.voterPoints).toEqual({ ana: 100, ben: 100, carla: 100, dan: 100 });
+  });
+  test('no votes give nobody points', () => {
+    const r = scoreHotTakes('classic', take, {}, players);
+    expect(r.votes).toBe(0);
+    expect(r.voterPoints).toEqual({});
+  });
+  test('Split Decision author scores 300 at a tie, 240 at 60/40 and 0 unanimous', () => {
+    const many = room('Ana', 'Ben', 'Carla', 'Dan', 'Eve', 'Finn').players;
+    const tie = { ben: 'agree' as const, carla: 'agree' as const, dan: 'disagree' as const, eve: 'disagree' as const };
+    expect(scoreHotTakes('split', take, tie, many).authorPoints).toBe(300);
+    const sixty = {
+      ben: 'agree' as const, carla: 'agree' as const, dan: 'agree' as const,
+      eve: 'disagree' as const, finn: 'disagree' as const,
+    };
+    const r = scoreHotTakes('split', take, sixty, many);
+    expect([r.agree, r.disagree, r.authorPoints]).toEqual([3, 2, 240]);
+    const unanimous = { ben: 'agree' as const, carla: 'agree' as const, dan: 'agree' as const };
+    expect(scoreHotTakes('split', take, unanimous, many).authorPoints).toBe(0);
+  });
+  test('the author never votes on their own take and is ignored by scoring', () => {
+    const r = scoreHotTakes('split', take, { ana: 'disagree', ben: 'agree', carla: 'agree', dan: 'agree' }, players);
+    expect(r.votes).toBe(3);
+    expect(r.voterPoints.ana).toBeUndefined();
+    expect(r.authorPoints).toBe(0);
+  });
+  test('round points add to the session score', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), 'ana', 'classic', { rounds: 1 });
+    s = advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana');
+    s = voteHotTakes(voteHotTakes(voteHotTakes(s, 'ana', 'agree'), 'ben', 'agree'), 'carla', 'disagree');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.players.ana!.score).toBe(100);
+    expect(s.players.ben!.score).toBe(100);
+    expect(s.players.carla!.score).toBe(150);
+  });
+});
+
+describe('Split Decision', () => {
+  function splitRoom(...names: string[]) {
+    let s = room(...names);
+    s = startHotTakes(s, names[0]!.toLowerCase(), 'split', { rounds: 2 });
+    return s;
+  }
+  test('the host prompts the first author, who writes the take and opens voting', () => {
+    let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), 'ana');
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.authorId).toBe('ana');
+    expect(() => advanceHotTakes(s, 'ana')).toThrow('Waiting for the author');
+    expect(() => submitTake(s, 'ben', 'nope')).toThrow('Only this round');
+    expect(() => submitTake(s, 'ana', '   ')).toThrow('Write a take');
+    s = submitTake(s, 'ana', 'Code review comments should be anonymous.');
+    expect(s.phase).toBe('answer');
+    expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
+  });
+  test('the author sits out the vote while everyone else votes', () => {
+    let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), 'ana');
+    s = submitTake(s, 'ana', 'Tabs over spaces.');
+    expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('sit this vote out');
+    s = voteHotTakes(s, 'ben', 'agree');
+    s = voteHotTakes(s, 'carla', 'agree');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.hotTakes!.result!.votes).toBe(2);
+    expect(s.players.ana!.score).toBe(0);
+    expect(s.players.ben!.score).toBe(100);
+  });
+  test('a perfect split pays the author 300 and both voters 100', () => {
+    let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), 'ana');
+    s = submitTake(s, 'ana', 'Tabs over spaces.');
+    s = voteHotTakes(voteHotTakes(s, 'ben', 'agree'), 'carla', 'disagree');
+    s = advanceHotTakes(s, 'ana');
+    expect(s.hotTakes!.result!.authorPoints).toBe(300);
+    expect(s.players.ana!.score).toBe(300);
+    expect(s.players.ben!.score).toBe(100);
+    expect(s.players.carla!.score).toBe(100);
+  });
+  test('authors rotate round to round and take text is capped and escaped by the view', () => {
+    let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), 'ana');
+    s = submitTake(s, 'ana', 'x'.repeat(300));
+    expect(s.hotTakes!.take!.text.length).toBe(160);
+    s = advanceHotTakes(advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana'), 'ana');
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.round).toBe(2);
+    expect(s.hotTakes!.authorId).toBe('ben');
+  });
+  test('Split Decision needs at least two players', () => {
+    expect(() => startHotTakes(room('Ana'), 'ana', 'split')).toThrow('at least two players');
   });
 });
 

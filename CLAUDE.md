@@ -35,7 +35,7 @@ bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwri
 bun run e2e:game  # host plus 3 phones play Hot Takes classic and Split Decision
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
 bun run plans      # proof check, lints the plans
-bun run town       # regenerate public/town from tools/town/gen.py
+bun run town       # regenerate public/town from tools/town/gen.py (seasons live in tools/town/season.py)
 bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 ```
 
@@ -60,6 +60,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 | A rule in room-state.ts | its test, and design/requirements.yaml if a requirement moves |
 | A building or vote circle | RINGS in room-state.ts and tools/town/gen.py together |
 | The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md |
+| A season prop or season color | tools/town/season.py, then bun run town; preview with ?season=halloween or ?season=christmas on the town pages |
 | A milestone's scope | its plan file in plans/ and PLAN.md |
 
 ## Voice

@@ -6,6 +6,7 @@ depends: [m1-rooms]
 touches:
   - public/town/
   - tools/town/gen.py
+  - tools/town/season.py
   - public/art/
   - design/decisions/0003-painted-sprites-in-a-css-3d-town.md
 owner: ai
@@ -26,6 +27,9 @@ The walkable lobby: painted sprites on a CSS 3D ground, voting by standing in a 
 - [x] Six plain toast bases cut into walkable parts (tools/art/cut-toasts.py).
 - [x] Hats layer onto any toast, placed by assets/art/hats.json; town toasts now use them.
 - [x] Avatar builder prototype (public/avatar.html).
+- [x] Halloween and Christmas seasons in the town: ground, props, tint, falling leaves or snow and a plaque tint, switched by the stage's data-season attribute or ?season= on the page (tools/town/season.py).
+- [ ] Set data-season from the room's theme when the town is wired to the room socket.
+- [ ] Season hats: Santa and witch hats on every toast while a season is on.
 - [ ] Move the prototype's colors onto the toast.css tokens (it hardcodes them today).
 - [ ] Wire the prototype to the room socket.
 

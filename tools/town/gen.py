@@ -38,23 +38,23 @@ def ground_svg():
 <rect x="2" y="2" width="14" height="10" rx="4" fill="#DCD0B3" stroke="#A99878" stroke-width="1.4"/><rect x="18" y="2" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/>
 <rect x="-7" y="14" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/><rect x="9" y="14" width="16" height="10" rx="4" fill="#E0D5BA" stroke="#A99878" stroke-width="1.4"/><rect x="27" y="14" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/></pattern>
 <pattern id="dirt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#D8C08E"/><circle cx="8" cy="10" r="2" fill="#C7AC77"/><circle cx="28" cy="26" r="2.4" fill="#C7AC77"/><circle cx="20" cy="6" r="1.4" fill="#E6D3A8"/></pattern>
-<radialGradient id="pond" cx="50%" cy="45%"><stop offset="0" stop-color="#8ED3EF"/><stop offset=".8" stop-color="#5AAAD2"/><stop offset="1" stop-color="#4B93BA"/></radialGradient>
-<radialGradient id="patch"><stop offset="0" stop-color="#A3C96A"/><stop offset="1" stop-color="#A3C96A" stop-opacity="0"/></radialGradient>
-<radialGradient id="patch2"><stop offset="0" stop-color="#78A443"/><stop offset="1" stop-color="#78A443" stop-opacity="0"/></radialGradient>
+<radialGradient id="pond" cx="50%" cy="45%"><stop offset="0" style="stop-color:var(--g-pond-a,#8ED3EF)"/><stop offset=".8" style="stop-color:var(--g-pond-b,#5AAAD2)"/><stop offset="1" style="stop-color:var(--g-pond-c,#4B93BA)"/></radialGradient>
+<radialGradient id="patch"><stop offset="0" style="stop-color:var(--g-patch,#A3C96A)"/><stop offset="1" style="stop-color:var(--g-patch,#A3C96A);stop-opacity:0"/></radialGradient>
+<radialGradient id="patch2"><stop offset="0" style="stop-color:var(--g-patch2,#78A443)"/><stop offset="1" style="stop-color:var(--g-patch2,#78A443);stop-opacity:0"/></radialGradient>
 </defs>'''
-    s += f'<rect width="{WW}" height="{WD}" fill="#8EB656"/>'
+    s += f'<rect width="{WW}" height="{WD}" style="fill:var(--g-grass,#8EB656)"/>'
     for (cx, cy, r, g) in [(300, 1150, 420, 'patch'), (1500, 250, 380, 'patch'), (900, 600, 300, 'patch2'), (1900, 1250, 380, 'patch'), (100, 600, 260, 'patch2'), (1300, 1400, 300, 'patch2')]:
         s += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{g})" opacity=".8"/>'
     seed = 5
     for i in range(420):
         seed = (seed * 1103515245 + 12345) % 2147483648; x = seed % WW
         seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % WD
-        s += f'<path d="M{x} {y} l-4 -9 M{x} {y} l0 -11 M{x} {y} l4 -9" stroke="#6A963A" stroke-width="2" stroke-linecap="round"/>'
+        s += f'<path d="M{x} {y} l-4 -9 M{x} {y} l0 -11 M{x} {y} l4 -9" style="stroke:var(--g-tuft,#6A963A)" stroke-width="2" stroke-linecap="round"/>'
     for i in range(90):
         seed = (seed * 1103515245 + 12345) % 2147483648; x = seed % WW
         seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % WD
         c = ['#FFFFFF', '#F6D36B', '#F2A3B3', '#C9B8F2'][i % 4]
-        s += f'<g fill="{c}"><circle cx="{x}" cy="{y}" r="3"/><circle cx="{x+4}" cy="{y+3}" r="3"/><circle cx="{x-2}" cy="{y+4}" r="3"/></g>'
+        s += f'<g class="fl-g" fill="{c}"><circle cx="{x}" cy="{y}" r="3"/><circle cx="{x+4}" cy="{y+3}" r="3"/><circle cx="{x-2}" cy="{y+4}" r="3"/></g>'
     # dirt paths
     for d in ['M1040 990 C 900 1060 760 1080 640 1110', 'M1160 990 C 1300 1060 1440 1100 1560 1170', 'M1100 1000 V1300']:
         s += f'<path d="{d}" stroke="#B49766" stroke-width="86" fill="none" stroke-linecap="round"/><path d="{d}" stroke="url(#dirt)" stroke-width="74" fill="none" stroke-linecap="round"/>'
@@ -63,12 +63,12 @@ def ground_svg():
     s += '<rect x="1046" y="480" width="108" height="140" fill="url(#cob)"/>'
     s += '<circle cx="1100" cy="800" r="232" fill="#A99878"/><circle cx="1100" cy="800" r="224" fill="url(#cob)"/><circle cx="1100" cy="800" r="150" fill="none" stroke="#B8A886" stroke-width="5"/>'
     # pond
-    s += '<ellipse cx="1930" cy="820" rx="200" ry="140" fill="#6E8F3E"/><ellipse cx="1930" cy="815" rx="186" ry="126" fill="url(#pond)" stroke="#4E7B33" stroke-width="6"/>'
+    s += '<ellipse cx="1930" cy="820" rx="200" ry="140" style="fill:var(--g-bank,#6E8F3E)"/><ellipse cx="1930" cy="815" rx="186" ry="126" fill="url(#pond)" stroke="#4E7B33" stroke-width="6"/>'
     s += '<path d="M1830 780 q24 -8 48 0 M1930 860 q24 -8 48 0 M1980 760 q18 -6 36 0" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none"/>'
     s += ''.join(f'<ellipse class="ripple" style="animation-delay:{d}s" cx="1930" cy="815" rx="60" ry="40" fill="none" stroke="#DFF3FB" stroke-width="3"/>' for d in (0, 1.5))
     # field
-    s += '<rect x="230" y="1010" width="490" height="320" rx="16" fill="#7DB04A" stroke="#FFFFFF" stroke-width="6"/>'
-    s += ''.join(f'<rect x="{230 + i * 70}" y="1013" width="35" height="314" fill="#8CC058" opacity=".55"/>' for i in range(7))
+    s += '<rect x="230" y="1010" width="490" height="320" rx="16" style="fill:var(--g-field,#7DB04A)" stroke="#FFFFFF" stroke-width="6"/>'
+    s += ''.join(f'<rect x="{230 + i * 70}" y="1013" width="35" height="314" style="fill:var(--g-stripe,#8CC058)" opacity=".55"/>' for i in range(7))
     s += '<path d="M475 1010 V1330" stroke="#fff" stroke-width="5"/><circle cx="475" cy="1170" r="56" fill="none" stroke="#fff" stroke-width="5"/>'
     s += '<rect x="230" y="1110" width="70" height="120" fill="none" stroke="#fff" stroke-width="5"/><rect x="650" y="1110" width="70" height="120" fill="none" stroke="#fff" stroke-width="5"/>'
     s += '</svg>'
@@ -120,7 +120,7 @@ G = ground_svg()
 B = ''
 # far trees / back row
 for (n, x, y, w) in [('tree-oak', 80, 300, 200), ('tree-round', 700, 260, 150), ('tree-young', 860, 290, 110), ('tree-round', 1320, 300, 150), ('tree-oak', 2080, 330, 210), ('tree-willow', 1990, 640, 230), ('tree-orange', 70, 760, 160), ('tree-oak', 120, 1450, 220), ('tree-round', 2120, 1150, 170), ('tree-young', 860, 1460, 110), ('tree-orange', 1400, 1470, 150)]:
-    B += bb(n, x, y, w)
+    B += bb(n, x, y, w, cls='tree' if n.startswith('tree') else '')
 B += bb('wheat-field', 110, 395, 190)
 import os
 if os.path.exists(os.path.join(ART, 'windmill-body.webp')) and os.path.exists(os.path.join(ART, 'windmill-sails.webp')):
@@ -274,7 +274,12 @@ HUD = RIB2 + f'''
   <div class="plq" style="height:22px;font-size:16px">Faye scored on Kai</div>
 </div>'''
 
-SCENE = f'<div class="world">{G}{R}{B}{P}{SMOKE}{RIB}{HINTS}</div>'
+SEASON, SEASON_FX, SEASON_CSS = '', '', ''
+if MODE == 'local':  # the canvas mockups have no season art
+    sys.path.insert(0, os.path.dirname(__file__))
+    import season
+    SEASON, SEASON_FX, SEASON_CSS = season.build(U, size)
+SCENE = f'<div class="world">{G}{R}{B}{P}{SMOKE}{RIB}{HINTS}{SEASON}</div>'
 
 
 PHONE_CAM = 'transform:translate(0px,-188px) scale(1.3);animation:swoop 2.8s cubic-bezier(.6,0,.2,1) 2.2s both'
@@ -330,8 +335,9 @@ LOADER_HTML = f'''<div class="loader" role="status" aria-live="polite"><img clas
 PRELOAD_JS = """<script>
 (() => {
   const stage = document.querySelector('.stage'); document.documentElement.classList.add('js');
+  const season = new URLSearchParams(location.search).get('season'); if (season === 'halloween' || season === 'christmas') stage.dataset.season = season;
   const loader = stage.querySelector('.loader'), fill = loader.querySelector('.fill');
-  const urls = new Set([...stage.querySelectorAll('img')].map(i => i.currentSrc || i.src));
+  const urls = new Set([...stage.querySelectorAll('img')].filter(i => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; }).map(i => i.currentSrc || i.src));
   for (const el of stage.querySelectorAll('.plq')) { const m = getComputedStyle(el).borderImageSource.match(/url\\("?(.*?)"?\\)/); if (m) urls.add(m[1]); }
   let done = 0; const total = urls.size;
   const tick = () => { fill.style.width = (++done / total * 100) + '%'; };
@@ -343,7 +349,7 @@ PRELOAD_JS = """<script>
 def stage(w, h, cam, extra_css='', hud='', label='Toast Town'):
     css = CSS.replace('width:1440px;height:810px;overflow', f'width:{w}px;height:{h}px;overflow').replace('.cam{{', '.cam{{').replace(f'left:{(1440 - WW) / 2}px;top:-150px', f'left:{(w - WW) / 2}px;top:-150px')
     css = css.replace('.cam{position:absolute;left:0;top:0;width:1440px;height:810px', f'.cam{{position:absolute;left:0;top:0;width:{w}px;height:{h}px')
-    return css + LOADER_CSS + extra_css, f'<div class="stage" role="img" aria-label="{label}"><div class="cam" style="{cam}">{SCENE}</div>{hud}{LOADER_HTML}</div>'
+    return css + SEASON_CSS + LOADER_CSS + extra_css, f'<div class="stage" role="img" aria-label="{label}"><div class="cam" style="{cam}">{SCENE}</div>{SEASON_FX}{hud}{LOADER_HTML}</div>'
 
 def town_document(css, body):
     return f'''<!doctype html><html lang="en" data-theme="toast"><head><meta charset="utf-8">

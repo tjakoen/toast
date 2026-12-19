@@ -52,3 +52,7 @@ Screenshots are in artifacts/runs/2026-12-19-seasons/: host and phone, for the d
 - Whether the Halloween tint is dark enough. Your reference is brighter and more purple. Mine keeps the town readable on a screen share.
 - Whether the Town Hall snow should move off the clock tower onto the main roof.
 - Whether the Christmas ground is too pale next to the buildings. The field and the path still show their green and tan.
+
+## Follow-up: season hats
+
+Every toast with a hat anchor now wears the season's hat: a Santa hat at Christmas and a witch hat at Halloween. The hat replaces the toast's normal hat while a season is on, and the default town is unchanged. gen.py adds both season hats to each toast and season.py shows the right one by the stage's data-season attribute. Ana keeps her painted headphones because her sprite has no hat anchor, so she wears no season hat. Screenshots in artifacts/runs/2026-12-19-seasons/ were retaken with the hats.

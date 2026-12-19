@@ -89,13 +89,18 @@ def toast_parts(n, w):
     return (f'<div class="tw" style="width:{w}px;height:{H:.1f}px">'
             f'<img class="lg L" src="{U(n + "-legL")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipL"] * s:.1f}px 0">'
             f'<img class="lg R" src="{U(n + "-legR")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipR"] * s:.1f}px 0">'
-            f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px">' + hat_img(hat, m, s) + '</div>'), H
+            f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px">' + hat_img(hat, m, s) + season_hats(m, s) + '</div>'), H
 
-def hat_img(hat, m, s):
+def season_hats(m, s):
+    # Every toast wears the season's hat while a season is on; the normal hat hides (see season.py)
+    if MODE != 'local' or 'crownX' not in m: return ''  # painted-headphone Ana has no hat anchor
+    return hat_img('santa', m, s, 'sh sh-xmas') + hat_img('witch', m, s, 'sh sh-hall')
+
+def hat_img(hat, m, s, cls=''):
     if not hat: return ''
     c = HATS[hat]; hw, hh = size(f'hat-{hat}'); w = m['w'] * c['w'] * s; h = hh * w / hw
     left = (m['crownX'] + c['dx']) * s - w / 2; top = (m['crownY'] + c['sink']) * s - h
-    return f'<img class="hat" src="{U("hat-" + hat)}" alt="" style="left:{left:.1f}px;top:{top:.1f}px;width:{w:.1f}px;height:{h:.1f}px">'
+    return f'<img class="hat {cls}" src="{U("hat-" + hat)}" alt="" style="left:{left:.1f}px;top:{top:.1f}px;width:{w:.1f}px;height:{h:.1f}px">'
 
 # A toast is a painted base plus a hat layer (docs/art-prompts.md). Ana keeps her painted headphones.
 PEOPLE = {'Ana': 'toast-headphones', 'Ben': ('toast-strawberry', 'beanie'), 'Carla': ('toast-plain', 'party'), 'Dev': ('toast-chocolate', 'paperboat'),

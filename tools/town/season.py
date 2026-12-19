@@ -44,6 +44,9 @@ CSS = """
 .stage[data-season="halloween"] .plq{border-image-source:url(__PLAQUE_PURPLE__)}
 .stage[data-season="halloween"] .nt,.stage[data-season="halloween"] .hint{background:linear-gradient(#5E4580,#3F2C5A)}
 .stage[data-season="halloween"] .nt.gold{background:linear-gradient(#F6D36B,#D9A83A)}
+.tw img.sh{display:none}
+.stage[data-season="christmas"] .sh-xmas,.stage[data-season="halloween"] .sh-hall{display:block}
+.stage[data-season="christmas"] .hat:not(.sh),.stage[data-season="halloween"] .hat:not(.sh){display:none}
 @media (prefers-reduced-motion: reduce){.fx{display:none}}
 """
 

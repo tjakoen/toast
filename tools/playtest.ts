@@ -150,8 +150,8 @@ async function playRoom(size: number): Promise<Result> {
       if (bots.every((b) => b.c.closed || b.phase === expect)) { convergence.push(Date.now() - t0); return; }
       await sleep(15);
     }
-    const stuck = bots.filter((b) => !b.c.closed && b.phase !== expect).length;
-    problems.push(`${stuck} of ${size} screens were still not on "${expect}" after 5 s`);
+    const stuckBots = bots.filter((b) => !b.c.closed && b.phase !== expect);
+    problems.push(`${stuckBots.length} of ${size} screens were still not on "${expect}" after 5 s (${stuckBots.slice(0, 3).map((b) => `${b.name} ${b.role} on ${b.phase}`).join(', ')})`);
     convergence.push(5000);
   };
 

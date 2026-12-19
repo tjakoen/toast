@@ -262,9 +262,9 @@ describe('the town fragment', () => {
   test('carries every toast, escaped, with its place, its emote and the circle counts', () => {
     let s = join(createRoom('PRDK', HOST_KEY), { id: 'a', name: '<img src=x onerror=alert(1)>', avatar: 'toast-strawberry.beanie' }, 0);
     s = emote(stand(join(s, { id: 'ben', name: 'Ben', avatar: 'toast-avocado' }, 1)), 'ben', 'wave', 900);
-    const html = townState(s, 'ben', 1000);
+    const html = townState(s, null, 1000);
     expect(html).toContain('id="town-state" hx-swap-oob="true" hidden data-phase="town"');
-    expect(html).toContain('data-you="ben"');
+    expect(townState(s, 'ben', 1000)).toContain('data-you="ben"');
     expect(html).toContain('data-n="&lt;img src=x onerror=alert"'); // escaped, and cut at the 24 letter name limit
     expect(html).not.toContain('<img');
     expect(html).toContain('data-a="toast-strawberry.beanie"');
@@ -329,5 +329,49 @@ describe('the host theme picker', () => {
     const html = hostStage(state);
     expect(html).toContain('name="theme" onchange="this.form.requestSubmit()"');
     expect(html).toContain('Apply theme');
+  });
+});
+
+describe('a phone is sent its own corner of the room, not all of it', () => {
+  const crowd = (n: number) => {
+    let s = createRoom('CROW', HOST_KEY);
+    for (let i = 0; i < n; i++) s = join(s, { id: `p${i}`, name: `Player ${i}`, avatar: '' }, i);
+    // Spread the crowd across the whole map, a long way apart.
+    const players = Object.fromEntries(Object.values(s.players).map((p, i) => [p.id, { ...p, x: 100 + (i % 20) * 100, y: 100 + Math.floor(i / 20) * 260 }]));
+    return { ...s, players };
+  };
+  const count = (html: string) => (html.match(/<i data-id=/g) ?? []).length;
+
+  test('the host still sees everyone, a phone sees itself and its neighbours only', () => {
+    const s = crowd(150);
+    expect(count(townState(s, null, 0))).toBe(150);
+    const phone = townState(s, 'p37', 0);
+    expect(phone).toContain('data-id="p37"');
+    expect(count(phone)).toBeLessThanOrEqual(30);
+    expect(count(phone)).toBeGreaterThan(1);
+    expect(phone.length).toBeLessThan(townState(s, null, 0).length / 4);
+  });
+  test('nobody far away is in a phone view, and the order is stable', () => {
+    const s = crowd(150);
+    const view = townState(s, 'p0', 0);
+    expect(view).not.toContain('data-id="p149"');
+    expect(townState(s, 'p0', 5)).toBe(view.replace('data-now="0"', 'data-now="5"'));
+  });
+  test('a far toast moving does not change a phone view, a near one does', () => {
+    const s = crowd(150);
+    const strip = (h: string) => h.replace(/data-now="\d+"/g, '');
+    const before = strip(townState(s, 'p0', 0));
+    const far = { ...s, players: { ...s.players, p149: { ...s.players.p149!, x: s.players.p149!.x + 10 } } };
+    expect(strip(townState(far, 'p0', 0))).toBe(before);
+    const near = { ...s, players: { ...s.players, p1: { ...s.players.p1!, x: s.players.p1!.x + 10 } } };
+    expect(strip(townState(near, 'p0', 0))).not.toBe(before);
+  });
+  test('the arena trims a phone the same way and keeps the host whole', () => {
+    let s = startHotTakes(crowd(100), { hostKey: HOST_KEY }, 'classic');
+    s = { ...s, players: Object.fromEntries(Object.values(s.players).map((p, i) => [p.id, { ...p, arena: { x: (i * 10) % 1000, y: 300, f: 1 as const, stunUntil: 0, punchAt: 0, item: null, hits: 0 } }])) };
+    expect(count(arenaState(s, null, 0))).toBe(100);
+    const phone = arenaState(s, 'p0', 0);
+    expect(count(phone)).toBeLessThanOrEqual(24);
+    expect(phone).toContain('data-id="p0"');
   });
 });

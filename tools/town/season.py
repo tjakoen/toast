@@ -35,10 +35,12 @@ CSS = """
 .fx.leaves i{width:var(--sz);height:calc(var(--sz) * .7);background:var(--c);border-radius:0 100% 0 100%;animation-name:seasonfall,seasonspin}
 @keyframes seasonfall{from{transform:translate(0,-24px)}to{transform:translate(var(--dx),900px)}}
 @keyframes seasonspin{to{rotate:360deg}}
-.stage[data-season="halloween"]{--g-grass:#6B7440;--g-patch:#7C8848;--g-patch2:#535C30;--g-tuft:#434C26;--g-field:#5E7A3A;--g-stripe:#69863F;--g-bank:#59642F;--g-pond-a:#A58CE0;--g-pond-b:#7B63B8;--g-pond-c:#5F4A98;background:#4F5A2E}
-.stage[data-season="christmas"]{--g-grass:#DCE7EE;--g-patch:#F3F7FA;--g-patch2:#C6D6E2;--g-tuft:#9CB2C6;--g-field:#C2D8C4;--g-stripe:#D2E4D3;--g-bank:#C5D3DE;--g-pond-a:#BFE4F2;--g-pond-b:#9FD0E6;--g-pond-c:#85BDD8;background:#DCE7EE}
+.stage[data-season="halloween"]{--g-sky-a:#1A1530;--g-sky-b:#35294F;--g-hill-a:#3E4A2C;--g-hill-b:#334024;--g-grass:#6B7440;--g-patch:#7C8848;--g-patch2:#535C30;--g-tuft:#434C26;--g-field:#5E7A3A;--g-stripe:#69863F;--g-bank:#59642F;--g-pond-a:#A58CE0;--g-pond-b:#7B63B8;--g-pond-c:#5F4A98;background:#4F5A2E}
+.stage[data-season="christmas"]{--g-sky-a:#D5E4F0;--g-sky-b:#EDF3F8;--g-hill-a:#D3E0EA;--g-hill-b:#C2D3E0;--g-grass:#DCE7EE;--g-patch:#F3F7FA;--g-patch2:#C6D6E2;--g-tuft:#9CB2C6;--g-field:#C2D8C4;--g-stripe:#D2E4D3;--g-bank:#C5D3DE;--g-pond-a:#BFE4F2;--g-pond-b:#9FD0E6;--g-pond-c:#85BDD8;background:#DCE7EE}
 .stage[data-season="christmas"] .fl-g{opacity:0}
 .stage[data-season="christmas"] .tree img{filter:saturate(.7) brightness(1.1)}
+.stage[data-season="christmas"] .apron-tree{filter:saturate(.45) brightness(1.14)}
+.stage[data-season="halloween"] .apron-tree{filter:brightness(.6) saturate(.7)}
 .stage[data-season="halloween"] .ring{border-color:#EAD9FF;background:radial-gradient(ellipse,rgba(190,150,255,.3),rgba(190,150,255,.06) 70%);box-shadow:0 0 20px rgba(200,160,255,.75)}
 .stage[data-season="halloween"] .ring.lead{background:radial-gradient(ellipse,rgba(190,150,255,.6),rgba(190,150,255,.18) 70%);box-shadow:0 0 34px rgba(205,170,255,.95),inset 0 0 26px rgba(205,170,255,.8)}
 .stage[data-season="halloween"] .plq{border-image-source:url(__PLAQUE_PURPLE__)}

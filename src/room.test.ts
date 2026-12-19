@@ -177,9 +177,13 @@ describe('players', () => {
     expect(ws.last('That did not work')).toBeDefined();
     expect(ws.sent.join('')).not.toContain('Message must be JSON');
     await say(ws, { t: 'nonsense' });
+    // A burst of bad messages gets one error, not one each, so a noisy client cannot flood itself.
+    const before = ws.sent.length;
+    for (let i = 0; i < 20; i++) await say(ws, { t: 'vote', choice: 'maybe', round: 1, game: 1 });
+    expect(ws.sent.length - before).toBeLessThanOrEqual(1);
+    await sleep(450);
+    await say(ws, { t: 'nonsense' });
     expect(ws.last('That did not work')).toBeDefined();
-    await say(ws, { t: 'vote', choice: 'maybe', round: 1, game: 1 });
-    expect(ws.sent.length).toBeGreaterThanOrEqual(3);
     await room.webSocketMessage(ws as never, new TextEncoder().encode(JSON.stringify({ t: 'bump' })).buffer as ArrayBuffer);
   });
   test('rejoining on a new socket replaces the old one', async () => {
@@ -200,6 +204,29 @@ describe('players', () => {
     expect((await stored()).players.ana!.online).toBe(true);
     await room.webSocketClose(refreshed as never);
     expect((await stored()).players.ana!.online).toBe(false);
+  });
+});
+
+describe('screens hear only what changed in their own view', () => {
+  test('a far toast moving sends a phone nothing, a near one sends it an update', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    const c = await player('Cy', 'cy');
+    // Put Cy on the far side of the map, away from Ana and Ben.
+    const farX = 2100, farY = 1400;
+    // Reach into the room to place the three toasts, since walking there would take a minute.
+    const inner = room as unknown as { state: import('./room-state.ts').RoomState };
+    inner.state = { ...inner.state, players: { ...inner.state.players, cy: { ...inner.state.players.cy!, x: farX, y: farY }, ana: { ...inner.state.players.ana!, x: 600, y: 1000 }, ben: { ...inner.state.players.ben!, x: 650, y: 1000 } } };
+    await say(a, { t: 'emote', kind: 'wave' });
+    await sleep(200);
+    const farBefore = c.sent.length;
+    const nearBefore = b.sent.length;
+    await say(a, { t: 'move', x: 640, y: 1000 });
+    await sleep(250);
+    expect(b.sent.length).toBeGreaterThan(nearBefore);
+    expect(c.sent.length).toBe(farBefore);
+    expect(h.sent.length).toBeGreaterThan(0);
   });
 });
 
@@ -319,6 +346,28 @@ describe('a whole game through the socket', () => {
     await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
     await say(a, { t: 'vote', choice: 'agree', round: 1, game: 99 });
     expect(a.last('toast-error')).toBeDefined();
+  });
+});
+
+describe('a burst of votes', () => {
+  test('is applied at once but fans out to the other screens in one batch', async () => {
+    const h = await host();
+    const phones: FakeSocket[] = [];
+    for (let i = 0; i < 12; i++) phones.push(await player(`P${i}`, `p${i}`));
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    const click = async () => { const s = await stored(); await say(h, { t: 'advance', phase: s.phase, round: s.hotTakes!.round, game: s.hotTakes!.serial }); };
+    await click(); await click();
+    const serial = (await stored()).hotTakes!.serial;
+    const watcher = h;
+    const before = watcher.sent.length;
+    for (const [i, p] of phones.entries()) await say(p, { t: 'vote', choice: i % 2 ? 'agree' : 'disagree', round: 1, game: serial });
+    // Every vote is in the stored room straight away, and each voter already saw their own.
+    expect(Object.keys((await stored()).hotTakes!.votes).length).toBe(12);
+    expect(phones[3]!.last('You voted')).toBeDefined();
+    // The host heard about twelve votes in a handful of updates, not twelve.
+    await sleep(250);
+    expect(watcher.sent.length - before).toBeLessThanOrEqual(3);
+    expect(watcher.last('12 of 12 voted')).toBeDefined();
   });
 });
 

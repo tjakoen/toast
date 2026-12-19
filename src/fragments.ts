@@ -3,7 +3,7 @@
 
 import { ITEM_SPOTS, arenaOpen, bodyOf, stunned } from './arena.ts';
 import { createRenderer } from './render.ts';
-import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type RoomState } from './room-state.ts';
+import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -66,10 +66,27 @@ export async function roomUpdate(state: RoomState): Promise<string> {
  * moves the toasts; it holds no game rules and keeps nothing the next push does not replace. Outside
  * the town phase it carries only the phase, so a game screen costs nothing extra.
  */
+/**
+ * What one phone needs to see. The host screen shows the whole room, but a phone only draws its own
+ * toast and the ones around it, so it is sent those and nothing else. Without this every update goes
+ * to every phone with every toast in it, and the traffic grows with the square of the crowd.
+ */
+export const INTEREST = { townRadius: 720, townMax: 30, arenaReach: 520, arenaMax: 24 } as const;
+
+function chosen(people: Player[], me: Player | undefined, near: (p: Player) => number, within: number, max: number): Player[] {
+  if (!me) return people.slice(0, max);
+  const close = people.filter((p) => p.id !== me.id && near(p) <= within).sort((a, b) => near(a) - near(b)).slice(0, max - 1);
+  // A stable order, so a frame that did not change is byte for byte the same as the last one.
+  return [me, ...close].sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
+}
+
 /** The side-view arena under a game: every toast's place, face and dazed state, and the item spots. */
 export function arenaState(state: RoomState, pid: string | null, now: number): string {
   if (!arenaOpen(state)) return '<div id="arena-state" hx-swap-oob="true" hidden data-on="0"></div>';
-  const people = Object.values(state.players).filter((p) => p.online).map((p) => {
+  const online = Object.values(state.players).filter((p) => p.online);
+  const me = pid ? state.players[pid] : undefined;
+  const seen = pid ? chosen(online, me, (p) => Math.abs(bodyOf(p).x - bodyOf(me!).x), INTEREST.arenaReach, INTEREST.arenaMax) : online;
+  const people = seen.map((p) => {
     const b = bodyOf(p);
     return `<i data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-a="${esc(p.avatar)}" data-x="${Math.round(b.x)}" data-y="${Math.round(b.y)}" data-f="${b.f}"`
       + ` data-st="${stunned(b, now) ? 1 : 0}" data-pt="${b.punchAt}" data-it="${b.item ?? ''}" data-h="${b.hits}"></i>`;
@@ -83,8 +100,12 @@ export function townState(state: RoomState, pid: string | null, now: number): st
   const lead = town ? leader(state, PLAYABLE) : null;
   const head = `id="town-state" hx-swap-oob="true" hidden data-phase="${state.phase}" data-theme="${state.theme}" data-room="${esc(state.code)}" data-you="${esc(pid ?? '')}" data-now="${now}" data-ends="${state.townEndsAt ?? ''}" data-lead="${lead?.game ?? ''}" data-lead-count="${lead?.count ?? 0}" data-total="${lead?.total ?? Object.values(state.players).filter((p) => p.online).length}"`;
   if (!town) return `<div ${head}></div>`;
-  const people = Object.values(state.players)
-    .sort((a, b) => a.joinedAt - b.joinedAt)
+  const everyone = Object.values(state.players);
+  const me = pid ? state.players[pid] : undefined;
+  const seen = pid
+    ? chosen(everyone.filter((p) => p.online), me, (p) => Math.hypot(p.x - me!.x, p.y - me!.y), INTEREST.townRadius, INTEREST.townMax)
+    : [...everyone].sort((a, b) => a.joinedAt - b.joinedAt);
+  const people = seen
     .map((p) => `<i data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-a="${esc(p.avatar)}" data-x="${Math.round(p.x)}" data-y="${Math.round(p.y)}" data-on="${p.online ? 1 : 0}"${p.emote ? ` data-e="${p.emote.kind}" data-et="${p.emote.at}"` : ''}></i>`)
     .join('');
   const circles = [...tally(state)].map(([game, ids]) => `<b data-g="${game}" data-c="${ids.length}"></b>`).join('');

@@ -127,8 +127,42 @@ def walker(name, path, dur, delay, flipdur=None, gold=False, extra=''):
             f'<div class="fsh" style="left:-27px;top:-12px;width:54px;height:24px"></div>'
             f'<div class="bb ch walk" style="left:0;top:0;width:{CW}px;height:{H:.0f}px;--lift:0px">{fl}{parts}</div>{extra}<span class="nt{" gold" if gold else ""}">{name}</span></div></div>')
 
+# ---------------- the surroundings ----------------
+# Past the ground the town used to end in a flat color. A wide apron of grass, a few long strips of
+# forest (tools/art/apron.py) and some hills wrap it, so zooming out or the phone's opening swoop
+# never shows a void. Strips, not hundreds of trees, keep the number of layers small.
+AM = 1800
+def apron():
+    w, h = WW + 2 * AM, WD + 2 * AM
+    o = f'<svg class="apron" width="{w}" height="{h}" viewBox="{-AM} {-AM} {w} {h}" aria-hidden="true"><defs>'
+    o += '</defs>'
+    o += f'<rect x="{-AM}" y="{-AM}" width="{w}" height="{h}" style="fill:var(--g-grass,#8EB656)"/>'
+    seed = 91
+    for (cx, cy, r, g) in [(-600, 200, 520, 'patch2'), (2800, 400, 560, 'patch2'), (1100, -700, 700, 'patch'), (-500, 1300, 500, 'patch'), (2900, 1200, 520, 'patch'), (1100, 2000, 680, 'patch2')]:
+        o += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{g})" opacity=".7"/>'
+    for i in range(240):
+        seed = (seed * 1103515245 + 12345) % 2147483648; x = seed % w - AM
+        seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % h - AM
+        if -40 < x < WW + 40 and -40 < y < WD + 40:
+            continue
+        o += f'<path d="M{x} {y} l-4 -9 M{x} {y} l0 -11 M{x} {y} l4 -9" style="stroke:var(--g-tuft,#6A963A)" stroke-width="2" stroke-linecap="round"/>'
+    o += '</svg>'
+    cx = WW / 2
+    # hills far behind the forest, then the forest in rows: the farther the row, the hazier
+    for (hx, hy, hw, hh, c) in [(cx - 1900, -900, 2800, 460, 'a'), (cx + 1700, -960, 3200, 540, 'b'), (cx, -1000, 3800, 640, 'a')]:
+        o += f'<div class="bb hill {c}" style="left:{hx}px;top:{hy}px;width:{hw}px;height:{hh}px;--lift:0px"></div>'
+    for y, far in [(-620, ' far'), (-340, ' far'), (-90, '')]:
+        o += bb('apron-wide', cx, y, w, cls='apron-tree' + far)
+    for y, far in [(WD + 700, ' far'), (WD + 360, '')]:
+        o += bb('apron-wide', cx, y, w, cls='apron-tree' + far)
+    for y, far in [(380, ' far'), (900, ''), (1420, ' far')]:
+        o += bb('apron-side', -AM / 2 - 100, y, 1900, cls='apron-tree' + far)
+        o += bb('apron-side', WW + AM / 2 + 100, y, 1900, cls='apron-tree' + far)
+    return o
+
 # ---------------- scene ----------------
 G = ground_svg()
+APRON = apron()
 B = ''
 # far trees / back row
 for (n, x, y, w) in [('tree-oak', 80, 300, 200), ('tree-round', 700, 260, 150), ('tree-young', 860, 290, 110), ('tree-round', 1320, 300, 150), ('tree-oak', 2080, 330, 210), ('tree-willow', 1990, 640, 230), ('tree-orange', 70, 760, 160), ('tree-oak', 120, 1450, 220), ('tree-round', 2120, 1150, 170), ('tree-young', 860, 1460, 110), ('tree-orange', 1400, 1470, 150)]:
@@ -217,10 +251,14 @@ HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;heig
 CSS = f'''
 .js .stage:not(.ready) *{{animation-play-state:paused !important}}
 .js .stage:not(.ready) .loader,.js .stage:not(.ready) .loader *{{animation-play-state:running !important}}
-.stage{{position:relative;width:1440px;height:810px;overflow:hidden;perspective:4200px;perspective-origin:50% 30%;background:#8EB656;font-family:{SERIF}}}
+.stage{{position:relative;width:1440px;height:810px;overflow:hidden;perspective:4200px;perspective-origin:50% 30%;background:linear-gradient(180deg,var(--g-sky-a,#BFE0F2) 0,var(--g-sky-b,#E1EFD3) 16%,var(--g-grass,#8EB656) 38%);font-family:{SERIF}}}
 .cam{{position:absolute;left:0;top:0;width:1440px;height:810px;transform-style:preserve-3d;transform-origin:50% 0;transform:translate(var(--camx,0px),var(--camy,190px)) scale(var(--zoom,.615))}}
 .world{{position:absolute;left:{(1440 - WW) / 2}px;top:-150px;width:{WW}px;height:{WD}px;transform-origin:50% 0;transform:rotateX(var(--ang));transform-style:preserve-3d;--ang:{ANG}deg}}
 .ground{{position:absolute;left:0;top:0}}
+.apron{{position:absolute;left:{-1800}px;top:{-1800}px}}
+.hill{{border-radius:50% 50% 0 0/100% 100% 0 0;background:linear-gradient(180deg,var(--g-hill-a,#8DB36A),var(--g-hill-b,#7FA85A));opacity:.9;pointer-events:none}}
+.hill.b{{background:linear-gradient(180deg,var(--g-hill-b,#7FA85A),var(--g-hill-a,#8DB36A));opacity:.8}}
+.apron-tree.far{{opacity:.9}}
 .bb{{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(calc(var(--lift) * -1)) translateZ(var(--push,0px));transform-style:preserve-3d}}
 .sails{{position:absolute;transform:translate(-50%,-50%);animation:spin 9s linear infinite}}
 @keyframes spin{{to{{transform:translate(-50%,-50%) rotate(360deg)}}}}
@@ -303,7 +341,7 @@ if MODE in ('local', 'live'):  # the canvas mockups have no season art
     sys.path.insert(0, os.path.dirname(__file__))
     import season
     SEASON, SEASON_FX, SEASON_CSS = season.build(U, size)
-SCENE = f'<div class="world">{G}{R}{B}{P}{SMOKE}{RIB}{HINTS}{SEASON}</div>'
+SCENE = f'<div class="world">{APRON}{G}{R}{B}{P}{SMOKE}{RIB}{HINTS}{SEASON}</div>'
 
 
 PHONE_CAM = 'transform:translate(0px,-188px) scale(1.3);animation:swoop 2.8s cubic-bezier(.6,0,.2,1) 2.2s both'
@@ -381,8 +419,8 @@ def town_document(css, body):
 <link rel="stylesheet" href="../styles/toast.css"><script src="../styles/appearance.js"></script>
 <style>body{{margin:0;background:var(--toast-backdrop)}}{css}
 .toast-appearance{{margin:8px}}
-:root[data-color-scheme="dark"] .ground{{filter:brightness(.65) saturate(.8)}}
-@media (prefers-color-scheme:dark){{:root:not([data-color-scheme]) .ground{{filter:brightness(.65) saturate(.8)}}}}
+:root[data-color-scheme="dark"] .ground,:root[data-color-scheme="dark"] .apron,:root[data-color-scheme="dark"] .apron-tree,:root[data-color-scheme="dark"] .hill{{filter:brightness(.65) saturate(.8)}}
+@media (prefers-color-scheme:dark){{:root:not([data-color-scheme]) .ground,:root:not([data-color-scheme]) .apron,:root:not([data-color-scheme]) .apron-tree,:root:not([data-color-scheme]) .hill{{filter:brightness(.65) saturate(.8)}}}}
 </style></head><body>{body}{PRELOAD_JS}</body></html>'''
 
 if MODE == 'live':

@@ -42,6 +42,10 @@ interface Attachment {
 
 const VALID_PID = /^[A-Za-z0-9_-]{1,64}$/;
 const SOFT_MS = 90;
+/** Votes in a burst refresh everyone else's screen once per this window. */
+const VOTE_FAN_MS = 150;
+/** One error update per screen in this window; the rest of a burst is dropped. */
+const ERROR_GAP_MS = 400;
 const PERSIST_MS = 3000;
 const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 const PHASES: readonly Phase[] = ['town', 'lobby', 'prompt', 'answer', 'reveal', 'score'];
@@ -140,6 +144,8 @@ export class RoomDO extends DurableObject<Env> {
   private async push(ws: WebSocket, state: RoomState) {
     const a = attachment(ws);
     if (a.revoked) return;
+    // A full screen replaces whatever the soft updates last said, so the next one must not be skipped.
+    this.lastSent.delete(ws);
     // An unproven host screen never sees the host view.
     if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) return;
     try {
@@ -160,10 +166,39 @@ export class RoomDO extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) await this.push(ws, next);
   }
 
+  private viewTimer = false;
+
+  /**
+   * Votes arrive in a burst when the host opens voting. The rules and the stored copy run at once and
+   * the voter sees their own vote at once, but everyone else's screen is refreshed once per window,
+   * not once per vote, or a room of N players sends N full screens to N phones.
+   */
+  private async saveVote(next: RoomState, voter: WebSocket) {
+    this.state = next;
+    this.dirty = false;
+    this.lastPut = Date.now();
+    await this.ctx.storage.put('state', next);
+    await this.push(voter, next);
+    if (this.viewTimer) return;
+    this.viewTimer = true;
+    setTimeout(() => { void this.fanOut(); }, VOTE_FAN_MS);
+  }
+
+  private async fanOut() {
+    this.viewTimer = false;
+    const s = this.state;
+    if (!s) return;
+    for (const ws of this.ctx.getWebSockets()) await this.push(ws, s);
+  }
+
   // Walking and emoting change the room many times a second. The rules run at once, but the screens
   // hear about it at most every SOFT_MS, and only as the small town fragment, and the stored copy
   // is refreshed every few seconds instead of on every step.
   private dirty = false;
+  /** What each screen was last sent in a soft update, so an unchanged view is not sent again. */
+  private lastSent = new WeakMap<WebSocket, string>();
+  /** When each screen last got an error, so a noisy client cannot flood itself. */
+  private lastError = new WeakMap<WebSocket, number>();
   private flushing = false;
   private lastPut = 0;
 
@@ -190,7 +225,13 @@ export class RoomDO extends DurableObject<Env> {
       if (a.revoked || a.surface === 'counter') continue;
       if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) continue;
       try {
-        ws.send(townState(state, a.playerId, now) + arenaState(state, a.playerId, now));
+        const body = townState(state, a.playerId, now) + arenaState(state, a.playerId, now);
+        // A screen whose view did not change hears nothing. The clock inside the frame is left out of
+        // the comparison, or every frame would differ.
+        const key = body.replace(/data-now="\d+"/g, '');
+        if (this.lastSent.get(ws) === key) continue;
+        this.lastSent.set(ws, key);
+        ws.send(body);
       } catch {
         // A socket that just closed is skipped.
       }
@@ -327,12 +368,16 @@ export class RoomDO extends DurableObject<Env> {
       } else if (msg.t === 'submit_take') {
         await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }));
       } else if (msg.t === 'vote') {
-        await this.save(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }));
+        await this.saveVote(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
       }
     } catch (e) {
       // The player sees why; the room carries on.
       const text = e instanceof RoomError ? e.message : 'That did not work. Try again.';
-      ws.send(errorUpdate(text));
+      const at = Date.now();
+      if (at - (this.lastError.get(ws) ?? 0) >= ERROR_GAP_MS) {
+        this.lastError.set(ws, at);
+        ws.send(errorUpdate(text));
+      }
     }
   }
 

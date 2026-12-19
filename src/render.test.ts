@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { createRenderer, stripHtmlComments } from './render.ts';
+import { createRenderer, decodeEntities, stripHtmlComments } from './render.ts';
 
 // Ported from batch/render/render.test.ts. BATCH reads x-list, x-item, x-link and x-badge from
 // fixture files; a Worker has no files, so the same four templates live inline here.
@@ -85,4 +85,94 @@ test('bounded data-driven recursion still renders', async () => {
   });
   const out = await tree.render('t-node', { name: 'a', kids: [{ name: 'b', kids: [{ name: 'c' }] }] });
   expect(out).toContain('>c<');
+});
+
+// Regression tests from the audit (artifacts/reviews/2026-12-19-m0-spike-audit.md).
+
+test('decodeEntities decodes attribute text the way workerd hands it back', () => {
+  expect(decodeEntities('Ada &amp; Bo &lt;3 &#39;x&#x27; &quot;y&quot;')).toBe(`Ada & Bo <3 'x' "y"`);
+  expect(decodeEntities('a &unknown; b')).toBe('a &unknown; b');
+});
+
+test('a child prop text carrying an ampersand is escaped exactly once', async () => {
+  const pair = createRenderer({
+    templates: { 'p-child': `<span prop-text="label">x</span>`, 'p-wrap': `<p><p-child label="Ada &amp; Bo"></p-child></p>` },
+    missing: 'ignore',
+  });
+  expect(await pair.render('p-wrap', {})).toContain('<span>Ada &amp; Bo</span>');
+});
+
+test('prop-attr-href goes through the URL guard', async () => {
+  const link = createRenderer({
+    templates: {
+      'x-link': `<slot-tag prop-as="a" prop-attr-href="url">go</slot-tag>`,
+      'x-wrap': `<x-link url="javascript:alert(1)"></x-link>`,
+      'x-good': `<x-link url="/room/ABCD"></x-link>`,
+    },
+    missing: 'ignore',
+  });
+  const bad = await link.render('x-wrap', {});
+  expect(bad).not.toContain('javascript:');
+  expect(bad).not.toContain('href');
+  expect(await link.render('x-good', {})).toContain('href="/room/ABCD"');
+});
+
+test('prop-as only picks a tag on the allowlist', async () => {
+  const slot = createRenderer({ templates: { 'x-slot': `<slot-tag prop-as="as">go</slot-tag>` }, missing: 'ignore' });
+  expect(await slot.render('x-slot', {}, { as: 'script' })).toBe('<span>go</span>');
+  expect(await slot.render('x-slot', {}, { as: 'a' })).toBe('<a>go</a>');
+  expect(await slot.render('x-slot', {}, { as: 'img onerror=x' })).toBe('<span>go</span>');
+});
+
+test('prop-attr refuses event handler attributes', async () => {
+  const el = createRenderer({ templates: { 'x-btn': `<slot-tag prop-attr-onclick="go">b</slot-tag>` }, missing: 'ignore' });
+  expect(await el.render('x-btn', {}, { go: 'alert(1)' })).not.toContain('onclick');
+});
+
+test('a refused URL removes the attribute instead of leaving the template value', async () => {
+  const link = createRenderer({ templates: { 'x-link': `<a href="/kept" data-bind-href="url">go</a>` }, missing: 'ignore' });
+  const out = await link.render('x-link', { url: 'javascript:alert(1)' });
+  expect(out).not.toContain('javascript:');
+  expect(out).not.toMatch(/\shref=/);
+});
+
+test('every URL in a list-valued attribute is checked', async () => {
+  const ping = createRenderer({ templates: { 'x-a': `<a data-bind-ping="urls">go</a>` }, missing: 'ignore' });
+  expect(await ping.render('x-a', { urls: '/ok javascript:alert(1)' })).not.toMatch(/\sping=/);
+  expect(await ping.render('x-a', { urls: '/ok /also' })).toContain('ping="/ok /also"');
+});
+
+test('a literal slot comment in a template is not mistaken for a placeholder', async () => {
+  const tpl = createRenderer({
+    templates: {
+      'x-item': `<li data-field="name"></li>`,
+      'x-list': `<div><!--slot:0--><x-item each="items"></x-item></div>`,
+    },
+    missing: 'ignore',
+  });
+  const out = await tpl.render('x-list', { items: [{ name: 'Ana' }] });
+  expect(out).toContain('<!--slot:0-->');
+  expect(out.indexOf('<!--slot:0-->')).toBeLessThan(out.indexOf('<li'));
+});
+
+test('a self-closing component with a quoted > keeps its sibling', async () => {
+  const page = createRenderer({
+    templates: { 'x-badge': `<b data-field="label"></b>`, 'x-page': `<div><x-badge label="a > b" />after</div>` },
+    missing: 'ignore',
+  });
+  const out = await page.render('x-page', { label: 'hi' });
+  expect(out).toContain('after');
+  expect(out).toContain('<b data-field="label">hi</b>');
+});
+
+test('strict mode reports a missing data scope on a component tag', async () => {
+  const strict = createRenderer({
+    templates: { 'x-item': `<li data-field="name"></li>`, 'x-list': `<div><x-item data="missing" /></div>` },
+    missing: 'throw',
+  });
+  await expect(strict.render('x-list', {})).rejects.toThrow(/unknown binding "missing"/);
+});
+
+test('an invalid component name is refused when the renderer is created', () => {
+  expect(() => createRenderer({ templates: { 'x-a(b': '<b>x</b>' }, missing: 'ignore' })).toThrow(/Invalid component name/);
 });

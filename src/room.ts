@@ -3,7 +3,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { esc, roomUpdate } from './fragments.ts';
-import { GAMES, RoomError, bump, createRoom, join, leave, move, type GameId, type RoomState } from './room-state.ts';
+import { GAMES, RoomError, bump, createRoom, hydrate, join, leave, move, type GameId, type RoomState } from './room-state.ts';
 
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
@@ -27,7 +27,10 @@ export class RoomDO extends DurableObject<Env> {
   private state: RoomState | null = null;
 
   private async load(code: string): Promise<RoomState> {
-    this.state ??= (await this.ctx.storage.get<RoomState>('state')) ?? createRoom(code);
+    if (!this.state) {
+      const stored = await this.ctx.storage.get<RoomState>('state');
+      this.state = stored ? hydrate(stored) : createRoom(code);
+    }
     return this.state;
   }
 

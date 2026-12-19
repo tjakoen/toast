@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RINGS, RoomError, bump, createRoom, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
+import { RINGS, RoomError, bump, createRoom, hydrate, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
 
 const oven = RINGS.find((r) => r.game === 'hot-takes')!;
 const hall = RINGS.find((r) => r.game === 'category-clash')!;
@@ -103,6 +103,13 @@ describe('the counter', () => {
     expect(before.counter).toBe(0);
     expect(after.counter).toBe(1);
     expect(after).not.toBe(before);
+  });
+  test('a room stored before the counter existed loads at zero and can bump', () => {
+    const { counter: _counter, lastBump: _lastBump, ...old } = room('Ana');
+    const s = hydrate(old);
+    expect(s.counter).toBe(0);
+    expect(s.lastBump).toBeNull();
+    expect(bump(s, 'ana', 1).counter).toBe(1);
   });
 });
 

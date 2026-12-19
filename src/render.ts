@@ -1,9 +1,13 @@
 // The BATCH composition engine, ported to Workers. Ported from batch/render/render.ts.
 //
-// What changed from BATCH, and nothing else: no node:fs directory walk and no Bun.file read.
-// Templates arrive as bundled strings in `templates`, because a Worker has no filesystem and
-// HTMLRewriter is built in. The two passes, the binding vocabulary and the safety guards are
-// BATCH's, so this file can go back upstream as the Workers entry point (docs/overview.md).
+// What changed from BATCH: no node:fs directory walk and no Bun.file read. Templates arrive as
+// bundled strings in `templates`, because a Worker has no filesystem and HTMLRewriter is built
+// in. The two passes, the binding vocabulary and the safety guards are BATCH's (docs/overview.md).
+//
+// Workers' HTMLRewriter returns attribute values as written ("&amp;" stays "&amp;") where Bun
+// decodes them. The audit of this port (artifacts/reviews/2026-12-19-m0-spike-audit.md) found
+// that, the prop-attr-* URL bypass, the unvalidated prop-as tag and the guessed slot markers;
+// each is fixed here and worth carrying back to BATCH.
 //
 // It imports nothing, so it sits below room-state.ts, fragments.ts and room.ts.
 
@@ -28,6 +32,33 @@ export function stripHtmlComments(html: string): string {
     cursor = match.index + match[0].length;
   }
   return out + html.slice(cursor).replace(HTML_COMMENT, '');
+}
+
+// Probe the runtime once: does getAttribute hand back entity-encoded text? workerd does, Bun does not.
+let attrsEncodedProbe: Promise<boolean> | null = null;
+function attrsAreEncoded(): Promise<boolean> {
+  attrsEncodedProbe ??= (async () => {
+    let encoded = false;
+    await new HTMLRewriter()
+      .on('[data-probe]', { element(el) { encoded = el.getAttribute('data-probe') === '&amp;'; } })
+      .transform(new Response('<i data-probe="&amp;"></i>'))
+      .text();
+    return encoded;
+  })();
+  return attrsEncodedProbe;
+}
+
+const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+
+/** Decode the HTML entities a runtime left in an attribute value. */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|([a-z][a-z0-9]*));/gi, (m, hex?: string, dec?: string, name?: string) => {
+    if (hex !== undefined || dec !== undefined) {
+      const code = hex !== undefined ? parseInt(hex, 16) : parseInt(dec!, 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+    }
+    return NAMED_ENTITIES[name!.toLowerCase()] ?? m;
+  });
 }
 
 interface Resolved {
@@ -55,13 +86,26 @@ const URL_ATTRS = new Set([
   'hx-get', 'hx-post', 'hx-put', 'hx-patch', 'hx-delete',
 ]);
 const SAFE_URL = /^(?:https?:|mailto:|tel:|\/|\.\/|\.\.\/|#|\?)/i;
-function safeAttr(attr: string, value: string): string {
+/** Null when the value is refused; every whitespace-separated URL in a list-valued attribute must pass. */
+function safeAttr(attr: string, value: string): string | null {
   if (!URL_ATTRS.has(attr.toLowerCase())) return value;
   const trimmed = value.trim();
-  if (trimmed === '' || SAFE_URL.test(trimmed)) return value;
-  return '';
+  if (trimmed === '') return value;
+  return trimmed.split(/\s+/).every((token) => SAFE_URL.test(token)) ? value : null;
+}
+function escAttr(v: string): string {
+  return v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// Tags a template may pick through slot-tag prop-as. No script, style, svg, iframe or raw img.
+const SAFE_TAG = new Set([
+  'a', 'b', 'blockquote', 'button', 'code', 'dd', 'div', 'dl', 'dt', 'em', 'h1', 'h2', 'h3', 'h4',
+  'h5', 'h6', 'i', 'label', 'li', 'ol', 'p', 'section', 'small', 'span', 'strong', 'ul',
+]);
+
+const COMPONENT_NAME = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
+const UNQUOTED_ATTR = "[^\\s\"'=<>`]+";
+const ATTR_TOKEN = `\\s+[^\\s"'>/=]+(?:\\s*=\\s*(?:"[^"]*"|'[^']*'|${UNQUOTED_ATTR}))?`;
 const MAX_DEPTH = 32;
 
 export function createRenderer(config: RenderConfig) {
@@ -74,10 +118,13 @@ export function createRenderer(config: RenderConfig) {
     registry.clear();
     cache.clear();
     for (const [n, source] of Object.entries(config.templates)) {
-      if (n.includes('-')) registry.set(n, source); // hyphenated means component
+      if (!n.includes('-')) continue; // hyphenated means component
+      if (!COMPONENT_NAME.test(n)) throw new Error(`Invalid component name: ${n}`);
+      registry.set(n, source);
     }
     names = [...registry.keys()];
-    selfCloseRe = names.length ? new RegExp(`<(${names.join('|')})((?:\\s[^>]*?)?)\\s*/>`, 'g') : null;
+    // Quote-aware attributes, so a title="a > b" does not cut the match short.
+    selfCloseRe = names.length ? new RegExp(`<(${names.join('|')})((?:${ATTR_TOKEN})*)\\s*/>`, 'g') : null;
   }
 
   function onMissing(component: string, path: string) {
@@ -103,7 +150,8 @@ export function createRenderer(config: RenderConfig) {
   function applyProps(html: string, props: Record<string, string>): string {
     const slot = html.match(/<slot-tag\b[^>]*?\bprop-as="([^"]*)"/);
     if (slot) {
-      const tag = (props['as'] ?? slot[1] ?? 'span').replace(/[^a-zA-Z0-9-]/g, '');
+      const wanted = String(props['as'] ?? slot[1] ?? 'span').toLowerCase();
+      const tag = SAFE_TAG.has(wanted) ? wanted : 'span';
       html = html
         .replace(/<slot-tag\b/g, `<${tag}`)
         .replace(/<\/slot-tag>/g, `</${tag}>`)
@@ -112,8 +160,11 @@ export function createRenderer(config: RenderConfig) {
     return html.replace(/\sprop-attr-([\w-]+)="([^"]*)"/g, (_m, attr: string, propName: string) => {
       const v = props[propName];
       if (v == null) return '';
+      if (/^on/i.test(attr)) return '';
       if (v === '') return ` ${attr}`;
-      return ` ${attr}="${v.replace(/"/g, '&quot;')}"`;
+      const safe = safeAttr(attr, v);
+      if (safe === null) return '';
+      return ` ${attr}="${escAttr(safe)}"`;
     });
   }
 
@@ -129,6 +180,8 @@ export function createRenderer(config: RenderConfig) {
     bindAttrs: string[], chain: string[] = [],
   ): Promise<string> {
     const tpl = expandSelfClosing(rawTpl);
+    const encoded = await attrsAreEncoded();
+    const attrVal = (v: string) => (encoded ? decodeEntities(v) : v);
     const r = (p: string) => resolvePath(data, p);
 
     // PASS 1: text via data-field, literal text via prop-text, attributes via data-bind-<attr>.
@@ -156,7 +209,8 @@ export function createRenderer(config: RenderConfig) {
           const res = r(path);
           if (!res.found) onMissing(name, path);
           const v = safeAttr(attr, format(res.value));
-          if (v !== '') el.setAttribute(attr, v); // empty means no inert hx-post=""
+          if (v === null || v === '') el.removeAttribute(attr); // refused or empty: no attribute
+          else el.setAttribute(attr, v);
         },
       });
     }
@@ -164,6 +218,9 @@ export function createRenderer(config: RenderConfig) {
 
     // PASS 2: expand every known component tag.
     const jobs: Array<Promise<string>> = [];
+    // Unguessable per-pass markers, so template text or data cannot pose as a slot.
+    const nonce = crypto.randomUUID().replace(/-/g, '');
+    const slotMarker = (i: number) => `<!--slot-${nonce}-${i}-->`;
     let rw2 = new HTMLRewriter();
     for (const comp of names) {
       rw2 = rw2.on(comp, {
@@ -172,7 +229,7 @@ export function createRenderer(config: RenderConfig) {
           const dataPath = el.getAttribute('data');
           const childProps: Record<string, string> = {};
           for (const [n, v] of el.attributes) {
-            if (n !== undefined && v !== undefined && n !== 'each' && n !== 'data') childProps[n] = v;
+            if (n !== undefined && v !== undefined && n !== 'each' && n !== 'data') childProps[n] = attrVal(String(v));
           }
           const idx = jobs.length;
           if (eachPath != null) {
@@ -185,10 +242,15 @@ export function createRenderer(config: RenderConfig) {
                 : Promise.resolve(''),
             );
           } else {
-            const slice = dataPath != null ? r(dataPath).value : data;
+            let slice = data;
+            if (dataPath != null) {
+              const dres = r(dataPath);
+              if (!dres.found) onMissing(name, dataPath);
+              slice = dres.value;
+            }
             jobs.push(renderIn(comp, slice, childProps, chain));
           }
-          el.replace(`<!--slot:${idx}-->`, { html: true });
+          el.replace(slotMarker(idx), { html: true });
         },
       });
     }
@@ -196,7 +258,7 @@ export function createRenderer(config: RenderConfig) {
     const parts = await Promise.all(jobs);
     // A function replacement, because child HTML may hold $& or $$ that a string would treat as patterns.
     parts.forEach((p, i) => {
-      html = html.replace(`<!--slot:${i}-->`, () => p);
+      html = html.replace(slotMarker(i), () => p);
     });
     return html;
   }

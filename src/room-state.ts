@@ -57,6 +57,12 @@ export function createRoom(code: string): RoomState {
   return { code, hostId: null, players: {}, phase: 'town', game: null, counter: 0, lastBump: null };
 }
 
+/** A room stored by an older build can lack fields added since; fill them before the rules run. */
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump'> & Partial<Pick<RoomState, 'counter' | 'lastBump'>>;
+export function hydrate(stored: StoredRoom): RoomState {
+  return { ...stored, counter: stored.counter ?? 0, lastBump: stored.lastBump ?? null };
+}
+
 /** The M0 spike counter: any joined player raises it by one per request. */
 export function bump(state: RoomState, id: string, now: number): RoomState {
   if (!state.players[id]) throw new RoomError('no-such-player', 'Join the room before bumping the counter.');

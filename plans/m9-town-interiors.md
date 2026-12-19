@@ -18,12 +18,12 @@ Games stop being panels over the town and become rooms inside it, as the decisio
 ## Steps
 
 - [ ] Camera move and threshold fade from the town into the winning building, with no screen swap.
-- [ ] One interior scene as the template: the bakery for Hot Takes, with the counter, a chalkboard and the arena floor folded into it.
-- [ ] The chalkboard as the host's setup surface, driven by the catalog's host controls.
+- [x] One interior scene as the template: the bakery for Hot Takes, with the counter, a chalkboard and the arena floor folded into it. Painted in CSS and one inline SVG (public/styles/room.css), not yet a painted sprite sheet.
+- [ ] The chalkboard as the host's setup surface, driven by the catalog's host controls. The lobby board now chalks the range, the lineup and the catalog's controls from src/games.ts (chalkSetup); the controls are read-only, so choosing mode, rounds and pack on the board is still open.
 - [ ] Waiting-room behavior for the bakery: walk, emote, shove, grab items, as the arena does today.
 - [ ] Interior art for the next three buildings (library, post office, cellar) in the same style, with tools/art support for an interior kind.
 - [ ] Crowd rendering: past a count, draw a few toasts and a number instead of every sprite, tested at 150 players in the playtest.
-- [ ] Lineups in the room: a game's head count becomes teams, heats or a spotlight through lineup() in src/games.ts, and the host sees the result before starting.
+- [x] Lineups in the room: a game's head count becomes teams, heats or a spotlight through lineup() in src/games.ts, and the host sees the result before starting. Shown on the lobby chalkboard.
 - [ ] The Appearance control and other settings move onto an object in the town, so no plain control sits over it.
 
 ## Gate

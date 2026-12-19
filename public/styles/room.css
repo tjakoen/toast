@@ -1,0 +1,118 @@
+/* The bakery room: what a game looks like once the town has walked through the door.
+   The town does not swap to a form. The wall, the shelves and the oven stay painted behind the
+   game, the take is chalked on a board, and the arena strip is the bakery floor. Everything
+   reads tokens, so a season re-skins the room the way it re-skins the town. */
+
+body.has-arena {
+  --chalk: #EEF1E6; --chalk-dim: #C4CDB8; --chalk-faint: #93A18C;
+  --slate-a: #34503F; --slate-b: #2A4234;
+  background-color: #C99A62;
+}
+
+/* The back wall: papered above, wood panelling below, a window, a shelf of loaves and the oven mouth.
+   One picture, stretched to cover, so the room costs a single layer. */
+body.has-arena::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 var(--arena-h, 0px) 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'>\
+<defs><linearGradient id='w' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23E9C48B'/><stop offset='1' stop-color='%23D2A06A'/></linearGradient>\
+<linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='%23FFE9A8'/><stop offset='1' stop-color='%23F2B24F'/></linearGradient>\
+<radialGradient id='o' cx='50%25' cy='70%25' r='60%25'><stop offset='0' stop-color='%23FFD27A'/><stop offset='.6' stop-color='%23E2792A'/><stop offset='1' stop-color='%23842F14'/></radialGradient></defs>\
+<rect width='1600' height='900' fill='url(%23w)'/>\
+<g stroke='%23C48F57' stroke-width='3' opacity='.55'><path d='M0 0V700M80 0V700M160 0V700M240 0V700M320 0V700M400 0V700M480 0V700M560 0V700M640 0V700M720 0V700M800 0V700M880 0V700M960 0V700M1040 0V700M1120 0V700M1200 0V700M1280 0V700M1360 0V700M1440 0V700M1520 0V700M1600 0V700'/></g>\
+<rect y='640' width='1600' height='260' fill='%238B5A33'/><rect y='640' width='1600' height='14' fill='%23B98A4B'/>\
+<g stroke='%236B4325' stroke-width='3' opacity='.6'><path d='M0 700H1600M0 770H1600M0 840H1600'/><path d='M120 654V900M360 654V900M600 654V900M840 654V900M1080 654V900M1320 654V900M1560 654V900'/></g>\
+<g><rect x='120' y='110' width='250' height='230' rx='14' fill='%233E2414'/><rect x='132' y='122' width='226' height='206' rx='8' fill='url(%23g)'/><path d='M245 122V328M132 225H358' stroke='%233E2414' stroke-width='8'/><circle cx='300' cy='175' r='34' fill='%23FFF6CF' opacity='.9'/></g>\
+<g><rect x='470' y='250' width='520' height='16' rx='5' fill='%233E2414'/><rect x='470' y='266' width='520' height='8' fill='%235E3B22'/>\
+<g fill='%23D9A253' stroke='%237A4A1E' stroke-width='4'><ellipse cx='530' cy='228' rx='52' ry='24'/><ellipse cx='640' cy='232' rx='40' ry='20'/><path d='M700 250q0-52 42-52t42 52z'/><ellipse cx='860' cy='226' rx='58' ry='26'/><ellipse cx='955' cy='236' rx='26' ry='14'/></g></g>\
+<g><rect x='470' y='400' width='520' height='16' rx='5' fill='%233E2414'/><rect x='470' y='416' width='520' height='8' fill='%235E3B22'/>\
+<g fill='%23E4B96A' stroke='%237A4A1E' stroke-width='4'><ellipse cx='560' cy='378' rx='60' ry='24'/><ellipse cx='690' cy='382' rx='34' ry='18'/><ellipse cx='790' cy='376' rx='56' ry='26'/><path d='M880 400q0-40 38-40t38 40z'/></g></g>\
+<g><path d='M1130 640V330Q1130 190 1260 190T1390 330V640Z' fill='%23A9552B' stroke='%233E2414' stroke-width='10'/><path d='M1170 640V350Q1170 250 1260 250T1350 350V640Z' fill='url(%23o)' stroke='%233E2414' stroke-width='8'/><path d='M1130 330h260M1130 420h260M1130 510h260' stroke='%233E2414' stroke-width='4' opacity='.45'/></g>\
+</svg>") center / cover no-repeat;
+}
+
+/* The counter that runs along the bottom of the wall, just above the floor strip. */
+body.has-arena main::after {
+  content: "";
+  position: fixed;
+  left: 0; right: 0;
+  bottom: var(--arena-h, 0px);
+  height: 22px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #B98A4B 0 8px, #6B4325 8px 100%);
+  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.25);
+}
+body.has-arena main { position: relative; z-index: 1; }
+
+/* The chalkboard: slate in a wooden frame, hung above the counter. It is the same .stage the room
+   pushes, so nothing about the rules or the fragments changes. */
+body.has-arena .stage {
+  --paper: var(--slate-a); --paper-2: var(--slate-b); --panel: #233829;
+  --ink: var(--chalk); --ink-muted: var(--chalk-dim); --ink-faint: var(--chalk-faint);
+  --line-soft: rgb(238 241 230 / 0.28);
+  --bakery-inset: #223627;
+  position: relative;
+  color: var(--chalk);
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.07), transparent 60%),
+    linear-gradient(180deg, var(--slate-a), var(--slate-b));
+  border: 14px solid #7A4A25;
+  border-image: linear-gradient(180deg, #A5703B, #6B4325) 1;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 3px rgb(0 0 0 / 0.35),
+    inset 0 0 60px rgb(0 0 0 / 0.35),
+    0 18px 28px -10px rgb(0 0 0 / 0.55),
+    0 0 0 3px #3E2414;
+  animation: room-in 0.7s var(--toast-ease-bounce, ease-out) both;
+}
+body.has-arena .stage h1, body.has-arena .stage h2, body.has-arena .stage h3 {
+  font-family: Redaction, "Chalkboard SE", "Comic Sans MS", Georgia, serif;
+  color: var(--chalk);
+  text-shadow: 0 0 1px rgb(255 255 255 / 0.6), 0 0 8px rgb(255 255 255 / 0.12);
+  letter-spacing: 0.01em;
+}
+body.has-arena .stage p, body.has-arena .stage li { color: var(--chalk); }
+body.has-arena .stage .muted, body.has-arena .stage small { color: var(--chalk-dim); }
+/* A ledge under the board for the chalk. */
+body.has-arena .stage::after {
+  content: "";
+  position: absolute;
+  left: -14px; right: -14px; bottom: -26px;
+  height: 12px;
+  border-radius: 0 0 6px 6px;
+  background: linear-gradient(180deg, #A5703B, #5E3B22);
+  box-shadow: 0 6px 8px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+/* Chalked rows rather than carved buttons for the score lines and seats. */
+body.has-arena .stage .seat-list li, body.has-arena .stage ol li, body.has-arena .stage .score-row {
+  background: rgb(255 255 255 / 0.05);
+  border: 1.5px dashed rgb(238 241 230 / 0.32);
+  box-shadow: none;
+  color: var(--chalk);
+}
+body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
+
+/* What the host would otherwise set on a form is chalked on the board's own lines. */
+.chalk-setup { display: grid; gap: 6px; margin: 4px 0 10px; padding: 10px 14px; border: 1.5px dashed rgb(238 241 230 / 0.4); border-radius: 6px; }
+.chalk-setup h3 { margin: 0; font-size: 1.05rem; }
+.chalk-setup dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0; }
+.chalk-setup dt { color: var(--chalk-dim, #C4CDB8); }
+.chalk-setup dd { margin: 0; }
+.chalk-lineup { font-weight: 700; }
+.chalk-lineup.warn { color: #F6D36B; }
+
+@keyframes room-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.97); filter: brightness(1.6); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) { body.has-arena .stage { animation: none; } }
+
+/* The Appearance control sits on the bakery shelf, not over the board. */
+body.has-arena .toast-appearance { position: fixed; right: 14px; top: 40px; z-index: 5; }

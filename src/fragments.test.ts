@@ -375,3 +375,21 @@ describe('a phone is sent its own corner of the room, not all of it', () => {
     expect(phone).toContain('data-id="p0"');
   });
 });
+
+describe('the chalkboard in the bakery', () => {
+  test('the lobby board chalks the range, the lineup and the catalog settings', () => {
+    let s = createRoom('CHLK', HOST_KEY);
+    for (let i = 0; i < 12; i++) s = join(s, { id: `p${i}`, name: `P${i}`, avatar: '' }, i);
+    const html = hostStage(startHotTakes(s, { hostKey: HOST_KEY }, 'classic'));
+    expect(html).toContain('class="chalk-setup"');
+    expect(html).toContain('Hot Takes · 3 to 30 players, best 6 to 24');
+    expect(html).toContain('<dt>Mode</dt><dd>Classic or Split Decision</dd>');
+    expect(html).toContain('12 here:');
+  });
+  test('too few toasts is chalked as a warning, not hidden', () => {
+    let s = createRoom('CHLK', HOST_KEY);
+    s = join(s, { id: 'a', name: 'A', avatar: '' }, 0);
+    const html = hostStage(startHotTakes(s, { hostKey: HOST_KEY }, 'classic'));
+    expect(html).toContain('chalk-lineup warn');
+  });
+});

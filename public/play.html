@@ -86,7 +86,7 @@
 
     let pid = localStorage.getItem('toast:pid');
     if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
-    const savedName = localStorage.getItem('toast:name') || '';
+    let savedName = localStorage.getItem('toast:name') || '';
     document.getElementById('join-pid').value = pid;
     document.getElementById('auto-pid').value = pid;
     const nameInput = document.getElementById('player-name');
@@ -106,7 +106,7 @@
 
     joinForm.addEventListener('submit', () => {
       const name = nameInput.value.trim();
-      if (name) localStorage.setItem('toast:name', name);
+      if (name) { localStorage.setItem('toast:name', name); savedName = name; }
       joinForm.hidden = true;
     });
     // A failed join (taken name, empty name) brings the form back so it can be fixed.

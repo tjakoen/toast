@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { RINGS, RoomError, advanceHotTakes, bump, createRoom, disconnect, hydrate, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
+import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
+
+const HOST_KEY = 'host-key-0123456789';
 
 const oven = RINGS.find((r) => r.game === 'hot-takes')!;
 const hall = RINGS.find((r) => r.game === 'category-clash')!;
@@ -134,12 +136,30 @@ describe('reconnect by player id', () => {
   test('an older stored player loads with zero score and online', () => {
     const s = room('Ana');
     const { score: _s, online: _o, ...oldPlayer } = s.players.ana!;
-    const { hotTakes: _h, ...base } = s;
+    const { hotTakes: _h, hostKey: _k, ...base } = s;
     const loaded = hydrate({ ...base, players: { ana: oldPlayer }, phase: 'playing' });
     expect(loaded.players.ana!.score).toBe(0);
     expect(loaded.players.ana!.online).toBe(true);
     expect(loaded.phase).toBe('lobby');
     expect(loaded.hotTakes).toBeNull();
+    expect(loaded.hostKey).toBeNull();
+  });
+  test('the host screen claims a key and another browser cannot take the room', () => {
+    const s = room('Ana', 'Ben');
+    const claimed = claimHost(s, HOST_KEY);
+    expect(claimed.hostKey).toBe(HOST_KEY);
+    expect(isHost(claimed, { hostKey: HOST_KEY })).toBe(true);
+    expect(claimHost(claimed, HOST_KEY)).toBe(claimed);
+    expect(() => claimHost(claimed, 'other-key-0123456789')).toThrow('does not control');
+    expect(() => claimHost(s, 'short')).toThrow('not valid');
+    expect(() => startHotTakes(claimed, { hostKey: 'other-key-0123456789' }, 'classic')).toThrow('Only the host');
+    expect(startHotTakes(claimed, { hostKey: HOST_KEY }, 'classic').phase).toBe('lobby');
+  });
+  test('inherited object property names are not players', () => {
+    const s = join(room('Ana'), { id: 'constructor', name: 'Con', avatar: '' }, 2);
+    expect(s.players['constructor']!.id).toBe('constructor');
+    expect(() => bump(s, 'toString', 3)).toThrow('Join the room');
+    expect(() => move(s, '__proto__', 1, 1)).toThrow('Join the room');
   });
 });
 
@@ -243,6 +263,15 @@ describe('Hot Takes scoring', () => {
     const unanimous = { ben: 'agree' as const, carla: 'agree' as const, dan: 'agree' as const };
     expect(scoreHotTakes('split', take, unanimous, many).authorPoints).toBe(0);
   });
+  test('a 4 to 3 split keeps the exact author score instead of rounding', () => {
+    const eight = room('Ana', 'Ben', 'Carla', 'Dan', 'Eve', 'Finn', 'Gus', 'Hal').players;
+    const close = {
+      ben: 'agree' as const, carla: 'agree' as const, dan: 'agree' as const, eve: 'agree' as const,
+      finn: 'disagree' as const, gus: 'disagree' as const, hal: 'disagree' as const,
+    };
+    const r = scoreHotTakes('split', take, close, eight);
+    expect(r.authorPoints).toBeCloseTo(300 * 6 / 7);
+  });
   test('the author never votes on their own take and is ignored by scoring', () => {
     const r = scoreHotTakes('split', take, { ana: 'disagree', ben: 'agree', carla: 'agree', dan: 'agree' }, players);
     expect(r.votes).toBe(3);
@@ -309,6 +338,28 @@ describe('Split Decision', () => {
   });
   test('Split Decision needs at least two players', () => {
     expect(() => startHotTakes(room('Ana'), 'ana', 'split')).toThrow('at least two players');
+  });
+  test('an author who drops before writing passes the round to an online player', () => {
+    let s = claimHost(splitRoom('Ana', 'Ben', 'Carla'), HOST_KEY);
+    s = advanceHotTakes(s, { hostKey: HOST_KEY });
+    expect(s.hotTakes!.authorId).toBe('ana');
+    s = disconnect(s, 'ana');
+    s = advanceHotTakes(s, { hostKey: HOST_KEY });
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.round).toBe(1);
+    expect(s.hotTakes!.authorId).toBe('ben');
+    s = submitTake(s, 'ben', 'A take from the next online writer.');
+    expect(s.phase).toBe('answer');
+  });
+  test('an action from an earlier phase or round is refused and changes nothing', () => {
+    let s = claimHost(splitRoom('Ana', 'Ben', 'Carla'), HOST_KEY);
+    s = advanceHotTakes(s, { hostKey: HOST_KEY });
+    expect(() => advanceHotTakes(s, { hostKey: HOST_KEY }, { phase: 'lobby', round: 1 })).toThrow('earlier phase');
+    expect(() => submitTake(s, 'ana', 'late take', { round: 2 })).toThrow('earlier round');
+    s = submitTake(s, 'ana', 'Tabs over spaces.', { round: 1 });
+    s = voteHotTakes(s, 'ben', 'agree', { round: 1 });
+    expect(() => voteHotTakes(s, 'carla', 'disagree', { round: 2 })).toThrow('earlier take');
+    expect(s.hotTakes!.votes).toEqual({ ben: 'agree' });
   });
 });
 

@@ -2,10 +2,16 @@
 // the browser never holds game state: it shows whatever the server sent last.
 
 import { createRenderer } from './render.ts';
-import { RINGS, leader, type RoomState } from './room-state.ts';
+import { RINGS, leader, playerOf, type RoomState } from './room-state.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+}
+
+/** Scores are exact; the screen shows at most one decimal place. */
+export function fmtPoints(n: number): string {
+  const rounded = Math.round(n * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
 export function playerList(state: RoomState): string {
@@ -40,14 +46,14 @@ const renderer = createRenderer({ templates: { 't-counter': COUNTER_TEMPLATE }, 
 
 export async function counterUpdate(state: RoomState): Promise<string> {
   const last = state.lastBump;
-  const name = last ? (state.players[last.playerId]?.name ?? 'someone who left') : null;
+  const name = last ? (playerOf(state, last.playerId)?.name ?? 'someone who left') : null;
   return renderer.render('t-counter', {
     count: state.counter,
     by: name === null ? 'Nobody has bumped it yet' : `Last bumped by ${name}`,
   });
 }
 
-const CLEAR_ERROR = '<div id="toast-error" hx-swap-oob="true" role="alert"></div>';
+const CLEAR_ERROR = '<div id="toast-error" hx-swap-oob="innerHTML" role="alert"></div>';
 
 /** Everything a phone shows: the town fragments, a cleared error line and the counter, all out of band. */
 export async function roomUpdate(state: RoomState): Promise<string> {
@@ -68,7 +74,7 @@ function scoreboard(state: RoomState, highlightId: string | null = null): string
     .map((p, i) => {
       const you = p.id === highlightId ? ' <span class="you">you</span>' : '';
       const offline = p.online ? '' : ' <span class="muted">offline</span>';
-      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${i + 1}.</span> ${esc(p.name)}${you}${offline} <strong>${p.score}</strong></li>`;
+      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${i + 1}.</span> ${esc(p.name)}${you}${offline} <strong>${fmtPoints(p.score)}</strong></li>`;
     })
     .join('');
   return `<ol class="leaderboard">${rows}</ol>`;
@@ -82,12 +88,13 @@ function takeBlock(take: { text: string; authorId: string | null } | null, state
   if (!take) return '';
   const by = take.authorId == null
     ? ''
-    : `<p class="byline">Written by ${esc(state.players[take.authorId]?.name ?? 'a former player')}</p>`;
+    : `<p class="byline">Written by ${esc(playerOf(state, take.authorId)?.name ?? 'a former player')}</p>`;
   return `<blockquote class="take">${esc(take.text)}</blockquote>${by}`;
 }
 
-function advanceForm(label: string): string {
-  return `<form ws-send><input type="hidden" name="t" value="advance"><button type="submit">${label}</button></form>`;
+function advanceForm(state: RoomState, label: string): string {
+  const round = state.hotTakes?.round ?? 0;
+  return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><button type="submit">${label}</button></form>`;
 }
 
 /** The host screen's stage panel: lobby, prompt, counts, reveal and scores. */
@@ -112,12 +119,22 @@ export function hostStage(state: RoomState): string {
       <h2>Lobby</h2>
       <p>${Object.keys(state.players).length} players ready. Everyone joins on their phone with room ${esc(state.code)}.</p>
       ${scoreboard(state)}
-      ${advanceForm('Start round 1')}
+      ${advanceForm(state, 'Start round 1')}
     </div>`;
   }
   if (state.phase === 'prompt') {
     if (game.mode === 'split') {
-      const author = state.players[game.authorId ?? '']?.name ?? 'The author';
+      const player = game.authorId ? playerOf(state, game.authorId) : undefined;
+      const author = player?.name ?? 'The author';
+      if (player && !player.online) {
+        return `${open}
+          ${head}
+          <p class="eyebrow">Split Decision · Aim for a tie</p>
+          <h2>${esc(author)} dropped out</h2>
+          <p class="muted">The round can pass to the next player who is still here.</p>
+          ${advanceForm(state, 'Pick an online writer')}
+        </div>`;
+      }
       return `${open}
         ${head}
         <p class="eyebrow">Split Decision · Aim for a tie</p>
@@ -130,7 +147,7 @@ export function hostStage(state: RoomState): string {
       <h2>The take</h2>
       ${takeBlock(game.take, state)}
       <p class="muted">Read it out on the call, then open voting.</p>
-      ${advanceForm('Open voting')}
+      ${advanceForm(state, 'Open voting')}
     </div>`;
   }
   if (state.phase === 'answer') {
@@ -144,7 +161,7 @@ export function hostStage(state: RoomState): string {
       ${takeBlock(game.take, state)}
       <p class="status">${voted} of ${eligible} voted</p>
       <p class="muted">${game.mode === 'split' ? 'Votes stay hidden until the reveal.' : 'Agree or disagree on your phone.'}</p>
-      ${advanceForm('Reveal result')}
+      ${advanceForm(state, 'Reveal result')}
     </div>`;
   }
   if (state.phase === 'reveal') {
@@ -152,11 +169,11 @@ export function hostStage(state: RoomState): string {
     const total = r.agree + r.disagree;
     const ap = total ? Math.round((r.agree / total) * 100) : 0;
     const dp = total ? 100 - ap : 0;
-    const author = r.authorId ? state.players[r.authorId]?.name ?? 'Former player' : null;
+    const author = r.authorId ? playerOf(state, r.authorId)?.name ?? 'Former player' : null;
     const perfect = r.mode === 'split' && total > 0 && r.agree === r.disagree;
     const roundPoints = [
-      ...Object.entries(r.voterPoints).map(([id, pts]) => `${esc(state.players[id]?.name ?? 'Former player')} +${pts}`),
-      ...(r.authorId && r.authorPoints > 0 ? [`${esc(author!)} +${r.authorPoints} for the take`] : []),
+      ...Object.entries(r.voterPoints).map(([id, pts]) => `${esc(playerOf(state, id)?.name ?? 'Former player')} +${fmtPoints(pts)}`),
+      ...(r.authorId && r.authorPoints > 0 ? [`${esc(author!)} +${fmtPoints(r.authorPoints)} for the take`] : []),
     ].join(' · ');
     return `${open}
       ${head}
@@ -168,10 +185,10 @@ export function hostStage(state: RoomState): string {
         <div class="bar disagree" style="--p:${dp}%"><span>Disagree</span> <strong>${r.disagree}</strong></div>
       </div>
       ${r.mode === 'split'
-        ? `<p class="points">${esc(author!)} scores <strong>+${r.authorPoints}</strong> for this take${total === 0 ? ' (no votes)' : ''}.</p>`
+        ? `<p class="points">${esc(author!)} scores <strong>+${fmtPoints(r.authorPoints)}</strong> for this take${total === 0 ? ' (no votes)' : ''}.</p>`
         : `<p class="points">${total === 0 ? 'No votes this round.' : r.majority === null ? 'A tie: every voter read the room.' : `The room leaned ${r.majority}; the minority gets the bravery bonus.`}</p>`}
       ${roundPoints ? `<p class="round-points">${roundPoints}</p>` : ''}
-      ${advanceForm('Show scores')}
+      ${advanceForm(state, 'Show scores')}
     </div>`;
   }
   const next = game.round < game.totalRounds;
@@ -179,19 +196,19 @@ export function hostStage(state: RoomState): string {
     ${head}
     <h2>Scores</h2>
     ${scoreboard(state)}
-    ${advanceForm(next ? `Next take (${game.round + 1} of ${game.totalRounds})` : 'Finish game')}
+    ${advanceForm(state, next ? `Next take (${game.round + 1} of ${game.totalRounds})` : 'Finish game')}
   </div>`;
 }
 
-function voteForm(choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
+function voteForm(round: number, choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
   const selected = current === choice ? ' selected' : '';
-  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
+  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="${round}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
 }
 
 /** A player's private stage panel: their controls, their vote, their points. */
 export function playerStage(state: RoomState, pid: string | null): string {
   const open = `<div id="stage" hx-swap-oob="true" class="stage">`;
-  const me = pid ? state.players[pid] : undefined;
+  const me = pid ? playerOf(state, pid) : undefined;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }
@@ -200,7 +217,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
     return `${open}
       <p class="eyebrow">You are in as ${esc(me.name)}</p>
       <p class="muted">Waiting for the host to start the next game.</p>
-      <p class="your-score">Your score: <strong>${me.score}</strong></p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
       ${me.score > 0 ? scoreboard(state, me.id) : ''}
     </div>`;
   }
@@ -210,12 +227,12 @@ export function playerStage(state: RoomState, pid: string | null): string {
       ${head}
       <h2>Get ready</h2>
       <p class="muted">${game.mode === 'split' ? 'You will write a take the room votes on, and vote on everyone else\'s.' : 'You will agree or disagree with the takes.'}</p>
-      <p class="your-score">Your score: <strong>${me.score}</strong></p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     </div>`;
   }
   if (state.phase === 'prompt') {
     if (game.mode === 'split') {
-      const author = state.players[game.authorId ?? '']?.name ?? 'someone';
+      const author = playerOf(state, game.authorId ?? '')?.name ?? 'someone';
       if (me.id === game.authorId) {
         return `${open}
           ${head}
@@ -223,6 +240,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
           <p class="muted">Too spicy and everyone disagrees. Too safe and everyone agrees. Aim for the middle.</p>
           <form ws-send class="take-form">
             <input type="hidden" name="t" value="submit_take">
+            <input type="hidden" name="round" value="${game.round}">
             <label>Your take <textarea name="text" maxlength="160" required rows="3"></textarea></label>
             <button type="submit">Submit take</button>
           </form>
@@ -233,7 +251,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
         ${head}
         <h2>${esc(author)} is writing a take</h2>
         <p class="muted">Be ready to vote agree or disagree.</p>
-        <p class="your-score">Your score: <strong>${me.score}</strong></p>
+        <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
       </div>`;
     }
     return `${open}
@@ -241,7 +259,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
       <h2>Get ready to vote</h2>
       ${takeBlock(game.take, state)}
       <p class="muted">Voting opens in a moment.</p>
-      <p class="your-score">Your score: <strong>${me.score}</strong></p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     </div>`;
   }
   if (state.phase === 'answer') {
@@ -249,7 +267,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
     const current = game.votes[me.id];
     const controls = isAuthor
       ? `<p class="muted">You wrote this take, so you sit this vote out. Sit tight.</p>`
-      : `<div class="votes">${voteForm('agree', current, 'Agree')}${voteForm('disagree', current, 'Disagree')}</div>
+      : `<div class="votes">${voteForm(game.round, 'agree', current, 'Agree')}${voteForm(game.round, 'disagree', current, 'Disagree')}</div>
          <p class="vote-status">${current ? `You voted ${current === 'agree' ? 'Agree' : 'Disagree'}. You can change it until the host reveals.` : 'Pick agree or disagree. You can change your vote until the host reveals.'}</p>
          <p class="muted">Agree with the room for +100, stand in the brave minority for +150.</p>`;
     return `${open}
@@ -257,7 +275,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
       <h2>The take</h2>
       ${takeBlock(game.take, state)}
       ${controls}
-      <p class="your-score">Your score: <strong>${me.score}</strong></p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     </div>`;
   }
   if (state.phase === 'reveal') {
@@ -267,9 +285,9 @@ export function playerStage(state: RoomState, pid: string | null): string {
     if (mine != null) {
       const total = r.agree + r.disagree;
       const why = r.majority === null ? 'a tie reads the room both ways' : game.votes[me.id] === r.majority ? 'you read the room' : 'brave minority bonus';
-      earned = `You earned <strong>+${mine}</strong> this round (${total === 0 ? 'no votes' : why}).`;
+      earned = `You earned <strong>+${fmtPoints(mine)}</strong> this round (${total === 0 ? 'no votes' : why}).`;
     } else if (r.mode === 'split' && me.id === r.authorId) {
-      earned = `Your take scored <strong>+${r.authorPoints}</strong>${r.agree === r.disagree && r.votes > 0 ? ' for a DEAD EVEN split' : ''}.`;
+      earned = `Your take scored <strong>+${fmtPoints(r.authorPoints)}</strong>${r.agree === r.disagree && r.votes > 0 ? ' for a DEAD EVEN split' : ''}.`;
     } else if (r.mode === 'split' && pid === game.authorId) {
       earned = 'You sat out your own take.';
     } else {
@@ -280,14 +298,14 @@ export function playerStage(state: RoomState, pid: string | null): string {
       <h2>${r.agree} Agree · ${r.disagree} Disagree</h2>
       ${takeBlock(r.take, state)}
       <p class="points">${earned}</p>
-      <p class="your-score">Your score: <strong>${me.score}</strong></p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     </div>`;
   }
   return `${open}
     ${head}
     <h2>Scores</h2>
     ${scoreboard(state, me.id)}
-    <p class="your-score">Your score: <strong>${me.score}</strong></p>
+    <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     <p class="muted">${game.round < game.totalRounds ? 'Next take coming up.' : 'Last round done, waiting for the host.'}</p>
   </div>`;
 }
@@ -308,5 +326,5 @@ export async function viewFor(state: RoomState, surface: string, pid: string | n
 }
 
 export function errorUpdate(text: string): string {
-  return `<div id="toast-error" hx-swap-oob="true" role="alert">${esc(text)}</div>`;
+  return `<div id="toast-error" hx-swap-oob="innerHTML" role="alert">${esc(text)}</div>`;
 }

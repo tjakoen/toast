@@ -62,6 +62,10 @@
     </header>
     <div id="toast-error" role="alert"></div>
     <div id="stage" class="stage"><p class="muted">Connecting to the room...</p></div>
+    <form id="claim-host" ws-send hidden>
+      <input type="hidden" name="t" value="claim_host">
+      <input type="hidden" name="key" id="host-key">
+    </form>
   </section>
 </main>
 <script>
@@ -75,6 +79,17 @@
     room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=host');
     room.hidden = false;
 
+    // The host screen claims the room with a key kept in this browser, so a player with the
+    // room code cannot open the host screen and take over.
+    const storageKey = 'toast:host:' + code;
+    let hostKey = localStorage.getItem(storageKey);
+    if (!hostKey) {
+      hostKey = crypto.randomUUID();
+      localStorage.setItem(storageKey, hostKey);
+    }
+    document.getElementById('host-key').value = hostKey;
+    const claim = document.getElementById('claim-host');
+    document.body.addEventListener('htmx:wsOpen', () => claim.requestSubmit());
   })();
 </script>
 </body>

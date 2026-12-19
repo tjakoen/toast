@@ -22,18 +22,23 @@ requirements:
   - id: hot-takes-scoring
     text: Hot Takes voters get +100 with the room and +150 in the brave minority, and a tie pays every voter +100.
     plan: m1-rooms
-    artifacts: [overview#games-catalog-and-build-order]
+    artifacts: [architecture#room]
     tests: ["src/room-state.test.ts::majority voters get +100 and the brave minority gets +150"]
   - id: split-decision-scoring
     text: Split Decision authors score 300 x (1 - |agree - disagree| / votes) and never vote on their own take.
     plan: m1-rooms
-    artifacts: [overview#games-catalog-and-build-order]
+    artifacts: [architecture#room]
     tests: ["src/room-state.test.ts::Split Decision author scores 300 at a tie, 240 at 60/40 and 0 unanimous"]
   - id: host-controls
-    text: Only the host screen advances phases; Split Decision's author opens voting by submitting a take.
+    text: Only the host screen that claimed the room key advances phases; Split Decision's author opens voting by submitting a take.
     plan: m1-rooms
-    artifacts: [architecture#room]
+    artifacts: [architecture#room, decisions/0006-host-screen-key]
     tests: ["src/room-state.test.ts::only the host starts a game and it opens in the lobby"]
+  - id: host-screen-key
+    text: A second host screen opened with the room code cannot take over host controls.
+    plan: m1-rooms
+    artifacts: [decisions/0006-host-screen-key]
+    tests: ["src/room-state.test.ts::the host screen claims a key and another browser cannot take the room"]
   - id: private-views
     text: A phone never sees the vote tally or other players' votes before reveal.
     plan: m1-rooms

@@ -37,7 +37,7 @@ containers:
       kind: container
       label: Room
       tech: Durable Object with WebSocket hibernation (src/room.ts)
-      description: One per room. Holds state, applies the rules in room-state.ts, pushes HTML fragments.
+      description: One per room. Holds state, applies the rules in room-state.ts, authorises the host screen's room key, pushes HTML fragments per surface.
     - id: storage
       kind: database
       label: Room storage

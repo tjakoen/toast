@@ -83,6 +83,30 @@ try {
   await waitText(host, '3 joined');
   check(true, `host and ${phones.length} phones joined room ${code}`);
 
+  // A taken name shows the reason and brings the join form back.
+  const dupCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const dup = await dupCtx.newPage();
+  watch(dup, 'dup');
+  await dup.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
+  await dup.locator('#player-name').fill('Ana');
+  await dup.locator('#join-form button').click();
+  await dup.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('already here'));
+  check(await dup.locator('#join-form').isVisible(), 'a failed join explains why and brings the form back');
+  await dupCtx.close();
+
+  // Another browser with the room code cannot claim the host screen.
+  const strangerCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const stranger = await strangerCtx.newPage();
+  watch(stranger, 'stranger');
+  await stranger.goto(`${BASE}/host.html?code=${code}`, { waitUntil: 'load' });
+  await stranger.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('does not control this room'));
+  const leaked = await stranger.locator('#stage').textContent();
+  check(
+    !(leaked ?? '').includes('Start a game') && !(leaked ?? '').includes('Start round'),
+    'a second host screen with the code is refused the host controls',
+  );
+  await strangerCtx.close();
+
   // Classic Hot Takes, five rounds.
   await hostClick(host, 'Start Hot Takes');
   await waitText(host, 'Lobby');

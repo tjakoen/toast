@@ -62,4 +62,5 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
 2. Wire public/town to the room socket so walking moves your toast for everyone.
 3. M1 engine and Hot Takes are built and pass bun run e2e:game locally; the live team session
-   is the remaining gate, then M2 answer games and the MILL content pack.
+   is the remaining gate, then M2 answer games and the MILL content pack. The host screen
+   claims a per-room key in localStorage; host actions reject another browser's key.

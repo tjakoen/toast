@@ -83,6 +83,8 @@ export interface HotTakesGame {
 export interface RoomState {
   code: string;
   hostId: string | null;
+  /** The host screen's secret key, claimed on first open and kept in that browser. */
+  hostKey: string | null;
   players: Record<string, Player>;
   phase: Phase;
   game: GameId | null;
@@ -96,7 +98,7 @@ export class RoomError extends Error {
   constructor(
     readonly code:
       | 'name-empty' | 'name-taken' | 'room-full' | 'no-such-player' | 'not-in-town'
-      | 'not-host' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote',
+      | 'not-host' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote' | 'stale',
     message: string,
   ) {
     super(message);
@@ -105,18 +107,19 @@ export class RoomError extends Error {
 
 export function createRoom(code: string): RoomState {
   return {
-    code, hostId: null, players: {}, phase: 'town', game: null,
+    code, hostId: null, hostKey: null, players: {}, phase: 'town', game: null,
     counter: 0, lastBump: null, hotTakes: null,
   };
 }
 
 /** A room stored by an older build can lack fields added since; fill them before the rules run. */
 export type StoredPlayer = Omit<Player, 'score' | 'online'> & Partial<Pick<Player, 'score' | 'online'>>;
-export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes'> & {
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey'> & {
   counter?: number;
   lastBump?: Bump | null;
   phase?: Phase | 'playing';
   hotTakes?: HotTakesGame | null;
+  hostKey?: string | null;
   players: Record<string, StoredPlayer>;
 };
 
@@ -128,6 +131,7 @@ export function hydrate(stored: StoredRoom): RoomState {
   const phase: Phase = stored.phase === 'playing' ? 'lobby' : (stored.phase ?? 'town');
   return {
     ...stored,
+    hostKey: stored.hostKey ?? null,
     players,
     phase,
     counter: stored.counter ?? 0,
@@ -136,9 +140,14 @@ export function hydrate(stored: StoredRoom): RoomState {
   };
 }
 
+/** Own-property lookup only: ids like constructor or toString are never players. */
+export function playerOf(state: RoomState, id: string): Player | undefined {
+  return Object.hasOwn(state.players, id) ? state.players[id] : undefined;
+}
+
 /** The M0 spike counter: any joined player raises it by one per request. */
 export function bump(state: RoomState, id: string, now: number): RoomState {
-  if (!state.players[id]) throw new RoomError('no-such-player', 'Join the room before bumping the counter.');
+  if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before bumping the counter.');
   return { ...state, counter: state.counter + 1, lastBump: { playerId: id, at: now } };
 }
 
@@ -155,12 +164,12 @@ const SPAWN = { x: 1100, y: 1060 }; // the path south of the fountain, clear of 
 export function join(state: RoomState, p: { id: string; name: string; avatar: string }, now: number): RoomState {
   const name = p.name.trim().slice(0, MAX_NAME);
   if (!name) throw new RoomError('name-empty', 'Pick a name first.');
+  const prev = playerOf(state, p.id);
   const others = Object.values(state.players).filter((o) => o.id !== p.id);
   if (others.some((o) => o.name.toLowerCase() === name.toLowerCase())) {
     throw new RoomError('name-taken', `${name} is already here. Try another name.`);
   }
-  if (!state.players[p.id] && others.length >= MAX_PLAYERS) throw new RoomError('room-full', 'This room is full.');
-  const prev = state.players[p.id];
+  if (!prev && others.length >= MAX_PLAYERS) throw new RoomError('room-full', 'This room is full.');
   const player: Player = prev
     ? { ...prev, name, avatar: p.avatar, online: true }
     : { id: p.id, name, avatar: p.avatar, x: SPAWN.x, y: SPAWN.y, joinedAt: now, score: 0, online: true };
@@ -169,7 +178,7 @@ export function join(state: RoomState, p: { id: string; name: string; avatar: st
 
 /** Explicit leave removes the seat and passes the host role to the longest-standing player. */
 export function leave(state: RoomState, id: string): RoomState {
-  if (!state.players[id]) return state; // a second close for the same socket is normal, not an error
+  if (!playerOf(state, id)) return state; // a second close for the same socket is normal, not an error
   const { [id]: _gone, ...players } = state.players;
   const hostId = state.hostId === id
     ? (Object.values(players).sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
@@ -179,13 +188,13 @@ export function leave(state: RoomState, id: string): RoomState {
 
 /** A dropped socket keeps the seat, the score and the host role so a refresh gets right back in. */
 export function disconnect(state: RoomState, id: string): RoomState {
-  const p = state.players[id];
+  const p = playerOf(state, id);
   if (!p || !p.online) return state;
   return { ...state, players: { ...state.players, [id]: { ...p, online: false } } };
 }
 
 export function move(state: RoomState, id: string, x: number, y: number): RoomState {
-  const p = state.players[id];
+  const p = playerOf(state, id);
   if (!p) throw new RoomError('no-such-player', 'Join the room before walking around.');
   if (state.phase !== 'town') throw new RoomError('not-in-town', 'A game is running.');
   const cx = Math.min(Math.max(x, 0), WORLD.w), cy = Math.min(Math.max(y, 0), WORLD.h);
@@ -224,18 +233,38 @@ export function startNextGame(state: RoomState, hostPick: GameId): RoomState {
   return { ...state, phase: 'lobby', game: lead?.game ?? hostPick };
 }
 
-/** A player who holds the host role, or the dedicated host screen surface. */
-export type HostActor = string | { host: true };
+const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
+
+/** The host screen claims the room's key once; a second browser with the code cannot take over. */
+export function claimHost(state: RoomState, key: string): RoomState {
+  if (!VALID_HOST_KEY.test(key)) throw new RoomError('not-host', 'That host key is not valid.');
+  if (state.hostKey === null) return { ...state, hostKey: key };
+  if (state.hostKey !== key) throw new RoomError('not-host', 'This host screen does not control this room.');
+  return state;
+}
+
+/** A player who holds the host role, or the host screen holding the room's host key. */
+export type HostActor = string | { hostKey: string };
+
+export function isHost(state: RoomState, actor: HostActor): boolean {
+  if (typeof actor === 'string') return state.hostId === actor;
+  return VALID_HOST_KEY.test(actor.hostKey) && state.hostKey === actor.hostKey;
+}
 
 function requireHost(state: RoomState, actor: HostActor) {
-  const ok = typeof actor === 'string' ? state.hostId === actor : actor.host === true;
-  if (!ok) throw new RoomError('not-host', 'Only the host can do that.');
+  if (!isHost(state, actor)) throw new RoomError('not-host', 'Only the host can do that.');
 }
 
 function playerOrder(state: RoomState): string[] {
   return Object.values(state.players)
     .sort((a, b) => a.joinedAt - b.joinedAt || a.id.localeCompare(b.id))
     .map((p) => p.id);
+}
+
+function onlineAuthorOrder(state: RoomState): string[] {
+  const all = playerOrder(state);
+  const online = all.filter((id) => playerOf(state, id)?.online);
+  return online.length > 0 ? online : all;
 }
 
 function classicTake(round: number): HotTakesTake {
@@ -278,7 +307,7 @@ function beginRound(state: RoomState, game: HotTakesGame): RoomState {
       hotTakes: { ...game, take: classicTake(game.round), authorId: null, votes: {}, result: null },
     };
   }
-  const order = playerOrder(state);
+  const order = onlineAuthorOrder(state);
   const authorId = order[(game.round - 1) % order.length] ?? null;
   return {
     ...state,
@@ -294,7 +323,7 @@ export function scoreHotTakes(
   votes: Record<string, Vote>,
   players: Record<string, Player>,
 ): HotTakesResult {
-  const entries = Object.entries(votes).filter(([id]) => players[id] && (mode !== 'split' || id !== take.authorId));
+  const entries = Object.entries(votes).filter(([id]) => Object.hasOwn(players, id) && (mode !== 'split' || id !== take.authorId));
   const agree = entries.filter(([, v]) => v === 'agree').length;
   const disagree = entries.length - agree;
   const total = entries.length;
@@ -305,7 +334,7 @@ export function scoreHotTakes(
   }
   const authorId = mode === 'split' ? take.authorId : null;
   const authorPoints = authorId && total > 0
-    ? Math.round(300 * (1 - Math.abs(agree - disagree) / total))
+    ? 300 * (1 - Math.abs(agree - disagree) / total)
     : 0;
   return { mode, take, agree, disagree, votes: total, majority, voterPoints, authorId, authorPoints };
 }
@@ -320,15 +349,35 @@ function applyRoundPoints(state: RoomState, result: HotTakesResult): RoomState {
 }
 
 /** The host moves the game to its next phase. In Split Decision's prompt, the author's submit does it. */
-export function advanceHotTakes(state: RoomState, actor: HostActor): RoomState {
+export function advanceHotTakes(
+  state: RoomState,
+  actor: HostActor,
+  expect?: { phase: Phase; round: number },
+): RoomState {
   requireHost(state, actor);
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
+  if (expect && (expect.phase !== state.phase || expect.round !== game.round)) {
+    throw new RoomError('stale', 'That move was for an earlier phase.');
+  }
   switch (state.phase) {
     case 'lobby':
       return beginRound(state, game);
     case 'prompt':
-      if (game.mode === 'split') throw new RoomError('wrong-phase', 'Waiting for the author to write a take.');
+      if (game.mode === 'split') {
+        const author = game.authorId ? playerOf(state, game.authorId) : undefined;
+        if (author?.online) throw new RoomError('wrong-phase', 'Waiting for the author to write a take.');
+        // The author dropped before writing: give the round to the next online player.
+        const order = playerOrder(state).filter((id) => playerOf(state, id)?.online);
+        if (order.length === 0) return { ...state, phase: 'town', game: null, hotTakes: null };
+        const at = game.authorId ? order.indexOf(game.authorId) : -1;
+        const authorId = order[(at + 1) % order.length]!;
+        return {
+          ...state,
+          phase: 'prompt',
+          hotTakes: { ...game, take: null, authorId, votes: {}, result: null },
+        };
+      }
       return { ...state, phase: 'answer', hotTakes: { ...game, votes: {}, result: null } };
     case 'answer': {
       const take = game.take;
@@ -351,12 +400,18 @@ export function advanceHotTakes(state: RoomState, actor: HostActor): RoomState {
 }
 
 /** Split Decision's author writes the round's take; that opens voting. */
-export function submitTake(state: RoomState, id: string, text: string): RoomState {
+export function submitTake(
+  state: RoomState,
+  id: string,
+  text: string,
+  expect?: { round: number },
+): RoomState {
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
+  if (expect && expect.round !== game.round) throw new RoomError('stale', 'That take was for an earlier round.');
   if (game.mode !== 'split') throw new RoomError('wrong-phase', 'Classic Hot Takes uses bundled takes.');
   if (state.phase !== 'prompt') throw new RoomError('wrong-phase', 'The take is already in.');
-  if (!state.players[id]) throw new RoomError('no-such-player', 'Join the room before writing a take.');
+  if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before writing a take.');
   if (id !== game.authorId) throw new RoomError('wrong-phase', 'Only this round\'s author can write the take.');
   const clean = text.trim().slice(0, MAX_TAKE);
   if (!clean) throw new RoomError('take-empty', 'Write a take first.');
@@ -373,11 +428,17 @@ export function submitTake(state: RoomState, id: string, text: string): RoomStat
 }
 
 /** A joined player votes agree or disagree, and may change it until the host closes voting. */
-export function voteHotTakes(state: RoomState, id: string, choice: Vote): RoomState {
+export function voteHotTakes(
+  state: RoomState,
+  id: string,
+  choice: Vote,
+  expect?: { round: number },
+): RoomState {
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
+  if (expect && expect.round !== game.round) throw new RoomError('stale', 'That vote was for an earlier take.');
   if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Voting is not open right now.');
-  if (!state.players[id]) throw new RoomError('no-such-player', 'Join the room before voting.');
+  if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before voting.');
   if (choice !== 'agree' && choice !== 'disagree') throw new RoomError('bad-vote', 'Vote agree or disagree.');
   if (game.mode === 'split' && game.authorId === id) {
     throw new RoomError('author-cannot-vote', 'You wrote this take, so you sit this vote out.');

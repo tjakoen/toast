@@ -75,8 +75,8 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 });
 
 // Hot Takes host and phone fragments.
-import { advanceHotTakes, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
-import { hostStage, hostUpdate, playerStage, playerUpdate, viewFor } from './fragments.ts';
+import { advanceHotTakes, disconnect, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
+import { errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, viewFor } from './fragments.ts';
 
 function hotTakesRoom(...names: string[]) {
   let s = createRoom('PRDK');
@@ -190,4 +190,29 @@ test('the player view escapes a hostile player name in the waiting line', () => 
   const phone = playerStage(s, 'ana');
   expect(phone).not.toContain('<img');
   expect(phone).toContain('&lt;img src=x onerror=alert is writing a take');
+});
+
+
+test('the host sees a dropped Split Decision author and can pass the round on', async () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'split');
+  s = advanceHotTakes(s, 'ana');
+  s = disconnect(s, 'ana');
+  expect(hostStage(s)).toContain('Ana dropped out');
+  expect(hostStage(s)).toContain('Pick an online writer');
+  const passed = advanceHotTakes(s, 'ana');
+  expect(passed.hotTakes!.authorId).toBe('ben');
+  expect(playerStage(passed, 'ben')).toContain('Write a take that splits the room');
+});
+
+test('scores display exact tenths without floating point noise', () => {
+  expect(fmtPoints(300)).toBe('300');
+  expect(fmtPoints(300 * 6 / 7)).toBe('257.1');
+  expect(fmtPoints(240)).toBe('240');
+});
+
+test('errors swap inside the existing alert so the join form can return', () => {
+  const html = errorUpdate('<bad>');
+  expect(html).toContain('hx-swap-oob="innerHTML"');
+  expect(html).toContain('&lt;bad&gt;');
+  expect(html).not.toContain('<bad>');
 });

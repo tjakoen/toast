@@ -3,6 +3,7 @@
 // every rule here is testable with plain bun test.
 
 import { HOT_TAKES } from './hot-takes.ts';
+import TOWN_MAP from './town-map.json';
 
 export const GAMES = [
   'hot-takes', 'bad-answers', 'trivia', 'category-clash', 'estimate-it', 'stack-trace',
@@ -14,23 +15,32 @@ export type GameId = (typeof GAMES)[number];
 /** A building's vote circle in town, in world units (the same 2200 x 1500 plane the town draws). */
 export interface VoteRing { game: GameId; building: string; x: number; y: number; rx: number; ry: number }
 
-// Each building is one game.
-export const RINGS: readonly VoteRing[] = [
-  { game: 'hot-takes', building: 'The Oven', x: 470, y: 880, rx: 150, ry: 110 },
-  { game: 'category-clash', building: 'Town Hall', x: 1100, y: 470, rx: 120, ry: 60 },
-  { game: 'on-the-scale', building: 'Market Scales', x: 1430, y: 870, rx: 120, ry: 90 },
-  { game: 'trivia', building: 'Library', x: 545, y: 470, rx: 110, ry: 60 },
-  { game: 'clue-grid', building: 'Post Office', x: 1500, y: 470, rx: 110, ry: 60 },
-  { game: 'sketchy', building: 'Icing Studio', x: 1810, y: 470, rx: 110, ry: 60 },
-  { game: 'who-said-it', building: 'Gossip Café', x: 790, y: 860, rx: 110, ry: 70 },
-  { game: 'top-answers', building: 'Bandstand', x: 1700, y: 860, rx: 110, ry: 70 },
-  { game: 'bad-answers', building: 'Crumb Club', x: 880, y: 1320, rx: 110, ry: 60 },
-  { game: 'who-broke-prod', building: 'Cellar Door', x: 1100, y: 1400, rx: 100, ry: 50 },
-  { game: 'estimate-it', building: 'Windmill', x: 290, y: 470, rx: 100, ry: 55 },
-  { game: 'the-toasties', building: 'Toastie Hall', x: 1540, y: 1300, rx: 100, ry: 45 },
-];
+// Each building is one game. The circles live in src/town-map.json so the scene draws the same ones.
+export const RINGS: readonly VoteRing[] = TOWN_MAP.rings as VoteRing[]; // src/town-map.json, shared with the town scene
 
 export const WORLD = { w: 2200, h: 1500 } as const;
+
+/** Ground footprints a toast cannot walk through, shared with the town scene (src/town-map.json). */
+export const BLOCKS: readonly (readonly [number, number, number, number])[] = TOWN_MAP.blocks as [number, number, number, number][];
+export const AVATAR_BASES: readonly string[] = TOWN_MAP.bases;
+export const AVATAR_HAT_BASES: readonly string[] = TOWN_MAP.hatBases;
+export const AVATAR_HATS: readonly string[] = TOWN_MAP.hats;
+export const DEFAULT_AVATAR = 'toast-butter';
+/** Games a room can actually run today; the town only counts votes for these. */
+export const PLAYABLE: readonly GameId[] = ['hot-takes'];
+export const TOWN_SECONDS = 45;
+/** The farthest one walk message may carry a toast, so a refresh or a cheat cannot teleport. */
+export const MAX_STEP = 140;
+export const EMOTES = ['wave', 'hop', 'cheer'] as const;
+export type Emote = (typeof EMOTES)[number];
+
+/** An avatar is a base, or a base and a hat as base.hat. Anything else falls back to the default toast. */
+export function cleanAvatar(raw: string): string {
+  const [base, hat, ...rest] = raw.split('.');
+  if (!base || rest.length > 0 || !AVATAR_BASES.includes(base)) return DEFAULT_AVATAR;
+  if (hat !== undefined && AVATAR_HAT_BASES.includes(base) && AVATAR_HATS.includes(hat)) return `${base}.${hat}`;
+  return base;
+}
 export const MAX_NAME = 24;
 export const MAX_TAKE = 160;
 export const MAX_PLAYERS = 200;
@@ -45,6 +55,8 @@ export interface Player {
   joinedAt: number;
   score: number;
   online: boolean;
+  /** The last emote this toast played, so every screen can show it once. */
+  emote?: { kind: Emote; at: number };
 }
 
 export interface Bump { playerId: string; at: number }
@@ -112,6 +124,8 @@ export interface RoomState {
   counter: number;
   lastBump: Bump | null;
   hotTakes: HotTakesGame | null;
+  /** When the town vote closes (epoch ms), or null while no vote is open. */
+  townEndsAt: number | null;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */
@@ -129,7 +143,7 @@ export class RoomError extends Error {
 export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
-    counter: 0, lastBump: null, hotTakes: null,
+    counter: 0, lastBump: null, hotTakes: null, townEndsAt: null,
   };
 }
 
@@ -137,7 +151,8 @@ export function createRoom(code: string, hostKey: string | null = null): RoomSta
 export type StoredPlayer = Omit<Player, 'score' | 'online'> & Partial<Pick<Player, 'score' | 'online'>>;
 type StoredHotTakes = Omit<HotTakesGame, 'serial'> & { serial?: number };
 
-export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount' | 'theme'> & {
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount' | 'theme' | 'townEndsAt'> & {
+  townEndsAt?: number | null;
   theme?: RoomTheme;
   counter?: number;
   lastBump?: Bump | null;
@@ -167,6 +182,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     counter: stored.counter ?? 0,
     lastBump: stored.lastBump ?? null,
     hotTakes,
+    townEndsAt: stored.townEndsAt ?? null,
   };
 }
 
@@ -196,6 +212,12 @@ export function makeRoomCode(rand: () => number): string {
 
 const SPAWN = { x: 1100, y: 1060 }; // the path south of the fountain, clear of every vote circle
 
+/** Where a toast appears: on the path, spread by seat so two toasts never stand on the same spot. */
+function spawnPoint(id: string): { x: number; y: number } {
+  const h = hashOf(id);
+  return { x: SPAWN.x - 90 + (h % 180), y: SPAWN.y - 10 + ((h >>> 8) % 70) };
+}
+
 export function join(state: RoomState, p: { id: string; name: string; avatar: string }, now: number): RoomState {
   const name = p.name.trim().slice(0, MAX_NAME);
   if (!name) throw new RoomError('name-empty', 'Pick a name first.');
@@ -206,8 +228,8 @@ export function join(state: RoomState, p: { id: string; name: string; avatar: st
   }
   if (!prev && others.length >= MAX_PLAYERS) throw new RoomError('room-full', 'This room is full.');
   const player: Player = prev
-    ? { ...prev, name, avatar: p.avatar, online: true }
-    : { id: p.id, name, avatar: p.avatar, x: SPAWN.x, y: SPAWN.y, joinedAt: now, score: 0, online: true };
+    ? { ...prev, name, avatar: cleanAvatar(p.avatar), online: true }
+    : { id: p.id, name, avatar: cleanAvatar(p.avatar), ...spawnPoint(p.id), joinedAt: now, score: 0, online: true };
   return { ...state, hostId: state.hostId ?? p.id, players: { ...state.players, [p.id]: player } };
 }
 
@@ -236,36 +258,123 @@ export function move(state: RoomState, id: string, x: number, y: number): RoomSt
   return { ...state, players: { ...state.players, [id]: { ...p, x: cx, y: cy } } };
 }
 
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.min(Math.max(n, lo), hi);
+}
+
+export function blocked(x: number, y: number): boolean {
+  return BLOCKS.some(([x1, y1, x2, y2]) => x > x1 && x < x2 && y > y1 && y < y2);
+}
+
+/** Walk toward a point: a step is capped, buildings and the pond stop a toast, and it slides along them. */
+export function walk(state: RoomState, id: string, x: number, y: number): RoomState {
+  const p = playerOf(state, id);
+  if (!p) throw new RoomError('no-such-player', 'Join the room before walking around.');
+  if (state.phase !== 'town') throw new RoomError('not-in-town', 'A game is running.');
+  let tx = clamp(x, 0, WORLD.w), ty = clamp(y, 0, WORLD.h);
+  const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+  if (d > MAX_STEP) { tx = p.x + (dx * MAX_STEP) / d; ty = p.y + (dy * MAX_STEP) / d; }
+  let nx = tx, ny = ty;
+  if (!blocked(p.x, p.y) && blocked(tx, ty)) {
+    if (!blocked(tx, p.y)) { nx = tx; ny = p.y; }
+    else if (!blocked(p.x, ty)) { nx = p.x; ny = ty; }
+    else { nx = p.x; ny = p.y; }
+  }
+  if (nx === p.x && ny === p.y) return state;
+  return { ...state, players: { ...state.players, [id]: { ...p, x: nx, y: ny } } };
+}
+
+function hashOf(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Put a toast inside a building's circle (the phone's jump button), spread so toasts do not stack. */
+export function jumpTo(state: RoomState, id: string, game: GameId): RoomState {
+  const p = playerOf(state, id);
+  if (!p) throw new RoomError('no-such-player', 'Join the room before walking around.');
+  if (state.phase !== 'town') throw new RoomError('not-in-town', 'A game is running.');
+  const ring = RINGS.find((r) => r.game === game);
+  if (!ring) throw new RoomError('no-game', 'There is no building for that game.');
+  const h = hashOf(id), a = (h % 360) * (Math.PI / 180), k = 0.15 + ((h >>> 9) % 55) / 100;
+  const x = ring.x + Math.cos(a) * ring.rx * k, y = ring.y + Math.sin(a) * ring.ry * k;
+  return { ...state, players: { ...state.players, [id]: { ...p, x, y } } };
+}
+
+/** A toast plays an emote. Repeats inside a second are ignored so a held button does not flood the room. */
+export function emote(state: RoomState, id: string, kind: Emote, now: number): RoomState {
+  const p = playerOf(state, id);
+  if (!p) throw new RoomError('no-such-player', 'Join the room before waving.');
+  if (state.phase !== 'town') throw new RoomError('not-in-town', 'A game is running.');
+  if (!EMOTES.includes(kind)) throw new RoomError('stale', 'That is not an emote.');
+  if (p.emote && now - p.emote.at < 900) return state;
+  return { ...state, players: { ...state.players, [id]: { ...p, emote: { kind, at: now } } } };
+}
+
 export function inRing(r: VoteRing, x: number, y: number): boolean {
   const dx = (x - r.x) / r.rx, dy = (y - r.y) / r.ry;
   return dx * dx + dy * dy <= 1;
 }
 
 /** Who stands in which circle. A player in no circle has not voted. */
-export function tally(state: RoomState): Map<GameId, string[]> {
+export function tally(state: RoomState, only?: readonly GameId[]): Map<GameId, string[]> {
   const out = new Map<GameId, string[]>();
   for (const p of Object.values(state.players)) {
-    const ring = RINGS.find((r) => inRing(r, p.x, p.y));
+    if (!p.online) continue;
+    const ring = RINGS.find((r) => inRing(r, p.x, p.y) && (!only || only.includes(r.game)));
     if (ring) out.set(ring.game, [...(out.get(ring.game) ?? []), p.id]);
   }
   return out;
 }
 
 /** The leading game: most players, ties broken by catalog order so the result never flickers. */
-export function leader(state: RoomState): { game: GameId; count: number; total: number } | null {
-  const t = tally(state);
+export function leader(state: RoomState, only?: readonly GameId[]): { game: GameId; count: number; total: number } | null {
+  const t = tally(state, only);
   let best: { game: GameId; count: number } | null = null;
   for (const game of GAMES) {
     const count = t.get(game)?.length ?? 0;
     if (count > 0 && (!best || count > best.count)) best = { game, count };
   }
-  return best && { ...best, total: Object.keys(state.players).length };
+  return best && { ...best, total: Object.values(state.players).filter((p) => p.online).length };
 }
 
 /** When the town timer ends: the leader wins, or the host's pick when nobody voted. */
 export function startNextGame(state: RoomState, hostPick: GameId): RoomState {
   const lead = leader(state);
   return { ...state, phase: 'lobby', game: lead?.game ?? hostPick };
+}
+
+/** The host opens the town vote: the circles count until the clock runs out. */
+export function openTown(state: RoomState, actor: HostActor, now: number, seconds = TOWN_SECONDS): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town') throw new RoomError('wrong-phase', 'A game is already running.');
+  if (state.townEndsAt !== null) throw new RoomError('wrong-phase', 'The vote is already open.');
+  if (!Object.values(state.players).some((p) => p.online)) throw new RoomError('no-such-player', 'Someone has to join before a vote can open.');
+  if (!Number.isFinite(seconds) || seconds < 5 || seconds > 300) throw new RoomError('wrong-phase', 'A vote runs between 5 and 300 seconds.');
+  return { ...state, townEndsAt: now + seconds * 1000 };
+}
+
+/** The leading playable game starts, or Hot Takes when nobody stood in a circle. */
+function finishTown(state: RoomState): RoomState {
+  const game = leader(state, PLAYABLE)?.game ?? 'hot-takes';
+  const closed = { ...state, townEndsAt: null };
+  if (game === 'hot-takes') return launchHotTakes(closed, 'classic', {});
+  return startNextGame(closed, game);
+}
+
+/** The clock ran out. Called by the room's alarm, never by a player. */
+export function closeTown(state: RoomState, now: number): RoomState {
+  if (state.phase !== 'town' || state.townEndsAt === null) throw new RoomError('stale', 'No town vote is open.');
+  if (now < state.townEndsAt) throw new RoomError('stale', 'The vote is still open.');
+  return finishTown(state);
+}
+
+/** The host ends the vote early. */
+export function skipTown(state: RoomState, actor: HostActor): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town' || state.townEndsAt === null) throw new RoomError('wrong-phase', 'No town vote is open.');
+  return finishTown(state);
 }
 
 const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
@@ -334,6 +443,14 @@ export function startHotTakes(
   if (options.gameCount !== undefined && options.gameCount !== state.gameCount) {
     throw new RoomError('stale', 'That start was for an earlier game.');
   }
+  return launchHotTakes(state, mode, options);
+}
+
+function launchHotTakes(
+  state: RoomState,
+  mode: HotTakesMode,
+  options: { rounds?: number; gameCount?: number },
+): RoomState {
   const order = playerOrder(state);
   if (order.length === 0) throw new RoomError('no-such-player', 'Someone has to join before a game can start.');
   if (mode === 'split' && order.length < 2) {
@@ -345,6 +462,7 @@ export function startHotTakes(
   return {
     ...state,
     gameCount: serial,
+    townEndsAt: null,
     phase: 'lobby',
     game: 'hot-takes',
     hotTakes: {
@@ -403,6 +521,13 @@ function applyRoundPoints(state: RoomState, result: HotTakesResult): RoomState {
   return { ...state, players };
 }
 
+/** Back in town everyone stands on the plaza path again, spread out so toasts do not stack. */
+function respawn(players: Record<string, Player>): Record<string, Player> {
+  return Object.fromEntries(Object.entries(players).map(([id, p]) => {
+    return [id, { ...p, ...spawnPoint(id), emote: undefined }];
+  }));
+}
+
 /** The host moves the game to its next phase. In Split Decision's prompt, the author's submit does it. */
 export function advanceHotTakes(
   state: RoomState,
@@ -450,7 +575,7 @@ export function advanceHotTakes(
       if (game.round < game.totalRounds) {
         return beginRound(state, { ...game, round: game.round + 1, take: null, authorId: null, votes: {}, result: null });
       }
-      return { ...state, phase: 'town', game: null, hotTakes: null };
+      return { ...state, phase: 'town', game: null, hotTakes: null, townEndsAt: null, players: respawn(state.players) };
     }
     default:
       throw new RoomError('no-game', 'No Hot Takes game is running.');

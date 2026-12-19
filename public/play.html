@@ -2,7 +2,7 @@
 <html lang="en" data-theme="toast">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TOAST: play</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/variables.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
@@ -13,6 +13,7 @@
 <script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
+<script src="town/town.js" defer></script>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--toast-grass); color: var(--ink); }
   main { width: min(92vw, 460px); margin: 20px 0; display: grid; gap: 14px; }
@@ -52,9 +53,30 @@
   #code-error { color: var(--toast-jam); font-weight: 700; max-width: 360px; }
   #code-error:empty { display: none; }
   #room[hidden], #code-form[hidden] { display: none; }
+  .picker { display: grid; gap: 10px; }
+  .picker[hidden] { display: none; }
+  .picker .bases, .picker .hats { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picker button { padding: 6px; border-radius: 12px; border: 3px solid var(--toast-trim); background: var(--paper-2); display: grid; place-items: end center; cursor: pointer; transition: transform .12s, border-color .12s; }
+  .picker button:hover { transform: translateY(-2px); }
+  .picker button[aria-checked="true"] { border-color: var(--color-accent); background: var(--panel); box-shadow: 0 0 0 3px var(--color-accent-hover, var(--color-accent)); }
+  .picker .hats button { min-width: 48px; min-height: 48px; font-size: 13px; color: var(--ink-muted); }
+  .picker .hats button[aria-checked="true"] { color: var(--ink); }
+  .picker h3 { margin: 0; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent); }
+  /* The painted town is the phone screen while the room is in town. */
+  #town { position: fixed; inset: 0; z-index: 0; background: #8EB656; }
+  #town[hidden] { display: none; }
+  #town-state { display: none; }
+  body.in-town { overflow: hidden; overscroll-behavior: none; background: #8EB656; }
+  body.in-town main { position: fixed; inset: 0; width: auto; margin: 0; display: grid; align-content: end; justify-items: center; z-index: 2; pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }
+  body.in-town .oven-banner, body.in-town #code-form, body.in-town .toast-appearance { display: none; }
+  body.in-town #room { width: min(94vw, 440px); }
+  body.in-town #stage { display: none; }
+  body.in-town #joins { pointer-events: auto; max-height: 82vh; overflow: auto; margin-bottom: 12px; }
+  body.in-town #toast-error { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 12; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-jam); border-radius: 12px; padding: 8px 14px; max-width: 90vw; }
 </style>
 </head>
 <body class="oven" hx-ext="ws">
+<div id="town" data-role="play" hidden></div>
 <main>
   <div class="oven-banner">
     <img src="art/oven.webp" alt="" width="72">
@@ -72,19 +94,21 @@
       <form id="join-form" data-room-send>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="join-pid">
-        <input type="hidden" name="avatar" value="toast-jam">
+        <input type="hidden" name="avatar" id="join-avatar" value="toast-butter">
         <h2>Take a seat</h2>
         <label>Your name <input name="name" id="player-name" maxlength="24" autocomplete="nickname" required></label>
+        <div class="picker" id="picker" hidden><h3>Pick your toast</h3><div class="bases" role="radiogroup" aria-label="Pick your toast"></div><h3>Pick a hat</h3><div class="hats" role="radiogroup" aria-label="Pick a hat"></div></div>
         <button type="submit">Join room</button>
       </form>
       <form id="auto-join" data-room-send hidden>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="auto-pid">
         <input type="hidden" name="name" id="auto-name">
-        <input type="hidden" name="avatar" value="toast-jam">
+        <input type="hidden" name="avatar" id="auto-avatar" value="toast-butter">
       </form>
     </div>
     <div id="toast-error" role="alert"></div>
+    <div id="town-state" hidden></div>
     <div id="stage" class="stage"><p class="muted">Connecting to the room...</p></div>
   </section>
 </main>
@@ -105,6 +129,40 @@
       let pid = localStorage.getItem('toast:pid');
       if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
       let savedName = localStorage.getItem('toast:name') || '';
+      let avatar = localStorage.getItem('toast:avatar') || 'toast-butter';
+      const setAvatar = (a) => {
+        avatar = a;
+        localStorage.setItem('toast:avatar', a);
+        document.getElementById('join-avatar').value = a;
+        document.getElementById('auto-avatar').value = a;
+      };
+      setAvatar(avatar);
+      // The toast picker draws previews from the town's own parts, so it waits for the scene.
+      window.Town?.ready.then((T) => {
+        const picker = document.getElementById('picker');
+        const bases = picker.querySelector('.bases'), hats = picker.querySelector('.hats');
+        const draw = () => {
+          const [b, h] = avatar.split('.');
+          bases.replaceChildren(...T.bases.map((base) => {
+            const btn = Object.assign(document.createElement('button'), { type: 'button' });
+            btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String(base === b)); btn.setAttribute('aria-label', base.replace('toast-', ''));
+            btn.append(T.toast(base, 56));
+            btn.addEventListener('click', () => { setAvatar(T.hatBases.includes(base) && h ? base + '.' + h : base); draw(); });
+            return btn;
+          }));
+          const canHat = T.hatBases.includes(b);
+          hats.hidden = !canHat; picker.querySelectorAll('h3')[1].hidden = !canHat;
+          hats.replaceChildren(...['', ...T.hats].map((hat) => {
+            const btn = Object.assign(document.createElement('button'), { type: 'button' });
+            btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String((h || '') === hat)); btn.setAttribute('aria-label', hat || 'no hat');
+            if (hat) btn.append(T.toast(b + '.' + hat, 44)); else btn.textContent = 'None';
+            btn.addEventListener('click', () => { setAvatar(hat ? b + '.' + hat : b); draw(); });
+            return btn;
+          }));
+        };
+        draw();
+        picker.hidden = false;
+      });
       document.getElementById('join-pid').value = pid;
       document.getElementById('auto-pid').value = pid;
       const nameInput = document.getElementById('player-name');

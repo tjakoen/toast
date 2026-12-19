@@ -1,0 +1,673 @@
+// The live Toast Town. The room decides everything (who stands where, who leads, when the vote
+// closes); this script draws what the room sends in the hidden #town-state fragment and sends what
+// the player does. The only state it keeps is presentation: the camera, a phone's own predicted
+// position, and the last emote each toast played. Nothing it holds is a game rule.
+//
+// Pages carry <div id="town" data-role="host|play" hidden> and load this file. The painted scene is
+// one static file (town-scene.html), cached by the browser, and drawn inside a shadow root so the
+// town's styles cannot touch the page and the page's cannot touch the town.
+
+(() => {
+  const mount = document.getElementById('town');
+  if (!mount) return;
+  const role = mount.dataset.role === 'play' ? 'play' : 'host';
+  const root = mount.attachShadow({ mode: 'open' });
+  const query = new URLSearchParams(location.search);
+
+  const SPEED = 330; // world units per second
+  const DEPTH_FIX = 1.25; // the ground is tilted, so walking "up" the screen is foreshortened
+  const SEND_MS = 90;
+  const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
+
+  const HUD_CSS = `
+    .hud,.ui{position:absolute;z-index:6;color:#FBEFD2;font-family:Redaction,'Times New Roman',Georgia,serif}
+    .plq{border:22px solid transparent;border-image:url(/art/plaque-brass.webp) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}
+    .plq.s{border-width:12px;border-image-width:12px 14px;padding:0 6px}
+    .hud .tit{font:400 30px 'Redaction 70',Redaction,serif;color:#F3D27A;text-shadow:0 2px 0 #3E2414}
+    .gold{color:#F3D27A}
+    .hud.clock{right:14px;top:10px}
+    .hud.lead{left:50%;top:10px;transform:translateX(-50%);transition:transform .3s}
+    .hud.lead.flash{animation:leadflash .6s ease-out}
+    @keyframes leadflash{40%{transform:translateX(-50%) scale(1.12)}}
+    .clock .t{display:inline-block;min-width:2.4ch;text-align:center}
+    .clock.urgent .t{color:#FF9A8A;animation:tick 1s ease-in-out infinite}
+    @keyframes tick{50%{transform:scale(1.2)}}
+    .ui.top{left:12px;right:12px;top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start}
+    .mini{width:110px;height:70px;padding:0;cursor:pointer;border:3px solid #3E2414;border-radius:10px;box-shadow:inset 0 0 0 2px #D9B25C,0 3px 0 #3E2414;overflow:hidden;background:#8EB656;position:relative;flex:none}
+    .mini img{width:104px;height:64px;object-fit:cover;display:block}
+    .mini i{position:absolute;width:9px;height:9px;margin:-5px 0 0 -5px;border-radius:50%;background:#FFE08A;border:2px solid #3E2414;animation:dotp 1s ease-in-out infinite alternate}
+    @keyframes dotp{to{transform:scale(1.4)}}
+    .ui.strip{left:12px;right:12px;top:calc(max(14px,env(safe-area-inset-top)) + 82px)}
+    .shade{position:absolute;left:0;right:0;bottom:0;height:290px;background:linear-gradient(180deg,rgba(62,36,20,0),rgba(62,36,20,.5) 45%);z-index:5;pointer-events:none}
+    .joy{left:16px;bottom:calc(86px + env(safe-area-inset-bottom));width:150px;height:150px;touch-action:none}
+    .joy img{width:150px;height:150px;display:block;pointer-events:none}
+    .joy svg{position:absolute;inset:0;pointer-events:none}
+    .knob{position:absolute;left:47px;top:47px;width:56px;height:56px;border-radius:28px;background:radial-gradient(circle at 40% 35%,#FFE7A0,#D9B25C 70%);border:3px solid #3E2414;box-shadow:0 4px 0 #3E2414;pointer-events:none}
+    .btns{right:18px;bottom:calc(92px + env(safe-area-inset-bottom));width:178px;height:150px}
+    .btn{position:absolute;border-radius:999px;border:3px solid #3E2414;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35),0 4px 0 #3E2414;color:#fff;font:400 13px/1.05 Redaction,serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;transition:transform .08s}
+    .btn:active,.btn.down{transform:translateY(4px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35),0 0 0 #3E2414}
+    .btn b{font:400 24px/1 Redaction,serif}
+    .btn.a{right:0;top:20px;width:100px;height:100px;background:#5BAA4A;font-size:15px}
+    .btn.b{left:0;top:0;width:64px;height:64px;background:#D9534F}
+    .btn.y{left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:#3B2414}
+    .btn.b b,.btn.y b{font-size:19px}
+    .ui.foot{left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:8px}
+    .foot button{flex:1;height:30px;font:400 16px Redaction,serif;color:#FBEFD2;background:none;justify-content:center;cursor:pointer}
+    .sheet{position:absolute;inset:0;z-index:20;background:rgba(40,24,12,.55);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
+    .sheet[hidden]{display:none}
+    .sheet .card{width:min(440px,100%);max-height:70%;overflow:auto;background:#F7E7C4;color:#3B2414;border:4px solid #3E2414;border-radius:20px 20px 0 0;box-shadow:inset 0 0 0 3px #D9B25C;padding:16px;font-family:Redaction,serif;animation:rise .25s ease-out}
+    .card h3{margin:0 0 10px;font:400 24px 'Redaction 70',Redaction,serif}
+    .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid #3E2414;background:#FFF6DE;font:400 18px Redaction,serif;color:#3B2414;cursor:pointer;text-align:left}
+    .card .row[disabled]{opacity:.5;cursor:default}
+    .card .row small{color:#7E5232;font-size:13px}
+    .card .close{margin-top:8px;width:100%;padding:10px;border-radius:12px;border:2px solid #3E2414;background:#D9B25C;font:400 17px Redaction,serif;color:#3B2414;cursor:pointer}
+    @keyframes fadein{from{opacity:0}}
+    @keyframes rise{from{transform:translateY(40px)}}
+    .banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;pointer-events:none;animation:bannerin 1.7s ease-out forwards}
+    .banner .big{font:400 54px 'Redaction 70',Redaction,serif;color:#F3D27A;text-shadow:0 4px 0 #3E2414,0 0 24px rgba(0,0,0,.4);white-space:nowrap}
+    .banner .sub{font:400 22px Redaction,serif;color:#FBEFD2;text-shadow:0 2px 0 #3E2414;margin-top:4px}
+    @keyframes bannerin{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.1);opacity:1}28%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
+    .stage.dim .cam{filter:saturate(.9) brightness(.92)}
+    @media (min-width:700px){.ui.strip{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
+    @media (prefers-reduced-motion:reduce){.banner{animation:none}.mini i,.clock.urgent .t{animation:none}}
+  `;
+
+  let meta = null;
+  let stage = null;
+  let cam = null;
+  let people = null;
+  let ready = false;
+  let sock = null;
+  let lastSync = null;
+  let serverOffset = 0;
+  let season = '';
+  let youId = '';
+  let phase = '';
+  let hidden = true;
+  let shownEarly = false;
+  let leadGame = '';
+  const entries = new Map();
+  const ringEls = new Map();
+  const labelEls = new Map();
+  const counts = new Map();
+  const me = { x: 0, y: 0, moved: false, face: 1, seen: false, joyX: 0, joyY: 0, keys: new Set(), lastSent: 0, sentX: -1, sentY: -1 };
+  const camera = { x: 0, y: 0, z: 0.5, fitted: false, intro: 0, mode: 'fit' };
+  const ui = {};
+
+  // ---------------------------------------------------------------- avatars
+
+  function toastParts(avatar, w, hatOverride) {
+    const [rawBase, rawHat] = String(avatar).split('.');
+    const base = meta.chars[rawBase] ? rawBase : 'toast-butter';
+    const m = meta.chars[base];
+    const s = w / m.w;
+    const bh = (m.cut + 4) * s, lt = m.legTop * s, H = (m.legTop + m.legH) * s;
+    const url = (side) => meta.legUrl.replace('{base}', base).replace('{side}', side);
+    let html = `<div class="tw" style="width:${w}px;height:${H.toFixed(1)}px">`
+      + `<img class="lg L" src="${url('L')}" alt="" style="top:${lt.toFixed(1)}px;transform-origin:${(m.hipL * s).toFixed(1)}px 0">`
+      + `<img class="lg R" src="${url('R')}" alt="" style="top:${lt.toFixed(1)}px;transform-origin:${(m.hipR * s).toFixed(1)}px 0">`
+      + `<img class="bd" src="${meta.bodyUrl.replace('{base}', base)}" alt="" style="height:${bh.toFixed(1)}px">`;
+    const hat = hatOverride || rawHat;
+    if (hat && m.crownX !== undefined && meta.hats[hat]) {
+      const c = meta.hats[hat], [hw, hh] = meta.hatSizes[hat];
+      const ww = m.w * c.w * s, h = hh * ww / hw;
+      const left = (m.crownX + c.dx) * s - ww / 2, top = (m.crownY + c.sink) * s - h;
+      html += `<img class="hat" src="${meta.hatUrl.replace('{hat}', hat)}" alt="" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${ww.toFixed(1)}px;height:${h.toFixed(1)}px">`;
+    }
+    return { html: html + '</div>', H };
+  }
+
+  /** A standing toast for pickers: no town needed, only the scene's metadata. */
+  function previewToast(avatar, w) {
+    const { html, H } = toastParts(avatar, w);
+    const box = document.createElement('span');
+    box.className = 'toast-preview';
+    box.style.cssText = `position:relative;display:inline-block;width:${w}px;height:${H}px`;
+    box.innerHTML = html;
+    for (const img of box.querySelectorAll('img')) img.style.position = 'absolute';
+    for (const img of box.querySelectorAll('img:not(.hat)')) img.style.left = '0';
+    for (const img of box.querySelectorAll('img.lg,img.bd')) img.style.width = '100%';
+    return box;
+  }
+
+  function seasonHat() {
+    return season === 'christmas' ? 'santa' : season === 'halloween' ? 'witch' : '';
+  }
+
+  // ---------------------------------------------------------------- people
+
+  function makePerson(d) {
+    const x = Number(d.x), y = Number(d.y);
+    const wrap = document.createElement('div');
+    wrap.className = 'mv pm idle spawn-in';
+    wrap.style.visibility = 'hidden';
+    wrap.style.cssText = `left:${x}px;top:${y}px`;
+    wrap.innerHTML = '<div class="fsh" style="left:-27px;top:-12px;width:54px;height:24px"></div><div class="yr" hidden></div>'
+      + `<div class="bb ch" style="left:0;top:0;width:${meta.cw}px;height:60px;--lift:0px"><div class="flip"><div class="fl"></div></div><span class="nt"></span></div>`;
+    people.appendChild(wrap);
+    setTimeout(() => wrap.classList.remove('spawn-in'), 600);
+    return { el: wrap, x, y, face: 1, walkTimer: 0, emoAt: 0, sig: '', name: '' };
+  }
+
+  function dress(en, d) {
+    const sig = `${d.a}|${season}|${d.n}|${d.id === youId}`;
+    if (en.sig === sig) return;
+    en.sig = sig;
+    const { html, H } = toastParts(d.a, meta.cw, seasonHat());
+    const bb = en.el.querySelector('.bb');
+    bb.style.height = `${H.toFixed(0)}px`;
+    en.el.querySelector('.fl').innerHTML = html;
+    Promise.all([...en.el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(() => { en.el.style.visibility = ''; });
+    const mine = d.id === youId;
+    en.el.classList.toggle('me', mine);
+    en.el.querySelector('.yr').hidden = !mine;
+    en.el.querySelector('.nt').textContent = mine ? `You · ${d.n}` : d.n;
+  }
+
+  function bubble(en, kind) {
+    const b = document.createElement('span');
+    b.className = 'emo';
+    b.textContent = EMOJI[kind] || '✨';
+    en.el.querySelector('.bb').appendChild(b);
+    setTimeout(() => b.remove(), 2300);
+    if (kind === 'hop' || kind === 'cheer') {
+      en.el.classList.add('hopping');
+      setTimeout(() => en.el.classList.remove('hopping'), 1200);
+    }
+  }
+
+  function placePerson(en, x, y) {
+    const dx = x - en.x;
+    if (Math.abs(dx) > 1.5) {
+      en.face = dx > 0 ? 1 : -1;
+      en.el.style.setProperty('--f', String(en.face));
+    }
+    if (x !== en.x || y !== en.y) {
+      en.x = x; en.y = y;
+      en.el.style.left = `${x}px`;
+      en.el.style.top = `${y}px`;
+      en.el.classList.add('walk');
+      en.el.classList.remove('idle');
+      clearTimeout(en.walkTimer);
+      en.walkTimer = setTimeout(() => { en.el.classList.remove('walk'); en.el.classList.add('idle'); }, 280);
+    }
+  }
+
+  function syncPeople(list, serverNow) {
+    const seen = new Set();
+    const hadMe = me.seen;
+    for (const d of list) {
+      seen.add(d.id);
+      let en = entries.get(d.id);
+      if (!en) { en = makePerson(d); entries.set(d.id, en); }
+      dress(en, d);
+      en.el.classList.toggle('off', d.on === '0');
+      const mine = d.id === youId;
+      const x = Number(d.x), y = Number(d.y);
+      if (mine && role === 'play') {
+        // My own toast is drawn from my predicted position. Adopt the room's only when it moved me
+        // somewhere I did not walk (a jump to a building, or a rejected step).
+        if (!me.seen || Math.hypot(x - me.x, y - me.y) > 220) { me.x = x; me.y = y; placePerson(en, x, y); }
+        me.seen = true;
+      } else placePerson(en, x, y);
+      if (d.et && Number(d.et) !== en.emoAt) {
+        const fresh = serverNow - Number(d.et) < 2500;
+        en.emoAt = Number(d.et);
+        if (fresh && ready) bubble(en, d.e);
+      }
+    }
+    for (const [id, en] of entries) {
+      if (seen.has(id)) continue;
+      entries.delete(id);
+      en.el.style.opacity = '0';
+      setTimeout(() => en.el.remove(), 300);
+    }
+    if (!entries.has(youId)) me.seen = false;
+    if (role === 'play' && me.seen && !hadMe) {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // so the arrow keys walk, not type
+      if (ready) cameraReset();
+    }
+  }
+
+  // ---------------------------------------------------------------- circles
+
+  function syncRings(countMap) {
+    for (const r of meta.rings) {
+      const n = countMap.get(r.game) || 0;
+      const playable = meta.playable.includes(r.game);
+      const ring = ringEls.get(r.game), label = labelEls.get(r.game);
+      const on = playable && n > 0, lead = playable && r.game === leadGame && n > 0;
+      ring.classList.toggle('on', on);
+      ring.classList.toggle('lead', lead);
+      label.classList.toggle('on', on);
+      label.classList.toggle('lead', lead);
+      if (playable) {
+        const badge = label.querySelector('.rn');
+        if (badge && badge.textContent !== String(n)) {
+          badge.textContent = String(n);
+          label.classList.remove('pop'); void label.offsetWidth; label.classList.add('pop');
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- state from the room
+
+  function parse(el) {
+    const d = el.dataset;
+    return {
+      phase: d.phase || '', theme: d.theme || 'oven', you: d.you || '', now: Number(d.now) || Date.now(),
+      ends: d.ends ? Number(d.ends) : 0, lead: d.lead || '', leadCount: Number(d.leadCount) || 0, total: Number(d.total) || 0,
+      room: d.room || '',
+      people: [...el.querySelectorAll('i')].map((i) => ({ ...i.dataset })),
+      counts: new Map([...el.querySelectorAll('b')].map((b) => [b.dataset.g, Number(b.dataset.c) || 0])),
+    };
+  }
+
+  function apply(s, fromCache) {
+    lastSync = s;
+    youId = s.you;
+    serverOffset = fromCache ? 0 : s.now - Date.now();
+    const wasPhase = phase;
+    const prevLead = leadGame;
+    phase = s.phase;
+    const t = query.get('season');
+    const next = t === 'halloween' || t === 'christmas' ? t : s.theme === 'oven' ? '' : s.theme;
+    if (next !== season) {
+      season = next;
+      if (season) stage.dataset.season = season; else delete stage.dataset.season;
+      for (const en of entries.values()) en.sig = '';
+    }
+    leadGame = s.lead;
+    if (s.phase === 'town') {
+      setHidden(false);
+      syncPeople(s.people, s.now);
+      syncRings(s.counts);
+      if (!camera.fitted || (wasPhase && wasPhase !== 'town')) cameraReset();
+    } else if (!hidden && wasPhase === 'town' && !fromCache) {
+      announcePick(prevLead); // the vote closed and a game started
+    } else if (!hidden) {
+      setHidden(true); // a game is already running: the panels are the screen
+    }
+    hudUpdate();
+    if (!fromCache) saveSnapshot(s);
+  }
+
+  function setHidden(h) {
+    if (h === hidden) return;
+    hidden = h;
+    mount.hidden = h;
+    document.body.classList.toggle('in-town', !h);
+    if (!h) { cameraReset(); startLoop(); }
+  }
+
+  function announcePick(game) {
+    const title = titleOf(game || 'hot-takes');
+    const banner = document.createElement('div');
+    banner.className = 'banner';
+    banner.innerHTML = `<div class="big"></div><div class="sub">The room has picked</div>`;
+    banner.querySelector('.big').textContent = `${title}!`;
+    stage.appendChild(banner);
+    burst();
+    stage.classList.add('dim');
+    setTimeout(() => { banner.remove(); stage.classList.remove('dim'); setHidden(true); }, 1700);
+  }
+
+  function burst() {
+    const box = root.querySelector('.burst');
+    if (!box) return;
+    const colors = ['#F3D27A', '#5BAA4A', '#D9534F', '#6FB3E8', '#F2A3B3', '#fff'];
+    box.replaceChildren();
+    for (let i = 0; i < 46; i++) {
+      const p = document.createElement('i');
+      const a = Math.random() * Math.PI * 2, d = 120 + Math.random() * 360;
+      p.style.cssText = `--c:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d * .7 + 140}px;--r:${(Math.random() - .5) * 900}deg;animation-delay:${Math.random() * .15}s`;
+      box.appendChild(p);
+    }
+    setTimeout(() => box.replaceChildren(), 1800);
+  }
+
+  // ---------------------------------------------------------------- camera
+
+  function applyCamera() {
+    cam.style.setProperty('--camx', `${camera.x.toFixed(1)}px`);
+    cam.style.setProperty('--camy', `${camera.y.toFixed(1)}px`);
+    cam.style.setProperty('--zoom', camera.z.toFixed(4));
+  }
+
+  const viewport = () => { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, t: r.top }; };
+
+  /** The whole town in view: the host screen, and a phone that has not got a toast yet. */
+  function fit() {
+    const v = viewport();
+    if (!v.w || !v.h) return;
+    camera.x = 0; camera.y = 0; camera.z = 1; applyCamera();
+    const ground = root.querySelector('.ground');
+    let r = ground.getBoundingClientRect();
+    const z = Math.min(v.w / r.width, v.h / r.height) * 0.985;
+    camera.z = z; applyCamera();
+    r = ground.getBoundingClientRect();
+    camera.x += v.l + v.w / 2 - (r.left + r.width / 2);
+    camera.y += v.t + v.h / 2 - (r.top + r.height / 2);
+    applyCamera();
+    camera.fitted = true;
+  }
+
+  function followZoom() {
+    const v = viewport();
+    return Math.min(2.4, Math.max(1.05, 1.3 * Math.min(v.w / 390, v.h / 844)));
+  }
+
+  function cameraReset() {
+    if (role === 'play' && me.seen) {
+      camera.mode = 'follow';
+      camera.intro = performance.now();
+      fit();
+      camera.z0 = camera.z;
+    } else {
+      camera.mode = 'fit';
+      fit();
+    }
+  }
+
+  function followStep(now) {
+    const en = entries.get(youId);
+    if (!en) return;
+    const v = viewport();
+    const t = Math.min(1, (now - camera.intro) / 2400);
+    const ease = t < 1 ? 1 - Math.pow(1 - t, 3) : 1;
+    const target = followZoom();
+    camera.z = (camera.z0 || 0.4) + (target - (camera.z0 || 0.4)) * ease;
+    const r = en.el.querySelector('.bb').getBoundingClientRect();
+    const px = r.left + r.width / 2, py = r.top + r.height * 0.55;
+    const k = t < 1 ? 0.2 : 0.14;
+    camera.x += (v.l + v.w / 2 - px) * k;
+    camera.y += (v.t + v.h * 0.55 - py) * k;
+    applyCamera();
+  }
+
+  // ---------------------------------------------------------------- walking (phone)
+
+  function blocked(x, y) {
+    return meta.blocks.some(([x1, y1, x2, y2]) => x > x1 && x < x2 && y > y1 && y < y2);
+  }
+
+  function stepMe(dt) {
+    let vx = me.joyX, vy = me.joyY;
+    const k = me.keys;
+    if (k.has('left')) vx -= 1;
+    if (k.has('right')) vx += 1;
+    if (k.has('up')) vy -= 1;
+    if (k.has('down')) vy += 1;
+    const len = Math.hypot(vx, vy);
+    if (len < 0.1) return false;
+    if (len > 1) { vx /= len; vy /= len; }
+    const tx = Math.min(Math.max(me.x + vx * SPEED * dt, 0), meta.world.w);
+    const ty = Math.min(Math.max(me.y + vy * SPEED * DEPTH_FIX * dt, 0), meta.world.h);
+    let nx = tx, ny = ty;
+    if (!blocked(me.x, me.y) && blocked(tx, ty)) {
+      if (!blocked(tx, me.y)) ny = me.y;
+      else if (!blocked(me.x, ty)) nx = me.x;
+      else { nx = me.x; ny = me.y; }
+    }
+    if (nx === me.x && ny === me.y) return false;
+    me.x = nx; me.y = ny;
+    const en = entries.get(youId);
+    if (en) placePerson(en, nx, ny);
+    return true;
+  }
+
+  function send(msg) {
+    if (!sock) return false;
+    try { sock.send(JSON.stringify(msg), document.body); return true; } catch { return false; }
+  }
+
+  let lastFrame = 0;
+  let looping = false;
+  function startLoop() {
+    if (looping || hidden || !ready) return;
+    looping = true;
+    lastFrame = 0;
+    requestAnimationFrame(loop);
+  }
+  function loop(now) {
+    if (hidden || !ready) { looping = false; return; }
+    const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
+    lastFrame = now;
+    if (role === 'play' && me.seen) {
+      stepMe(dt);
+      if (now - me.lastSent > SEND_MS && (me.x !== me.sentX || me.y !== me.sentY)) {
+        if (send({ t: 'move', x: Math.round(me.x), y: Math.round(me.y) })) { me.sentX = me.x; me.sentY = me.y; me.lastSent = now; }
+      }
+    }
+    if (camera.mode === 'follow') followStep(now);
+    clockTick();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------------------------------------------------------------- HUD
+
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
+  const titleOf = (game) => meta.rings.find((r) => r.game === game)?.title || game;
+  const buildingOf = (game) => meta.rings.find((r) => r.game === game)?.building || game;
+
+  function remaining() {
+    if (!lastSync || !lastSync.ends) return null;
+    return Math.max(0, Math.ceil((lastSync.ends - (Date.now() + serverOffset)) / 1000));
+  }
+
+  function clockTick() {
+    if (!ui.clock) return;
+    const left = remaining();
+    const text = left === null ? (role === 'play' ? 'waiting for the host to open it' : 'not open yet') : left === 0 ? 'Picking…' : fmt(left);
+    if (ui.clockText.textContent !== text) ui.clockText.textContent = text;
+    ui.clock.classList.toggle('urgent', left !== null && left > 0 && left <= 5);
+    if (ui.clockLabel) ui.clockLabel.textContent = left === null ? 'Vote' : 'Vote closes';
+  }
+
+  function hudUpdate() {
+    if (!ui.lead || !lastSync) return;
+    const s = lastSync;
+    const text = s.lead ? `${buildingOf(s.lead)} leads, ${s.leadCount} of ${s.total}` : 'Walk into a glowing circle to vote';
+    if (ui.leadText.textContent !== text) {
+      ui.leadText.textContent = text;
+      ui.lead.classList.remove('flash'); void ui.lead.offsetWidth; ui.lead.classList.add('flash');
+    }
+    if (ui.mini) {
+      const dot = ui.mini.querySelector('i');
+      const en = me.seen ? { x: me.x, y: me.y } : null;
+      dot.hidden = !en;
+      if (en) { dot.style.left = `${(en.x / meta.world.w) * 100}%`; dot.style.top = `${(en.y / meta.world.h) * 100}%`; }
+    }
+    clockTick();
+  }
+
+  function buildHud() {
+    const style = document.createElement('style');
+    style.textContent = HUD_CSS;
+    root.appendChild(style);
+    const hud = document.createElement('div');
+    if (role === 'host') {
+      hud.innerHTML = `
+        <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px"><span class="tit">TOAST</span><span style="font-size:24px">Toast Town</span></div>
+        <div class="hud plq lead" style="height:28px;font-size:20px" aria-live="polite"><span class="lead-text"></span></div>
+        <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>`;
+    } else {
+      hud.innerHTML = `
+        <div class="ui top">
+          <div class="plq s" style="flex:1;height:46px;flex-direction:column;align-items:flex-start;justify-content:center"><div style="font-size:20px">Toast Town</div><div style="font-size:14px;color:#F3DDB0"><span class="clock-label"></span> <span class="t gold"></span></div></div>
+          <button class="mini" aria-label="Open the map and jump to a building" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
+        </div>
+        <div class="ui strip plq s" style="height:40px;font-size:15px;gap:8px" aria-live="polite"><span class="gold" style="font-size:20px">&#8592;</span><span class="lead-text"></span></div>
+        <div class="shade"></div>
+        <div class="ui joy" role="application" aria-label="Joystick: drag to walk, or use the arrow keys"><img src="/art/badge.webp" alt=""><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true"><path d="M75 26 l-8 10 h16z M75 124 l-8 -10 h16z M26 75 l10 -8 v16z M124 75 l-10 -8 v16z" fill="#F3DDB0"/></svg><div class="knob"></div></div>
+        <div class="ui btns">
+          <button class="btn a" type="button" data-emote="hop"><b>A</b>Hop</button>
+          <button class="btn b" type="button" data-emote="wave"><b>B</b>Wave</button>
+          <button class="btn y" type="button" data-emote="cheer"><b>Y</b>Cheer</button>
+        </div>
+        <div class="ui foot"><button class="plq s jump" type="button">Jump to a building</button></div>
+        <div class="sheet" hidden><div class="card" role="dialog" aria-label="Jump to a building"><h3>Jump to a building</h3><div class="list"></div><button class="close" type="button">Close</button></div></div>`;
+    }
+    root.querySelector('.stage').appendChild(hud);
+    ui.clock = hud.querySelector('.clock') || hud.querySelector('.plq .t')?.closest('.plq');
+    ui.clockText = hud.querySelector('.t');
+    ui.clockLabel = hud.querySelector('.clock-label');
+    ui.lead = hud.querySelector('.lead') || hud.querySelector('.strip');
+    ui.leadText = hud.querySelector('.lead-text');
+    ui.mini = hud.querySelector('.mini');
+    if (role === 'play') wireControls(hud);
+  }
+
+  function wireControls(hud) {
+    const joy = hud.querySelector('.joy'), knob = hud.querySelector('.knob');
+    let pid = null;
+    const setStick = (e) => {
+      const r = joy.getBoundingClientRect();
+      const R = r.width * 0.34;
+      let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const len = Math.hypot(dx, dy);
+      if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+      knob.style.transform = `translate(${dx}px,${dy}px)`;
+      const n = Math.hypot(dx, dy) / R;
+      me.joyX = n < 0.14 ? 0 : dx / R;
+      me.joyY = n < 0.14 ? 0 : dy / R;
+    };
+    const release = () => { pid = null; me.joyX = me.joyY = 0; knob.style.transform = ''; knob.style.transition = 'transform .12s'; setTimeout(() => { knob.style.transition = ''; }, 140); };
+    joy.addEventListener('pointerdown', (e) => { pid = e.pointerId; joy.setPointerCapture(pid); knob.style.transition = ''; setStick(e); e.preventDefault(); });
+    joy.addEventListener('pointermove', (e) => { if (e.pointerId === pid) setStick(e); });
+    joy.addEventListener('pointerup', (e) => { if (e.pointerId === pid) release(); });
+    joy.addEventListener('pointercancel', release);
+
+    const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
+    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+    window.addEventListener('keydown', (e) => {
+      if (hidden || typing(e)) return;
+      const k = KEYS[e.key];
+      if (k) { me.keys.add(k); e.preventDefault(); return; }
+      const em = { j: 'hop', ' ': 'hop', h: 'wave', c: 'cheer' }[e.key];
+      if (em) { send({ t: 'emote', kind: em }); e.preventDefault(); }
+    });
+    window.addEventListener('keyup', (e) => { const k = KEYS[e.key]; if (k) me.keys.delete(k); });
+    window.addEventListener('blur', () => me.keys.clear());
+
+    hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => send({ t: 'emote', kind: b.dataset.emote })));
+
+    const sheet = hud.querySelector('.sheet'), list = hud.querySelector('.list');
+    const open = () => {
+      list.replaceChildren(...meta.rings
+        .slice().sort((a, b) => Number(meta.playable.includes(b.game)) - Number(meta.playable.includes(a.game)))
+        .map((r) => {
+          const ok = meta.playable.includes(r.game);
+          const row = document.createElement('button');
+          row.type = 'button'; row.className = 'row'; row.disabled = !ok;
+          row.innerHTML = '<span></span><small></small>';
+          row.firstChild.textContent = `${r.building}`;
+          row.lastChild.textContent = ok ? `${r.title}` : 'Soon';
+          row.addEventListener('click', () => { send({ t: 'jump', game: r.game }); sheet.hidden = true; });
+          return row;
+        }));
+      sheet.hidden = false;
+    };
+    hud.querySelector('.jump').addEventListener('click', open);
+    ui.mini.addEventListener('click', open);
+    hud.querySelector('.close').addEventListener('click', () => { sheet.hidden = true; });
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
+  }
+
+  // ---------------------------------------------------------------- cache
+
+  const SNAP = () => `toast:town:${query.get('code') || ''}`;
+  let snapTimer = 0;
+  function saveSnapshot(s) {
+    if (!s.room || snapTimer) return;
+    snapTimer = setTimeout(() => {
+      snapTimer = 0;
+      try {
+        localStorage.setItem(SNAP(), JSON.stringify({ at: Date.now(), s: { ...s, counts: [...s.counts] } }));
+      } catch { /* storage full or blocked: the town still works */ }
+    }, 1500);
+  }
+  function paintSnapshot() {
+    try {
+      const raw = localStorage.getItem(SNAP());
+      if (!raw) return;
+      const { at, s } = JSON.parse(raw);
+      if (Date.now() - at > 10 * 60 * 1000 || s.phase !== 'town') return;
+      s.counts = new Map(s.counts);
+      s.people = s.people.map((p) => ({ ...p, on: '0' })); // shown faded until the room confirms who is here
+      apply(s, true);
+    } catch { /* a bad cache is ignored */ }
+  }
+
+  // ---------------------------------------------------------------- boot
+
+  function darkSync() {
+    const scheme = document.documentElement.dataset.colorScheme;
+    const dark = scheme ? scheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    mount.toggleAttribute('data-dark', dark);
+  }
+
+  async function boot() {
+    const res = await fetch('/town/town-scene');
+    root.innerHTML = await res.text();
+    meta = JSON.parse(root.getElementById('town-meta').textContent);
+    // The toast picker only needs the scene's data, so it does not wait for the art.
+    window.Town.resolve({ toast: previewToast, bases: Object.keys(meta.chars), hats: Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
+    stage = root.querySelector('.stage');
+    cam = root.querySelector('.cam');
+    people = root.getElementById('people');
+    for (const r of meta.rings) {
+      ringEls.set(r.game, root.querySelector(`.ring[data-g="${r.game}"]`));
+      labelEls.set(r.game, root.querySelector(`.rl[data-g="${r.game}"]`));
+    }
+    if (query.has('blocks')) {
+      const world = root.querySelector('.world');
+      for (const [x1, y1, x2, y2] of meta.blocks) {
+        const d = document.createElement('div');
+        d.className = 'dbg';
+        d.style.cssText = `left:${x1}px;top:${y1}px;width:${x2 - x1}px;height:${y2 - y1}px`;
+        world.insertBefore(d, people);
+      }
+    }
+    buildHud();
+    darkSync();
+    new MutationObserver(darkSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-scheme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', darkSync);
+
+    // Preload the scene and every toast part so nothing pops in.
+    const urls = new Set([...root.querySelectorAll('img:not(.lg):not(.bd):not(.hat)')].filter((i) => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; }).map((i) => i.currentSrc || i.src));
+    const fill = root.querySelector('.loader .fill');
+    let done = 0;
+    await Promise.all([...urls].map((u) => { const im = new Image(); im.src = u; return im.decode().catch(() => {}).then(() => { fill.style.width = `${(++done / urls.size) * 100}%`; }); }));
+    stage.classList.add('ready');
+    root.querySelector('.loader').classList.add('done');
+    ready = true;
+    if (lastSync) apply(lastSync, false); else paintSnapshot();
+    if (!hidden) { cameraReset(); startLoop(); }
+  }
+
+  let resolveTown;
+  window.Town = { ready: new Promise((r) => { resolveTown = r; }), resolve: (api) => { Object.assign(window.Town, api); resolveTown(api); } };
+
+  // The room's fragment arrives by htmx out-of-band swap; read it as it lands.
+  const seenNode = (n) => (n.nodeType === 1 && (n.id === 'town-state' ? n : n.querySelector?.('#town-state'))) || null;
+  new MutationObserver((records) => {
+    for (const r of records) for (const n of r.addedNodes) {
+      const el = seenNode(n);
+      if (!el) continue;
+      const s = parse(el);
+      if (ready) apply(s, false); else lastSync = s;
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  document.body.addEventListener('htmx:wsOpen', (e) => {
+    sock = e.detail.socketWrapper || null;
+    // Cover the page with the town (and its loader) the moment the room connects, so the panels never flash.
+    if (hidden && !ready && !shownEarly) { shownEarly = true; hidden = false; mount.hidden = false; document.body.classList.add('in-town'); }
+  });
+  document.body.addEventListener('htmx:wsClose', () => { sock = null; me.seen = false; });
+  window.addEventListener('resize', () => { if (ready && !hidden) { if (camera.mode === 'fit') fit(); } });
+  window.addEventListener('orientationchange', () => setTimeout(() => { if (ready && !hidden && camera.mode === 'fit') fit(); }, 200));
+
+  boot().catch((e) => { console.error('Toast Town failed to load', e); });
+})();

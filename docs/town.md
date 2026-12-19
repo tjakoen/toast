@@ -29,12 +29,45 @@ Every sprite is preloaded before the town shows. The loader is a hopping toast, 
 plaque that fills as images decode. Animations wait for it, so the phone swoop starts on a town
 that is fully there.
 
+## The live town
+
+The prototype pages (public/town/host.html and phone.html) are still generated, but the game
+itself uses a second build of the same scene. bun run town writes public/town/town-scene.html, the
+scene with no people in it and a JSON block of metadata (world size, circles, footprints, sprite
+URL templates). public/town/town.js loads it into a shadow root on the host and phone pages, so the
+scene's styles never touch the page and the file caches like any other asset.
+
+The room sends the people. Every state change carries a small hidden fragment, townState in
+src/fragments.ts: one entry per player (place, toast, emote) and one count per circle, plus the
+phase, the vote clock in the server's time and the leader. town.js watches for it, draws each toast
+from the metadata, walks it to its new place and faces it the way it moves. Outside the town phase
+the fragment carries only the phase, so a game screen pays nothing for it.
+
+A phone walks by itself first and tells the room second. The joystick and the keys (arrows or
+WASD, J or space to hop, H to wave, C to cheer) move your own toast at once, town.js sends the new
+place every 90 ms, and the room checks it with the rules in room-state.ts: it clamps to the map,
+caps the step, and slides along the building footprints. If the room puts you somewhere else by
+more than 220 units, your toast snaps there. The room tells screens about walking at most every
+90 ms and writes to storage at most every 3 seconds, so a full room does not flood the Durable
+Object. The host starts the vote from the tray; an alarm closes it, and the leading playable game
+starts. When a game ends everyone is put back on the plaza.
+
+One file feeds both sides of the map. src/town-map.json holds the circles, the footprints and the
+avatar lists. room-state.ts reads it for the rules and tools/town/gen.py reads it for the scene,
+and the generator refuses to build if the two disagree with assets/art/chars.json.
+
+There is no database. A browser remembers its name, its toast, its player id and the last town it
+saw in localStorage, and public/_headers lets the browser keep the art for a week. The room's own
+Durable Object storage is the only server state, and it already existed.
+
+Debug views: ?season=halloween or ?season=christmas, and ?blocks draws the footprints.
+
 ## Changing the town
 
 1. Art: generate with [art-prompts.md](art-prompts.md), check with tools/art/asset-check.py, cut
    sheets with tools/art/cut-sheet.py, and save sprites to public/art as WebP.
-2. Layout: edit tools/town/gen.py (positions are world units) and run bun run town.
-3. A building that is a game also needs its circle in RINGS in src/room-state.ts.
+2. Layout: edit tools/town/gen.py (positions are world units) and src/town-map.json, then run bun run town.
+3. A building that is a game also needs its circle and its footprint in src/town-map.json, then run bun run town again. Only games in PLAYABLE (room-state.ts) can start; the other circles show "soon".
 
 ## Toasts and hats
 

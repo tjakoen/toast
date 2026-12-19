@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import { counterUpdate, esc, leaderBanner, playerList, roomUpdate } from './fragments.ts';
 import { RINGS, bump, createRoom, join, move } from './room-state.ts';
 
@@ -7,7 +7,7 @@ test('player names are escaped', () => {
   const html = playerList(s);
   expect(html).not.toContain('<img');
   expect(html).toContain('&lt;img');
-  expect(html).toContain('data-avatar="&quot;x"');
+  expect(html).toContain('data-avatar="toast-butter"'); // an unknown avatar never reaches the page
 });
 
 test('fragments swap out of band by id', () => {
@@ -78,7 +78,8 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 import { advanceHotTakes, disconnect, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
-import { errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, viewFor } from './fragments.ts';
+import { errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
+import { emote, jumpTo, openTown } from './room-state.ts';
 
 function hotTakesRoom(...names: string[]) {
   let s = createRoom('PRDK', HOST_KEY);
@@ -89,15 +90,15 @@ function hotTakesRoom(...names: string[]) {
 test('host lobby offers both Hot Takes modes and a phone gets the ready screen', async () => {
   expect(hostUpdate(hotTakesRoom('Ana', 'Ben'))).toContain('<input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">');
   const s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
-  const host = hostUpdate(s);
+  const host = hostUpdate(s, 5);
   expect(host).toContain('id="stage" hx-swap-oob="true"');
   expect(host).toContain('Lobby');
   expect(host).toContain('Start round 1');
-  const phone = playerUpdate(s, 'ben');
+  const phone = playerUpdate(s, 'ben', 5);
   expect(phone).toContain('Get ready');
   expect(phone).toContain('Your score: <strong>0</strong>');
-  expect(await viewFor(s, 'host', null)).toBe(host);
-  expect(await viewFor(s, 'play', 'ben')).toBe(phone);
+  expect(await viewFor(s, 'host', null, 5)).toBe(host);
+  expect(await viewFor(s, 'play', 'ben', 5)).toBe(phone);
 });
 
 test('host prompt and phone prompt show the take escaped', async () => {
@@ -253,4 +254,52 @@ test('a player named constructor does not look like they already voted', () => {
   expect(phone).toContain('Pick agree or disagree');
   expect(phone).not.toContain('You voted');
   expect(phone).not.toContain('&#39;constructor&#39;');
+});
+
+describe('the town fragment', () => {
+  const stand = (s: ReturnType<typeof hotTakesRoom>) => jumpTo(s, 'ben', 'hot-takes');
+
+  test('carries every toast, escaped, with its place, its emote and the circle counts', () => {
+    let s = join(createRoom('PRDK', HOST_KEY), { id: 'a', name: '<img src=x onerror=alert(1)>', avatar: 'toast-strawberry.beanie' }, 0);
+    s = emote(stand(join(s, { id: 'ben', name: 'Ben', avatar: 'toast-avocado' }, 1)), 'ben', 'wave', 900);
+    const html = townState(s, 'ben', 1000);
+    expect(html).toContain('id="town-state" hx-swap-oob="true" hidden data-phase="town"');
+    expect(html).toContain('data-you="ben"');
+    expect(html).toContain('data-n="&lt;img src=x onerror=alert"'); // escaped, and cut at the 24 letter name limit
+    expect(html).not.toContain('<img');
+    expect(html).toContain('data-a="toast-strawberry.beanie"');
+    expect(html).toContain('data-e="wave" data-et="900"');
+    expect(html).toContain('<b data-g="hot-takes" data-c="1"></b>');
+    expect(html).toContain('data-lead="hot-takes" data-lead-count="1" data-total="2"');
+  });
+
+  test('says when the vote closes, in the server clock, so every screen counts the same seconds', () => {
+    const open = openTown(hotTakesRoom('Ana', 'Ben'), HOST, 10_000, 30);
+    expect(townState(open, null, 12_000)).toContain('data-now="12000" data-ends="40000"');
+    expect(townState(hotTakesRoom('Ana'), null, 1)).toContain('data-ends=""');
+  });
+
+  test('outside the town it carries only the phase, so a game screen pays nothing for it', () => {
+    const lobby = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
+    const html = townState(lobby, 'ben', 1);
+    expect(html).toContain('data-phase="lobby"');
+    expect(html).not.toContain('<i ');
+    expect(html).not.toContain('<b ');
+  });
+
+  test('both screens get it with their own view, and a phone is told who it is', async () => {
+    const s = hotTakesRoom('Ana', 'Ben');
+    expect(await viewFor(s, 'host', null, 7)).toContain('id="town-state"');
+    expect(await viewFor(s, 'play', 'ana', 7)).toContain('data-you="ana"');
+    expect(await viewFor(s, 'counter', null, 7)).not.toContain('town-state');
+  });
+
+  test('the host tray offers the vote with a length, then lets the host end it early', () => {
+    const closed = hostUpdate(hotTakesRoom('Ana'), 1);
+    expect(closed).toContain('name="t" value="town_open"');
+    expect(closed).toContain('name="seconds"');
+    const open = hostUpdate(openTown(hotTakesRoom('Ana'), HOST, 0), 1);
+    expect(open).toContain('name="t" value="town_skip"');
+    expect(open).not.toContain('value="town_open"');
+  });
 });

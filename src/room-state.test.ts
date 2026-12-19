@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
 import { setRoomTheme } from './room-state.ts';
+import { BLOCKS, MAX_STEP, PLAYABLE, TOWN_SECONDS, blocked, cleanAvatar, closeTown, emote, jumpTo, openTown, skipTown, walk } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -467,5 +468,126 @@ describe('every circle is in the town and none overlap', () => {
       const dx = (a.x - b.x) / b.rx, dy = (a.y - b.y) / b.ry;
       expect(dx * dx + dy * dy).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('walking the town', () => {
+  test('a step is capped so a toast cannot teleport', () => {
+    const s = room('Ana');
+    const from = s.players.ana!;
+    const next = walk(s, 'ana', from.x + 900, from.y);
+    expect(next.players.ana!.x - from.x).toBeCloseTo(MAX_STEP, 5);
+  });
+
+  test('buildings and the pond stop a toast, and it slides along the wall', () => {
+    let s = room('Ana');
+    const [x1, y1, x2, y2] = BLOCKS[0]!;
+    s = { ...s, players: { ...s.players, ana: { ...s.players.ana!, x: x1 - 10, y: (y1 + y2) / 2 } } };
+    const pushed = walk(s, 'ana', x1 + 40, (y1 + y2) / 2 + 20);
+    expect(blocked(pushed.players.ana!.x, pushed.players.ana!.y)).toBe(false);
+    expect(pushed.players.ana!.x).toBeLessThan(x1 + 1); // did not go in
+    expect(pushed.players.ana!.y).toBeGreaterThan((y1 + y2) / 2); // slid along the wall
+  });
+
+  test('standing still changes nothing, so the room does not broadcast', () => {
+    const s = room('Ana');
+    expect(walk(s, 'ana', s.players.ana!.x, s.players.ana!.y)).toBe(s);
+  });
+
+  test('walking needs a seat and a town', () => {
+    expect(() => walk(createRoom('X'), 'ghost', 1, 1)).toThrow(RoomError);
+    const s = startHotTakes(room('Ana'), HOST, 'classic');
+    expect(() => walk(s, 'ana', 1, 1)).toThrow('A game is running');
+  });
+
+  test('no vote circle sits inside a blocked footprint', () => {
+    for (const r of RINGS) expect(blocked(r.x, r.y)).toBe(false);
+  });
+
+  test('jumping puts a toast inside the building circle, spread by seat', () => {
+    const s = jumpTo(jumpTo(room('Ana', 'Ben'), 'ana', 'hot-takes'), 'ben', 'hot-takes');
+    const [a, b] = [s.players.ana!, s.players.ben!];
+    expect(tally(s).get('hot-takes')?.length).toBe(2);
+    expect(a.x === b.x && a.y === b.y).toBe(false);
+    expect(() => jumpTo(room('Ana'), 'ana', 'sketchy-nowhere' as never)).toThrow(RoomError);
+  });
+});
+
+describe('emotes', () => {
+  test('an emote is recorded once and a held button is ignored for a second', () => {
+    const s = emote(room('Ana'), 'ana', 'wave', 1000);
+    expect(s.players.ana!.emote).toEqual({ kind: 'wave', at: 1000 });
+    expect(emote(s, 'ana', 'cheer', 1500)).toBe(s);
+    expect(emote(s, 'ana', 'cheer', 2000).players.ana!.emote?.kind).toBe('cheer');
+    expect(() => emote(s, 'ana', 'dance' as never, 5000)).toThrow(RoomError);
+  });
+});
+
+describe('avatars', () => {
+  test('a base, or a base with a hat it can wear, is kept; anything else becomes the default toast', () => {
+    expect(cleanAvatar('toast-strawberry.beanie')).toBe('toast-strawberry.beanie');
+    expect(cleanAvatar('toast-jam')).toBe('toast-jam');
+    expect(cleanAvatar('toast-jam.chef')).toBe('toast-jam'); // painted accessories take no hat
+    expect(cleanAvatar('toast-butter.chef.x')).toBe('toast-butter');
+    expect(cleanAvatar('"><script>')).toBe('toast-butter');
+  });
+});
+
+describe('the town vote', () => {
+  const stand = (s: ReturnType<typeof room>, ids: string[]) => ids.reduce((acc, id) => jumpTo(acc, id, 'hot-takes'), s);
+
+  test('only the host opens the vote, once, with someone online', () => {
+    const s = room('Ana');
+    expect(() => openTown(s, OTHER, 0)).toThrow('Only the host');
+    expect(() => openTown(createRoom('X', HOST_KEY), HOST, 0)).toThrow('Someone has to join');
+    const open = openTown(s, HOST, 1000);
+    expect(open.townEndsAt).toBe(1000 + TOWN_SECONDS * 1000);
+    expect(() => openTown(open, HOST, 1001)).toThrow('already open');
+  });
+
+  test('the clock cannot close the vote early', () => {
+    const open = openTown(room('Ana'), HOST, 0, 30);
+    expect(() => closeTown(open, 29_999)).toThrow('still open');
+    expect(() => closeTown(room('Ana'), 0)).toThrow('No town vote');
+  });
+
+  test('when the clock runs out the leading playable game starts', () => {
+    const open = openTown(stand(room('Ana', 'Ben'), ['ana', 'ben']), HOST, 0, 30);
+    const next = closeTown(open, 30_000);
+    expect(next.phase).toBe('lobby');
+    expect(next.game).toBe('hot-takes');
+    expect(next.hotTakes?.mode).toBe('classic');
+    expect(next.townEndsAt).toBeNull();
+  });
+
+  test('a circle for a game the room cannot run yet counts for nothing', () => {
+    expect(PLAYABLE).toEqual(['hot-takes']);
+    let s = room('Ana');
+    s = jumpTo(s, 'ana', 'trivia');
+    expect(tally(s, PLAYABLE).size).toBe(0);
+    expect(closeTown(openTown(s, HOST, 0, 10), 10_000).game).toBe('hot-takes');
+  });
+
+  test('nobody voting still starts a game, and the host can end the vote early', () => {
+    const open = openTown(room('Ana'), HOST, 0);
+    expect(skipTown(open, HOST).game).toBe('hot-takes');
+    expect(() => skipTown(open, OTHER)).toThrow('Only the host');
+    expect(() => skipTown(room('Ana'), HOST)).toThrow('No town vote');
+  });
+
+  test('a toast that is offline does not count', () => {
+    const s = disconnect(stand(room('Ana', 'Ben'), ['ana', 'ben']), 'ben');
+    expect(leader(s)).toEqual({ game: 'hot-takes', count: 1, total: 1 });
+  });
+
+  test('finishing a game sends everyone back to the plaza with the vote closed', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1 });
+    s = jumpTo({ ...s, phase: 'town' }, 'ana', 'hot-takes');
+    s = { ...s, phase: 'lobby' };
+    for (let i = 0; i < 5; i++) s = advanceHotTakes(s, HOST);
+    expect(s.phase).toBe('town');
+    expect(s.townEndsAt).toBeNull();
+    expect(tally(s).size).toBe(0);
+    expect(blocked(s.players.ana!.x, s.players.ana!.y)).toBe(false);
   });
 });

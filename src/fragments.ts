@@ -2,7 +2,7 @@
 // the browser never holds game state: it shows whatever the server sent last.
 
 import { createRenderer } from './render.ts';
-import { RINGS, leader, ownValue, playerOf, type RoomState } from './room-state.ts';
+import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type RoomState } from './room-state.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -58,6 +58,24 @@ const CLEAR_ERROR = '<div id="toast-error" hx-swap-oob="innerHTML" role="alert">
 /** Everything a phone shows: the town fragments, a cleared error line and the counter, all out of band. */
 export async function roomUpdate(state: RoomState): Promise<string> {
   return townUpdate(state) + CLEAR_ERROR + (await counterUpdate(state));
+}
+
+/**
+ * The town's live data, pushed to every screen as one hidden fragment. The page script reads it and
+ * moves the toasts; it holds no game rules and keeps nothing the next push does not replace. Outside
+ * the town phase it carries only the phase, so a game screen costs nothing extra.
+ */
+export function townState(state: RoomState, pid: string | null, now: number): string {
+  const town = state.phase === 'town';
+  const lead = town ? leader(state, PLAYABLE) : null;
+  const head = `id="town-state" hx-swap-oob="true" hidden data-phase="${state.phase}" data-theme="${state.theme}" data-room="${esc(state.code)}" data-you="${esc(pid ?? '')}" data-now="${now}" data-ends="${state.townEndsAt ?? ''}" data-lead="${lead?.game ?? ''}" data-lead-count="${lead?.count ?? 0}" data-total="${lead?.total ?? Object.values(state.players).filter((p) => p.online).length}"`;
+  if (!town) return `<div ${head}></div>`;
+  const people = Object.values(state.players)
+    .sort((a, b) => a.joinedAt - b.joinedAt)
+    .map((p) => `<i data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-a="${esc(p.avatar)}" data-x="${Math.round(p.x)}" data-y="${Math.round(p.y)}" data-on="${p.online ? 1 : 0}"${p.emote ? ` data-e="${p.emote.kind}" data-et="${p.emote.at}"` : ''}></i>`)
+    .join('');
+  const circles = [...tally(state)].map(([game, ids]) => `<b data-g="${game}" data-c="${ids.length}"></b>`).join('');
+  return `<div ${head}>${people}${circles}</div>`;
 }
 
 // Hot Takes host and phone views. Every fragment carries id="stage" with hx-swap-oob so htmx
@@ -116,10 +134,15 @@ export function hostStage(state: RoomState): string {
   const game = state.hotTakes;
   const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}">`;
   if (state.game !== 'hot-takes' || !game) {
+    const online = Object.values(state.players).filter((p) => p.online).length;
+    const vote = state.townEndsAt === null
+      ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary">Start the vote</button></form>`
+      : `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_skip"><button type="submit" class="primary">Start the winning game now</button></form>`;
     return `${open}
       <p class="eyebrow">Host controls</p>
-      <h2>Start a game</h2>
-      <p class="muted">${Object.keys(state.players).length} joined. Share the room code and pick a game when everyone is in.</p>
+      <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
+      <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Everyone walks into a glowing circle to vote; the leading game starts when the clock runs out.`}</p>
+      ${vote}
       ${seatList(state)}
       <form ws-send class="theme-form">
         <input type="hidden" name="t" value="set_theme">
@@ -130,6 +153,7 @@ export function hostStage(state: RoomState): string {
         </select></label>
         <button type="submit">Apply theme</button>
       </form>
+      <p class="eyebrow">Or pick for the room</p>
       <div class="actions">
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Hot Takes</button></form>
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Split Decision</button></form>
@@ -347,18 +371,18 @@ export function playerStage(state: RoomState, pid: string | null): string {
   </div>`;
 }
 
-export function hostUpdate(state: RoomState): string {
-  return hostStage(state) + CLEAR_ERROR;
+export function hostUpdate(state: RoomState, now = Date.now()): string {
+  return hostStage(state) + townState(state, null, now) + CLEAR_ERROR;
 }
 
-export function playerUpdate(state: RoomState, pid: string | null): string {
-  return playerStage(state, pid) + CLEAR_ERROR;
+export function playerUpdate(state: RoomState, pid: string | null, now = Date.now()): string {
+  return playerStage(state, pid) + townState(state, pid, now) + CLEAR_ERROR;
 }
 
 /** One socket's pushed fragments: host, a phone, or the M0 counter page. */
-export async function viewFor(state: RoomState, surface: string, pid: string | null): Promise<string> {
-  if (surface === 'host') return hostUpdate(state);
-  if (surface === 'play') return playerUpdate(state, pid);
+export async function viewFor(state: RoomState, surface: string, pid: string | null, now = Date.now()): Promise<string> {
+  if (surface === 'host') return hostUpdate(state, now);
+  if (surface === 'play') return playerUpdate(state, pid, now);
   return roomUpdate(state);
 }
 

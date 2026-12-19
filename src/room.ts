@@ -2,11 +2,11 @@
 // nothing), persists the state, and pushes HTML fragments. Every rule lives in room-state.ts.
 
 import { DurableObject } from 'cloudflare:workers';
-import { errorUpdate, viewFor } from './fragments.ts';
+import { errorUpdate, townState, viewFor } from './fragments.ts';
 import {
-  GAMES, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, join,
-  move, setRoomTheme, startHotTakes, submitTake, voteHotTakes,
-  type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
+  EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, createRoom, disconnect, emote,
+  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
+  type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
 
 export interface Env {
@@ -17,6 +17,10 @@ export interface Env {
 type Msg =
   | { t: 'join'; name: string; avatar: string; pid?: string }
   | { t: 'move'; x: number; y: number }
+  | { t: 'jump'; game: GameId }
+  | { t: 'emote'; kind: Emote }
+  | { t: 'town_open'; seconds: number | null }
+  | { t: 'town_skip' }
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
   | { t: 'set_theme'; theme: RoomTheme }
@@ -33,6 +37,8 @@ interface Attachment {
 }
 
 const VALID_PID = /^[A-Za-z0-9_-]{1,64}$/;
+const SOFT_MS = 90;
+const PERSIST_MS = 3000;
 const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 const PHASES: readonly Phase[] = ['town', 'lobby', 'prompt', 'answer', 'reveal', 'score'];
 
@@ -69,6 +75,14 @@ function parse(raw: string): Msg {
   if (m.t === 'move' && Number.isFinite(m.x) && Number.isFinite(m.y)) {
     return { t: 'move', x: m.x as number, y: m.y as number };
   }
+  if (m.t === 'jump' && typeof m.game === 'string' && RINGS.some((r) => r.game === m.game)) {
+    return { t: 'jump', game: m.game as GameId };
+  }
+  if (m.t === 'emote' && typeof m.kind === 'string' && (EMOTES as readonly string[]).includes(m.kind)) {
+    return { t: 'emote', kind: m.kind as Emote };
+  }
+  if (m.t === 'town_open') return { t: 'town_open', seconds: wholeNumber(m.seconds) };
+  if (m.t === 'town_skip') return { t: 'town_skip' };
   if (m.t === 'bump') return { t: 'bump' };
   if (m.t === 'claim_host' && typeof m.key === 'string' && VALID_HOST_KEY.test(m.key)) {
     return { t: 'claim_host', key: m.key };
@@ -129,9 +143,62 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private async save(next: RoomState) {
+    const hadVote = this.state?.townEndsAt != null;
     this.state = next;
+    this.dirty = false;
+    this.lastPut = Date.now();
     await this.ctx.storage.put('state', next);
+    if (next.townEndsAt !== null) await this.ctx.storage.setAlarm(next.townEndsAt);
+    else if (hadVote) await this.ctx.storage.deleteAlarm();
     for (const ws of this.ctx.getWebSockets()) await this.push(ws, next);
+  }
+
+  // Walking and emoting change the room many times a second. The rules run at once, but the screens
+  // hear about it at most every SOFT_MS, and only as the small town fragment, and the stored copy
+  // is refreshed every few seconds instead of on every step.
+  private dirty = false;
+  private flushing = false;
+  private lastPut = 0;
+
+  private async saveSoft(next: RoomState) {
+    this.state = next;
+    this.dirty = true;
+    if (this.flushing) return;
+    this.flushing = true;
+    setTimeout(() => { void this.flush(); }, SOFT_MS);
+  }
+
+  private async flush() {
+    this.flushing = false;
+    const state = this.state;
+    if (!state || !this.dirty) return;
+    this.dirty = false;
+    const now = Date.now();
+    if (now - this.lastPut > PERSIST_MS) {
+      this.lastPut = now;
+      await this.ctx.storage.put('state', state);
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = attachment(ws);
+      if (a.revoked || a.surface === 'counter') continue;
+      if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) continue;
+      try {
+        ws.send(townState(state, a.playerId, now));
+      } catch {
+        // A socket that just closed is skipped.
+      }
+    }
+  }
+
+  /** The vote clock ran out: the leading game starts. */
+  override async alarm() {
+    const s = await this.existing();
+    if (!s || s.townEndsAt === null) return;
+    try {
+      await this.save(closeTown(s, Math.max(Date.now(), s.townEndsAt)));
+    } catch {
+      // The vote was closed some other way first; nothing to do.
+    }
   }
 
   override async fetch(req: Request): Promise<Response> {
@@ -221,7 +288,17 @@ export class RoomDO extends DurableObject<Env> {
       const pid = att.playerId ?? socketId;
       const hostActor = { hostKey: att.surface === 'host' ? att.hostKey ?? '' : '' };
       if (msg.t === 'bump') await this.save(bump(s, pid, Date.now()));
-      else if (msg.t === 'move') await this.save(move(s, pid, msg.x, msg.y));
+      else if (msg.t === 'move') {
+        const next = walk(s, pid, msg.x, msg.y);
+        if (next !== s) await this.saveSoft(next);
+      }
+      else if (msg.t === 'jump') await this.saveSoft(jumpTo(s, pid, msg.game));
+      else if (msg.t === 'emote') {
+        const next = emote(s, pid, msg.kind, Date.now());
+        if (next !== s) await this.saveSoft(next);
+      }
+      else if (msg.t === 'town_open') await this.save(openTown(s, hostActor, Date.now(), msg.seconds ?? undefined));
+      else if (msg.t === 'town_skip') await this.save(skipTown(s, hostActor));
       else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
       else if (msg.t === 'start_hot_takes') {
         await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));

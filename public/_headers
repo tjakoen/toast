@@ -1,0 +1,6 @@
+/art/*
+  Cache-Control: public, max-age=604800
+/town/town.js
+  Cache-Control: public, max-age=300
+/town/town-scene.html
+  Cache-Control: public, max-age=300

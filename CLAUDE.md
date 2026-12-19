@@ -35,7 +35,8 @@ bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwri
 bun run e2e:game  # host plus 3 phones play Hot Takes classic and Split Decision
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
 bun run plans      # proof check, lints the plans
-bun run town       # regenerate public/town from tools/town/gen.py (seasons live in tools/town/season.py)
+bun run town       # regenerate public/town (prototype pages and the live town-scene) from tools/town
+bun run e2e:town  # host plus 2 phones play the whole town loop: walk, vote, game, back to town
 bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 ```
 
@@ -46,7 +47,8 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 - **Rules live in room-state.ts, pure and tested.** The Durable Object stores and broadcasts; it
   never decides.
 - **The browser holds no game state.** The room pushes HTML fragments with hx-swap-oob. Script on
-  the client only for the town camera, Sketchy and Coding Race.
+  the client only for the town (camera, people, input), Sketchy and Coding Race. A phone walks its
+  own toast ahead of the room and the room corrects it.
 - **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. The town
   prototype still hardcodes colors and is tracked in plans/m7-toast-town.md.
 - **Contracts fail loudly.** A bad request throws RoomError with words a player can read.
@@ -58,7 +60,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 | When you change | Also change |
 |---|---|
 | A rule in room-state.ts | its test, and design/requirements.yaml if a requirement moves |
-| A building or vote circle | RINGS in room-state.ts and tools/town/gen.py together |
+| A building or vote circle | src/town-map.json (circle and footprint), then bun run town |
 | The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md |
 | A season prop or season color | tools/town/season.py, then bun run town; preview with ?season=halloween or ?season=christmas on the town pages |
 | A milestone's scope | its plan file in plans/ and PLAN.md |

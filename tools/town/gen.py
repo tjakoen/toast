@@ -5,7 +5,7 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else 'local'
 BLOBS = json.load(open(os.path.join(ROOT, 'design', 'mockups', 'blobs.json'))) if MODE == 'canvas' else {}
 USED=set()
 def U(n):
-    USED.add(n); return BLOBS[n] if MODE == 'canvas' else f'../art/{n}.webp'
+    USED.add(n); return BLOBS[n] if MODE == 'canvas' else (f'/art/{n}.webp' if MODE == 'live' else f'../art/{n}.webp')
 CH = json.load(open(os.path.join(ROOT, 'assets', 'art', 'chars.json')))
 from PIL import Image
 def size(n):
@@ -93,7 +93,7 @@ def toast_parts(n, w):
 
 def season_hats(m, s):
     # Every toast wears the season's hat while a season is on; the normal hat hides (see season.py)
-    if MODE != 'local' or 'crownX' not in m: return ''  # painted-headphone Ana has no hat anchor
+    if MODE == 'canvas' or 'crownX' not in m: return ''  # painted-headphone Ana has no hat anchor
     return hat_img('santa', m, s, 'sh sh-xmas') + hat_img('witch', m, s, 'sh sh-hall')
 
 def hat_img(hat, m, s, cls=''):
@@ -172,6 +172,8 @@ B += bb('sacks', 1990, 1215, 70) + bb('barrel', 1390, 1260, 44)
 B += bb('bush-flower', 770, 1290, 90) + bb('bush-big', 1020, 1190, 120) + bb('hedge', 2050, 1320, 120) + bb('tulip-bed', 1180, 1330, 110)
 B += bb('flowerpot', 650, 520, 48) + bb('flowerpot', 1630, 520, 48)
 
+import re
+def untag(h): return re.sub(r'<span class="nt[^"]*">[^<]*</span>', '', h)  # townsfolk carry no name tag in the live town
 R = ring(1540, 1300, False, 100, 45) + ring(470, 880, True, 150, 110) + ring(1100, 470, False, 120, 60) + ring(1430, 870, False, 120, 90) + ring(545, 470, False, 110, 60)
 P = ''
 for i, (n, dx, dy) in enumerate([('Eli', -80, 0), ('Ben', -30, 30), ('Gus', 30, 10), ('Ivo', 80, 30), ('Carla', 0, 60)]):
@@ -179,6 +181,8 @@ for i, (n, dx, dy) in enumerate([('Eli', -80, 0), ('Ben', -30, 30), ('Gus', 30, 
 YOU = (1100, 1060)
 P += person('Ana', YOU[0], YOU[1], 'walk you', gold=True).replace('>Ana<', '>You · Ana<')
 P += person('Hana', 1250, 1240, 'idle', flip=True)
+PNAMED = P
+P = ''
 P += person('Faye', 360, 1170, 'kick') + person('Kai', 600, 1170, 'kick2', flip=True)
 P += f'<div class="ballmv"><div class="bb ballb" style="left:390px;top:1185px;width:40px;height:40px;--lift:0px"><img src="{U("ball")}" alt=""></div></div>'
 P += walker('Dev', 'M -60 440 L 2260 440', 30, -8)
@@ -192,6 +196,8 @@ P += (f'<div class="mv" style="offset-path:path(\'M 1100 600 A 200 200 0 1 1 109
       f'<img src="{U("scooter")}" alt="" style="position:absolute;left:0;bottom:0;width:92px;height:auto">'
       f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts}</div></div>'
       f'<span class="nt gold">Lea</span></div>')
+PAMB = untag(P)
+P = PNAMED + P
 SMOKE = ''.join(f'<div class="smoke" style="left:598px;top:520px;animation-delay:{d}s"></div>' for d in (0, 1.3, 2.6))
 RIB = f'<div class="bb rib" style="left:600px;top:800px;width:300px;height:92px;--lift:222px;--push:60px"><img src="{U("ribbon")}" alt="" loading="eager"><span>Hot Takes · Leading 5 of 12</span></div>'
 RIB2 = ''
@@ -280,7 +286,7 @@ HUD = RIB2 + f'''
 </div>'''
 
 SEASON, SEASON_FX, SEASON_CSS = '', '', ''
-if MODE == 'local':  # the canvas mockups have no season art
+if MODE in ('local', 'live'):  # the canvas mockups have no season art
     sys.path.insert(0, os.path.dirname(__file__))
     import season
     SEASON, SEASON_FX, SEASON_CSS = season.build(U, size)
@@ -365,6 +371,27 @@ def town_document(css, body):
 :root[data-color-scheme="dark"] .ground{{filter:brightness(.65) saturate(.8)}}
 @media (prefers-color-scheme:dark){{:root:not([data-color-scheme]) .ground{{filter:brightness(.65) saturate(.8)}}}}
 </style></head><body>{body}{PRELOAD_JS}</body></html>'''
+
+if MODE == 'live':
+    # one scene file for the live host and phone pages; see tools/town/live.py
+    TOWN_MAP = json.load(open(os.path.join(ROOT, 'src', 'town-map.json')))
+    for b in TOWN_MAP['bases']:
+        assert b in CH, f'town-map.json lists {b}, which has no cut parts in chars.json'
+    for b in TOWN_MAP['hatBases']:
+        assert 'crownX' in CH[b], f'{b} has no crown anchor, so it cannot wear a hat'
+    for h in TOWN_MAP['hats']:
+        assert h in HATS, f'hat {h} is missing from hats.json'
+    sys.path.insert(0, os.path.dirname(__file__))
+    import live
+    for b in TOWN_MAP['bases']:
+        for part in ('body', 'legL', 'legR'): U(f'{b}-{part}')
+    for h in TOWN_MAP['hats']: U(f'hat-{h}')
+    U('plaque-brass'); U('minimap'); U('badge'); U('bar')
+    live.build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U)
+    prev = json.load(open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json')))
+    json.dump(sorted(set(prev) | USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
+    print('live ok')
+    sys.exit(0)
 
 if MODE == 'local':
     css, body = stage(1440, 810, '', hud=HUD)

@@ -60,3 +60,19 @@ Kinds are `building`, `prop`, `character` and `sheet`. It grades transparency, w
 ```
 
 For the hats, attach the character sheet as the reference so the scale matches the toasts.
+
+**Windmill in two parts** (so the sails can spin). Generate both with the buildings sheet attached as the reference.
+
+The body, saved as windmill-body:
+
+```
+2.5D top-down cozy indie party game sprite of the same wooden windmill as in the reference image but with no sails at all, only the bare round wooden hub cap on the front of the cap roof, stone base, wooden balcony, flour sacks and a barrel at its foot, a blank dark-wood sign plaque on a post in front, hand-painted storybook vector illustration style, 3/4 elevated orthographic game camera angle, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, subtle ambient occlusion and a soft contact shadow underneath, one item centered with generous empty space around it, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text, no letters, no logos. Match the art style, line weight and palette of the reference image exactly.
+```
+
+The sails, saved as windmill-sails:
+
+```
+flat front-on game sprite of four windmill sails in a perfect plus-sign cross, cream canvas stretched over wooden lattice frames, a round wooden hub exactly in the center of the image, the four arms equal length and perfectly symmetric so the sprite can spin around its center, square image, hand-painted storybook vector illustration style, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette, lit from the top left, no ground shadow, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text. Match the art style, line weight and palette of the reference image exactly.
+```
+
+Send both back and they drop into the town: the sails spin around the hub, which is set in assets/art/windmill-hub.json.

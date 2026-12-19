@@ -288,6 +288,10 @@ TOAST is MIT licensed and built to be forked. A team should go from repo to game
 - **Plan in the open:** this plan lives on the repo’s PROOF board as Markdown, so contributors see what’s next
 - **Upstream:** the Workers port of the BATCH composition engine goes back into BREAD as its own PR
 
+**The repo.** github.com/tjakoen/toast holds the code, this plan as docs/overview.md, one plan file per milestone for PANTRY, the design folder (architecture, flows, decisions, requirements), every mockup, the art prompts, the source sheets and the cut sprites. The room rules, the Worker and the Durable Object are written and tested (21 tests), and a live run had two phones voting by walking.
+
+**The art pipeline.** Art is generated from one prompt template (TOAST art prompts), checked with tools/art/asset-check.py, cut with tools/art/cut-sheet.py and placed by tools/town/gen.py. The town preloads every sprite behind a short loading screen, so nothing pops in. The windmill spins as soon as a split body and sails asset exists.
+
 ## Risks and open questions
 
 | Risk | Why it matters | Mitigation |

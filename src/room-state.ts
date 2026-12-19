@@ -277,8 +277,19 @@ function playerOrder(state: RoomState): string[] {
     .map((p) => p.id);
 }
 
-function onlineAuthorOrder(state: RoomState): string[] {
-  return playerOrder(state).filter((id) => playerOf(state, id)?.online);
+function nextOnlineFrom(state: RoomState, order: string[], start: number): string | null {
+  for (let offset = 0; offset < order.length; offset++) {
+    const id = order[(start + offset) % order.length]!;
+    if (playerOf(state, id)?.online) return id;
+  }
+  return null;
+}
+
+/** Pick the round's roster slot, stepping forward past offline writers to the next online one. */
+function authorForRound(state: RoomState, round: number): string | null {
+  const order = playerOrder(state);
+  if (order.length === 0) return null;
+  return nextOnlineFrom(state, order, (round - 1) % order.length);
 }
 
 function classicTake(round: number): HotTakesTake {
@@ -290,10 +301,13 @@ export function startHotTakes(
   state: RoomState,
   actor: HostActor,
   mode: HotTakesMode,
-  options: { rounds?: number } = {},
+  options: { rounds?: number; gameCount?: number } = {},
 ): RoomState {
   requireHost(state, actor);
   if (state.phase !== 'town') throw new RoomError('wrong-phase', 'A game is already running.');
+  if (options.gameCount !== undefined && options.gameCount !== state.gameCount) {
+    throw new RoomError('stale', 'That start was for an earlier game.');
+  }
   const order = playerOrder(state);
   if (order.length === 0) throw new RoomError('no-such-player', 'Someone has to join before a game can start.');
   if (mode === 'split' && order.length < 2) {
@@ -309,7 +323,7 @@ export function startHotTakes(
     game: 'hot-takes',
     hotTakes: {
       serial, mode, round: 1, totalRounds, take: null,
-      authorId: mode === 'split' ? order[0]! : null,
+      authorId: mode === 'split' ? authorForRound(state, 1) : null,
       votes: {}, result: null,
     },
   };
@@ -323,8 +337,7 @@ function beginRound(state: RoomState, game: HotTakesGame): RoomState {
       hotTakes: { ...game, take: classicTake(game.round), authorId: null, votes: {}, result: null },
     };
   }
-  const order = onlineAuthorOrder(state);
-  const authorId = order.length > 0 ? order[(game.round - 1) % order.length]! : null;
+  const authorId = authorForRound(state, game.round);
   return {
     ...state,
     phase: 'prompt',
@@ -385,10 +398,12 @@ export function advanceHotTakes(
         const author = game.authorId ? playerOf(state, game.authorId) : undefined;
         if (author?.online) throw new RoomError('wrong-phase', 'Waiting for the author to write a take.');
         // The author dropped before writing: give the round to the next online player.
-        const order = onlineAuthorOrder(state);
-        if (order.length === 0) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
+        const order = playerOrder(state);
         const at = game.authorId ? order.indexOf(game.authorId) : -1;
-        const authorId = order[(at + 1) % order.length]!;
+        const authorId = order.length > 0
+          ? nextOnlineFrom(state, order, at >= 0 ? (at + 1) % order.length : 0)
+          : null;
+        if (!authorId) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
         return {
           ...state,
           phase: 'prompt',

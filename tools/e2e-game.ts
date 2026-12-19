@@ -70,6 +70,18 @@ try {
   await host.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
   const code = new URL(host.url()).searchParams.get('code')!;
   await waitText(host, 'Start a game');
+  const missing = code === 'BBBB' ? 'CCCC' : 'BBBB';
+  const missingRoom = await fetch(`${BASE}/room/${missing}/ws?surface=play`);
+  check(missingRoom.status === 404, 'a mistyped room code has no joinable room');
+  const badCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const badCode = await badCtx.newPage();
+  watch(badCode, 'bad-code');
+  await badCode.goto(`${BASE}/play.html?code=${missing}`, { waitUntil: 'load' });
+  await badCode.waitForFunction((c) => (document.querySelector('#code-error')?.textContent ?? '').includes(`Room ${c} does not exist`), missing);
+  check(await badCode.locator('#code-form').isVisible(), 'a mistyped room code on a phone shows the code form');
+  check(await badCode.locator('#room').isHidden(), 'a mistyped room code on a phone does not open the room');
+  check((await badCode.locator('#code-form input[name="code"]').inputValue()) === missing, 'a mistyped room code stays in the code field');
+  await badCtx.close();
 
   const phones: Page[] = [];
   for (const name of names) {
@@ -113,6 +125,24 @@ try {
     'a rejected action after joining shows the error and keeps the game screen',
   );
 
+  // A rejected automatic reconnect after joining must bring the join form back, then let the
+  // phone recover with its own saved id.
+  const benPid = await phones[1]!.evaluate(() => localStorage.getItem('toast:pid'));
+  const anaPid = await phones[0]!.evaluate(() => localStorage.getItem('toast:pid'));
+  if (!benPid || !anaPid) throw new Error('missing saved player ids');
+  await phones[0]!.evaluate((badPid) => {
+    (document.getElementById('auto-pid') as HTMLInputElement).value = badPid;
+    document.body.dispatchEvent(new Event('htmx:wsOpen'));
+  }, benPid);
+  await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('already here'));
+  check(await phones[0]!.locator('#join-form').isVisible(), 'a rejected automatic rejoin after joining brings the join form back');
+  await phones[0]!.evaluate((pid) => {
+    (document.getElementById('auto-pid') as HTMLInputElement).value = pid;
+  }, anaPid);
+  await phones[0]!.locator('#join-form button').click();
+  await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').trim() === '');
+  check(!(await phones[0]!.locator('#join-form').isVisible()), 'joining again after a rejected reconnect restores the game screen');
+
   // Another browser with the room code cannot open or claim the host screen.
   const strangerCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const stranger = await strangerCtx.newPage();
@@ -120,8 +150,14 @@ try {
   await stranger.goto(`${BASE}/host.html?code=${code}`, { waitUntil: 'load' });
   await stranger.waitForFunction(() => (document.querySelector('#start-error')?.textContent ?? '').includes('another browser'));
   check(!(await stranger.locator('#room').isVisible()), 'a second browser without the room key cannot open the host screen');
+  await stranger.locator('#create-room').click();
+  await stranger.waitForFunction((old) => {
+    const c = new URLSearchParams(location.search).get('code');
+    return !!c && c.length === 4 && c !== old;
+  }, code);
+  check(new URL(stranger.url()).searchParams.get('code') !== code, 'the create room button works from a host link without the key');
   await stranger.evaluate((c) => localStorage.setItem('toast:host:' + c, 'bogus-key-0123456789'), code);
-  await stranger.reload({ waitUntil: 'load' });
+  await stranger.goto(`${BASE}/host.html?code=${code}`, { waitUntil: 'load' });
   await stranger.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('does not control this room'));
   const leaked = await stranger.locator('#stage').textContent();
   check(
@@ -176,6 +212,19 @@ try {
   check(classicTotal?.includes('500') ?? false, 'after five classic rounds Ana has 500 (5 x majority +100)');
   await host.screenshot({ path: 'artifacts/runs/2026-12-19-m1-hot-takes-host.png' });
   await phones[0]!.screenshot({ path: 'artifacts/runs/2026-12-19-m1-hot-takes-phone.png' });
+
+  // A delayed Start from the first game must not start a second game from the town.
+  await host.evaluate(() => {
+    const form = document.createElement('form');
+    form.setAttribute('ws-send', '');
+    form.innerHTML = '<input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">';
+    document.getElementById('room')!.appendChild(form);
+    (window as unknown as { htmx: { process: (el: Element) => void } }).htmx.process(form);
+    form.requestSubmit();
+    setTimeout(() => form.remove(), 500);
+  });
+  await host.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('earlier game'));
+  check((await host.locator('#stage').textContent())?.includes('Start a game') ?? false, 'a delayed start from the first game is refused');
 
   // Split Decision, six rounds (two authored rounds each, all ties).
   await hostClick(host, 'Start Split Decision');

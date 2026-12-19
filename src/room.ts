@@ -19,7 +19,7 @@ type Msg =
   | { t: 'move'; x: number; y: number }
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
-  | { t: 'start_hot_takes'; mode: HotTakesMode }
+  | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
   | { t: 'vote'; choice: Vote; round: number; serial: number };
@@ -73,7 +73,8 @@ function parse(raw: string): Msg {
     return { t: 'claim_host', key: m.key };
   }
   if (m.t === 'start_hot_takes' && (m.mode === 'classic' || m.mode === 'split')) {
-    return { t: 'start_hot_takes', mode: m.mode };
+    const game = wholeNumber(m.game);
+    if (game !== null) return { t: 'start_hot_takes', mode: m.mode, game };
   }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
@@ -96,11 +97,18 @@ function parse(raw: string): Msg {
 export class RoomDO extends DurableObject<Env> {
   private state: RoomState | null = null;
 
-  private async load(code: string): Promise<RoomState> {
+  private async existing(): Promise<RoomState | null> {
     if (!this.state) {
       const stored = await this.ctx.storage.get<RoomState>('state');
-      this.state = stored ? hydrate(stored) : createRoom(code);
+      if (stored) this.state = hydrate(stored);
     }
+    return this.state;
+  }
+
+  private async load(code: string): Promise<RoomState> {
+    const state = await this.existing();
+    if (state) return state;
+    this.state = createRoom(code);
     return this.state;
   }
 
@@ -126,6 +134,11 @@ export class RoomDO extends DurableObject<Env> {
     const url = new URL(req.url);
     const parts = url.pathname.split('/');
     const code = parts[2] ?? '';
+    if (parts[1] === 'status') {
+      if (req.method !== 'GET') return new Response('Method not allowed', { status: 405 });
+      const room = await this.existing();
+      return new Response(null, { status: room ? 204 : 404 });
+    }
     if (parts[1] === 'init') {
       if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
       let body: unknown;
@@ -145,9 +158,10 @@ export class RoomDO extends DurableObject<Env> {
       await this.ctx.storage.put('state', initial);
       return new Response(null, { status: 204 });
     }
+    const state = await this.existing();
+    if (!state) return new Response('Room not found', { status: 404 });
     const surfaceParam = url.searchParams.get('surface');
     const surface = surfaceParam === 'host' || surfaceParam === 'play' ? surfaceParam : 'counter';
-    const state = await this.load(code);
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
     const pair = new WebSocketPair();
     const id = crypto.randomUUID();
@@ -204,7 +218,9 @@ export class RoomDO extends DurableObject<Env> {
       const hostActor = { hostKey: att.surface === 'host' ? att.hostKey ?? '' : '' };
       if (msg.t === 'bump') await this.save(bump(s, pid, Date.now()));
       else if (msg.t === 'move') await this.save(move(s, pid, msg.x, msg.y));
-      else if (msg.t === 'start_hot_takes') await this.save(startHotTakes(s, hostActor, msg.mode));
+      else if (msg.t === 'start_hot_takes') {
+        await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));
+      }
       else if (msg.t === 'advance') {
         await this.save(advanceHotTakes(s, hostActor, { phase: msg.phase, round: msg.round, serial: msg.serial }));
       } else if (msg.t === 'submit_take') {

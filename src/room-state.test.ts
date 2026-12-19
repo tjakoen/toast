@@ -217,6 +217,17 @@ describe('Hot Takes phase machine', () => {
     const s = startHotTakes(room('Ana'), HOST, 'classic');
     expect(() => move(s, 'ana', 1, 1)).toThrow('A game is running');
   });
+  test('a start from an earlier town state is refused after another game ran', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1, gameCount: 0 });
+    for (let i = 0; i < 5; i++) s = advanceHotTakes(s, HOST);
+    expect(s.phase).toBe('town');
+    expect(s.gameCount).toBe(1);
+    expect(() => startHotTakes(s, HOST, 'classic', { gameCount: 0 })).toThrow('earlier game');
+    expect(s.phase).toBe('town');
+    const next = startHotTakes(s, HOST, 'classic', { gameCount: s.gameCount });
+    expect(next.phase).toBe('lobby');
+    expect(next.hotTakes!.serial).toBe(s.gameCount + 1);
+  });
   test('classic voting before the answer phase is refused', () => {
     const s = startHotTakes(room('Ana'), HOST, 'classic');
     expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
@@ -365,6 +376,18 @@ describe('Split Decision', () => {
     expect(s.hotTakes!.authorId).toBe('ben');
     s = submitTake(s, 'ben', 'A take from the next online writer.');
     expect(s.phase).toBe('answer');
+  });
+  test('rotation keeps the roster slot when an earlier writer is offline', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'split', { rounds: 2 });
+    s = advanceHotTakes(s, HOST);
+    expect(s.hotTakes!.authorId).toBe('ana');
+    s = submitTake(s, 'ana', 'Tabs over spaces.');
+    s = voteHotTakes(voteHotTakes(s, 'ben', 'agree'), 'carla', 'disagree');
+    s = disconnect(s, 'ana');
+    s = advanceHotTakes(advanceHotTakes(advanceHotTakes(s, HOST), HOST), HOST);
+    expect(s.phase).toBe('prompt');
+    expect(s.hotTakes!.round).toBe(2);
+    expect(s.hotTakes!.authorId).toBe('ben');
   });
   test('an action from an earlier phase or round is refused and changes nothing', () => {
     let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), HOST);

@@ -22,6 +22,8 @@
   button { background: var(--color-accent); color: var(--color-accent-contrast); cursor: pointer; font-weight: 600; }
   button:hover { background: var(--color-accent-hover); }
   #code-form[hidden], #room[hidden] { display: none; }
+  #code-error { color: var(--toast-jam); font-weight: 700; }
+  #code-error:empty { display: none; }
   #room { display: grid; gap: 16px; }
   .muted { color: var(--ink-muted); }
   #toast-error { color: var(--toast-jam); font-weight: 600; min-height: 0; }
@@ -38,19 +40,21 @@
 <body hx-ext="ws">
 <main>
   <h1>TOAST</h1>
-  <p class="muted">Counter spike: open this page on every phone with the same room code. Every bump updates every phone. Any four letters open a room.</p>
+  <p class="muted">Counter spike: create a room, then open this page on every phone with the same room code. Every bump updates every phone.</p>
 
   <form id="code-form" method="get" action="counter.html">
     <label>Room code
       <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
     </label>
     <button type="submit">Open room</button>
+    <button id="create-room" type="button">Create a room</button>
+    <p id="code-error" role="alert"></p>
   </form>
 
-  <section id="room" hidden ws-connect="">
+  <section id="room" hidden>
     <p class="muted">Room <strong id="room-code"></strong></p>
 
-    <form ws-send>
+    <form data-room-send>
       <input type="hidden" name="t" value="join">
       <label>Your name
         <input name="name" maxlength="24" autocomplete="nickname" required>
@@ -58,7 +62,7 @@
       <button type="submit">Join</button>
     </form>
 
-    <form ws-send>
+    <form data-room-send>
       <input type="hidden" name="t" value="bump">
       <button type="submit">Bump the counter</button>
     </form>
@@ -81,12 +85,42 @@
   // state lives here: the socket pushes fragments and htmx swaps them in.
   (() => {
     const code = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
+    const codeForm = document.getElementById('code-form');
+    const codeInput = codeForm.querySelector('input[name="code"]');
+    const codeError = document.getElementById('code-error');
+
+    document.getElementById('create-room').addEventListener('click', async () => {
+      codeError.textContent = '';
+      try {
+        const res = await fetch('/api/rooms', { method: 'POST' });
+        if (!res.ok) throw new Error('Could not create a room. Try again.');
+        const data = await res.json();
+        localStorage.setItem('toast:host:' + data.code, data.hostKey);
+        location.href = 'counter.html?code=' + data.code;
+      } catch (e) {
+        codeError.textContent = e instanceof Error ? e.message : 'Could not create a room.';
+      }
+    });
+
     if (!/^[A-Z]{4}$/.test(code)) return;
-    const room = document.getElementById('room');
-    document.getElementById('room-code').textContent = code;
-    document.getElementById('code-form').hidden = true;
-    room.setAttribute('ws-connect', '/room/' + code + '/ws');
-    room.hidden = false;
+
+    window.addEventListener('load', () => fetch('/api/rooms/' + code).then((res) => {
+      if (!res.ok) {
+        codeInput.value = code;
+        codeError.textContent = 'Room ' + code + ' does not exist. Check the code.';
+        return;
+      }
+      const room = document.getElementById('room');
+      document.getElementById('room-code').textContent = code;
+      codeForm.hidden = true;
+      room.setAttribute('ws-connect', '/room/' + code + '/ws');
+      room.hidden = false;
+      room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));
+      window.htmx.process(room);
+    }).catch(() => {
+      codeInput.value = code;
+      codeError.textContent = 'Could not check that room code. Try again.';
+    }), { once: true });
   })();
 </script>
 </body>

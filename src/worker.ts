@@ -7,6 +7,7 @@ import type { Env } from './room.ts';
 export { RoomDO } from './room.ts';
 
 const ROOM_PATH = /^\/room\/([A-Z]{4})\/ws$/;
+const ROOM_API_PATH = /^\/api\/rooms\/([A-Z]{4})$/;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -25,6 +26,18 @@ export default {
         if (res.ok) return Response.json({ code, hostKey });
       }
       return Response.json({ error: 'Could not create a room. Try again.' }, { status: 503 });
+    }
+
+    if (req.method === 'GET') {
+      const m = url.pathname.match(ROOM_API_PATH);
+      if (m) {
+        const room = env.ROOMS.get(env.ROOMS.idFromName(m[1]!));
+        const res = await room.fetch(new Request(`https://room/status/${m[1]}`, { method: 'GET' }));
+        return new Response(null, {
+          status: res.status === 204 ? 204 : 404,
+          headers: { 'cache-control': 'no-store' },
+        });
+      }
     }
 
     const m = url.pathname.match(ROOM_PATH);

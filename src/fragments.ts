@@ -108,8 +108,8 @@ export function hostStage(state: RoomState): string {
       <h2>Start a game</h2>
       <p class="muted">${Object.keys(state.players).length} joined. Share the room code and pick a game when everyone is in.</p>
       <div class="actions">
-        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><button type="submit">Start Hot Takes</button></form>
-        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><button type="submit">Start Split Decision</button></form>
+        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Hot Takes</button></form>
+        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Split Decision</button></form>
       </div>
     </div>`;
   }

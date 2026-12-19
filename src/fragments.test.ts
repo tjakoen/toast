@@ -87,6 +87,7 @@ function hotTakesRoom(...names: string[]) {
 }
 
 test('host lobby offers both Hot Takes modes and a phone gets the ready screen', async () => {
+  expect(hostUpdate(hotTakesRoom('Ana', 'Ben'))).toContain('<input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">');
   const s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
   const host = hostUpdate(s);
   expect(host).toContain('id="stage" hx-swap-oob="true"');

@@ -46,6 +46,8 @@
   #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
   #code-form { display: grid; gap: 10px; max-width: 360px; }
+  #code-error { color: var(--toast-jam); font-weight: 700; max-width: 360px; }
+  #code-error:empty { display: none; }
   #room[hidden], #code-form[hidden] { display: none; }
 </style>
 </head>
@@ -56,16 +58,17 @@
     <label>Room code <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" required></label>
     <button type="submit">Open room</button>
   </form>
+  <p id="code-error" role="alert"></p>
   <section id="room" hidden>
     <div id="joins" class="panel">
-      <form id="join-form" ws-send>
+      <form id="join-form" data-room-send>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="join-pid">
         <input type="hidden" name="avatar" value="toast-jam">
         <label>Your name <input name="name" id="player-name" maxlength="24" autocomplete="nickname" required></label>
         <button type="submit">Join room</button>
       </form>
-      <form id="auto-join" ws-send hidden>
+      <form id="auto-join" data-room-send hidden>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="auto-pid">
         <input type="hidden" name="name" id="auto-name">
@@ -80,46 +83,72 @@
   (() => {
     const code = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
     if (!/^[A-Z]{4}$/.test(code)) return;
-    document.getElementById('code-form').hidden = true;
-    const room = document.getElementById('room');
-    room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=play');
-    room.hidden = false;
+    const codeForm = document.getElementById('code-form');
+    const codeInput = codeForm.querySelector('input[name="code"]');
+    const codeError = document.getElementById('code-error');
 
-    let pid = localStorage.getItem('toast:pid');
-    if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
-    let savedName = localStorage.getItem('toast:name') || '';
-    document.getElementById('join-pid').value = pid;
-    document.getElementById('auto-pid').value = pid;
-    const nameInput = document.getElementById('player-name');
-    nameInput.value = savedName;
-    const joinForm = document.getElementById('join-form');
-    const joins = document.getElementById('joins');
-    const autoName = document.getElementById('auto-name');
-    const error = document.getElementById('toast-error');
+    const openRoom = () => {
+      codeForm.hidden = true;
+      const room = document.getElementById('room');
+      room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=play');
+      room.hidden = false;
 
-    // A refresh keeps your seat: reuse the saved id and name automatically.
-    const autoJoin = () => {
-      if (!savedName) return;
-      autoName.value = savedName;
-      document.getElementById('auto-join').requestSubmit();
+      let pid = localStorage.getItem('toast:pid');
+      if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
+      let savedName = localStorage.getItem('toast:name') || '';
+      document.getElementById('join-pid').value = pid;
+      document.getElementById('auto-pid').value = pid;
+      const nameInput = document.getElementById('player-name');
+      nameInput.value = savedName;
+      const joinForm = document.getElementById('join-form');
+      const joins = document.getElementById('joins');
+      const autoName = document.getElementById('auto-name');
+      const error = document.getElementById('toast-error');
+
+      // A refresh keeps your seat: reuse the saved id and name automatically.
+      let joined = false;
+      const autoJoin = () => {
+        if (!savedName) return;
+        joined = false;
+        autoName.value = savedName;
+        document.getElementById('auto-join').requestSubmit();
+      };
+      document.body.addEventListener('htmx:wsOpen', autoJoin);
+      if (savedName) { joinForm.hidden = true; joins.hidden = true; }
+
+      joinForm.addEventListener('submit', () => {
+        const name = nameInput.value.trim();
+        if (name) { localStorage.setItem('toast:name', name); savedName = name; }
+        joined = false;
+        joinForm.hidden = true;
+        joins.hidden = true;
+      });
+      // A failed join (taken name, empty name, or a rejected reconnect) brings the form back.
+      // Only a fresh joined stage marks the phone as seated; an error after joining, such as a
+      // rejected vote, keeps the game stage visible.
+      new MutationObserver((records) => {
+        const stage = document.getElementById('stage');
+        const stageReplaced = records.some((r) =>
+          r.type === 'childList'
+          && Array.from(r.addedNodes).some((n) => n instanceof Element && (n.id === 'stage' || n.querySelector('#stage') !== null)));
+        if (stageReplaced && stage?.dataset.joined === 'true') joined = true;
+        if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
+      }).observe(room, { childList: true, subtree: true, characterData: true });
+      room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));
+      window.htmx.process(room);
     };
-    document.body.addEventListener('htmx:wsOpen', autoJoin);
-    if (savedName) { joinForm.hidden = true; joins.hidden = true; }
 
-    joinForm.addEventListener('submit', () => {
-      const name = nameInput.value.trim();
-      if (name) { localStorage.setItem('toast:name', name); savedName = name; }
-      joinForm.hidden = true;
-      joins.hidden = true;
-    });
-    // A failed join (taken name, empty name) brings the form back; an error after joining
-    // (for example a rejected vote) only shows the message and keeps the game stage.
-    let joined = false;
-    new MutationObserver(() => {
-      const stage = document.getElementById('stage');
-      if (stage && stage.dataset.joined === 'true') joined = true;
-      if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
-    }).observe(room, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-joined'] });
+    window.addEventListener('load', () => fetch('/api/rooms/' + code).then((res) => {
+      if (res.ok) {
+        openRoom();
+        return;
+      }
+      codeInput.value = code;
+      codeError.textContent = 'Room ' + code + ' does not exist. Check the code.';
+    }).catch(() => {
+      codeInput.value = code;
+      codeError.textContent = 'Could not check that room code. Try again.';
+    }), { once: true });
   })();
 </script>
 </body>

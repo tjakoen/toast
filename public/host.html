@@ -86,30 +86,29 @@
     const codeInput = codeForm.querySelector('input[name="code"]');
     const code = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
 
-    if (!/^[A-Z]{4}$/.test(code)) {
-      document.getElementById('create-room').addEventListener('click', async () => {
-        startError.textContent = '';
-        try {
-          const res = await fetch('/api/rooms', { method: 'POST' });
-          if (!res.ok) throw new Error('Could not create a room. Try again.');
-          const data = await res.json();
-          localStorage.setItem('toast:host:' + data.code, data.hostKey);
-          location.href = 'host.html?code=' + data.code;
-        } catch (e) {
-          startError.textContent = e instanceof Error ? e.message : 'Could not create a room.';
-        }
-      });
-      codeForm.addEventListener('submit', (e) => {
-        const typed = (codeInput.value || '').trim().toUpperCase();
-        if (!/^[A-Z]{4}$/.test(typed) || !localStorage.getItem('toast:host:' + typed)) {
-          e.preventDefault();
-          startError.textContent = 'Room ' + typed + ' was created in another browser.';
-          return;
-        }
-        codeInput.value = typed;
-      });
-      return;
-    }
+    document.getElementById('create-room').addEventListener('click', async () => {
+      startError.textContent = '';
+      try {
+        const res = await fetch('/api/rooms', { method: 'POST' });
+        if (!res.ok) throw new Error('Could not create a room. Try again.');
+        const data = await res.json();
+        localStorage.setItem('toast:host:' + data.code, data.hostKey);
+        location.href = 'host.html?code=' + data.code;
+      } catch (e) {
+        startError.textContent = e instanceof Error ? e.message : 'Could not create a room.';
+      }
+    });
+    codeForm.addEventListener('submit', (e) => {
+      const typed = (codeInput.value || '').trim().toUpperCase();
+      if (!/^[A-Z]{4}$/.test(typed) || !localStorage.getItem('toast:host:' + typed)) {
+        e.preventDefault();
+        startError.textContent = 'Room ' + typed + ' was created in another browser.';
+        return;
+      }
+      codeInput.value = typed;
+    });
+
+    if (!/^[A-Z]{4}$/.test(code)) return;
 
     // The host screen proves it holds the key minted when the room was created, so a player
     // with the room code cannot open the host screen and take over.

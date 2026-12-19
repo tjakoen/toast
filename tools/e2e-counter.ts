@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
 const PORT = Number(process.env.PORT ?? 8790);
 const BASE = `http://127.0.0.1:${PORT}`;
 const PHONES = 20;
-const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
+let code = '';
 const hostileName = 'Bo & "x" <b>';
 
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
@@ -47,6 +47,22 @@ let browser;
 try {
   await ready();
   browser = await chromium.launch();
+  const entryCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const entry = await entryCtx.newPage();
+  await entry.goto(`${BASE}/counter.html`, { waitUntil: 'load' });
+  await entry.locator('#create-room').click();
+  await entry.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
+  code = new URL(entry.url()).searchParams.get('code')!;
+  const missing = code === 'BBBB' ? 'CCCC' : 'BBBB';
+  const badCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const bad = await badCtx.newPage();
+  await bad.goto(`${BASE}/counter.html?code=${missing}`, { waitUntil: 'load' });
+  await bad.waitForFunction((c) => (document.querySelector('#code-error')?.textContent ?? '').includes(`Room ${c} does not exist`), missing);
+  check(await bad.locator('#code-form').isVisible(), 'the counter keeps the code form for a room that does not exist');
+  check(await bad.locator('#room').isHidden(), 'the counter does not open a room that does not exist');
+  check((await bad.locator('#code-form input[name="code"]').inputValue()) === missing, 'the counter leaves the bad code in the field to fix');
+  await badCtx.close();
+  await entryCtx.close();
   const pages = await Promise.all(
     Array.from({ length: PHONES }, async (_, i) => {
       const context = await browser!.newContext({ viewport: { width: 390, height: 844 } });

@@ -1,0 +1,11 @@
+{
+ "_how": "w = hat width as a fraction of the toast sprite width; sink = px (at 300 wide) the hat's bottom sits below the crown; dx = px nudge right",
+ "chef": {"w": 0.5, "sink": 26, "dx": 4},
+ "beanie": {"w": 0.56, "sink": 44, "dx": 4},
+ "party": {"w": 0.32, "sink": 18, "dx": 10},
+ "paperboat": {"w": 0.56, "sink": 28, "dx": 2},
+ "sweatband": {"w": 0.62, "sink": 72, "dx": 0},
+ "deerstalker": {"w": 0.6, "sink": 46, "dx": 2},
+ "witch": {"w": 0.66, "sink": 34, "dx": 4},
+ "santa": {"w": 0.62, "sink": 44, "dx": 8}
+}

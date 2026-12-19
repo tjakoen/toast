@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-theme="toast">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build your toast, TOAST</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/variables.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
+<link rel="stylesheet" href="styles/toast.css">
+<style>
+  body { margin: 0; min-height: 100vh; background: var(--toast-grass); color: var(--ink); font-family: var(--font-smooth); display: flex; justify-content: center; }
+  main { width: min(420px, 100%); padding: 20px 16px 28px; box-sizing: border-box; display: grid; gap: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  h1 { margin: 0; font-weight: 400; font-size: 22px; }
+  .stage { position: relative; height: 300px; display: grid; place-items: end center; padding-bottom: 18px; background: radial-gradient(60px 14px at 50% calc(100% - 22px), rgba(40,60,20,.35), transparent); }
+  .toast { position: relative; width: 190px; }
+  .toast img { position: absolute; left: 0; display: block; }
+  .toast .bd { width: 100%; top: 0; animation: bob .36s ease-in-out infinite alternate; }
+  .toast .hat { animation: bob .36s ease-in-out infinite alternate; }
+  .toast .L { animation: leg .36s ease-in-out infinite alternate; }
+  .toast .R { animation: leg .36s ease-in-out -.36s infinite alternate; }
+  @keyframes bob { from { transform: translateY(0) rotate(-2deg) } to { transform: translateY(-6px) rotate(2deg) } }
+  @keyframes leg { from { transform: rotate(18deg) } to { transform: rotate(-18deg) } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important } }
+  .label { text-align: center; font-size: 16px; color: var(--ink-muted); min-height: 1.4em; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabs button, .grid button, .go, .reroll { font: inherit; color: var(--ink); cursor: pointer; }
+  .tabs button { background: var(--panel); border: 2px solid var(--toast-wood-edge); box-shadow: inset 0 0 0 1.5px var(--toast-trim); border-radius: 12px; padding: 10px; font-size: 17px; }
+  .tabs button[aria-selected="true"] { background: var(--color-accent); color: var(--color-accent-contrast); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid button { aspect-ratio: 1; background: var(--panel); border: 2px solid var(--toast-wood-edge); box-shadow: inset 0 0 0 1.5px var(--line-soft); border-radius: 12px; padding: 8px; display: grid; place-items: center; }
+  .grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--color-accent), 0 0 0 2px var(--color-accent); }
+  .grid img { max-width: 100%; max-height: 100%; }
+  .grid .none { font-size: 15px; color: var(--ink-muted); }
+  .go { background: var(--color-accent); color: var(--color-accent-contrast); border: 2px solid var(--toast-wood-edge); border-radius: 14px; padding: 14px; font-size: 20px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+  .reroll { background: none; font-size: 17px; }
+  :focus-visible { outline: 3px solid var(--toast-glow); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 class="plaque">Your toast</h1><button class="reroll plaque" type="button" id="reroll">Shuffle</button></header>
+  <div class="stage" aria-live="polite"><div class="toast" id="toast" role="img"></div></div>
+  <div class="label" id="label"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="bases" type="button">Topping</button>
+    <button role="tab" aria-selected="false" data-tab="hats" type="button">Hat</button>
+  </div>
+  <div class="grid" id="grid" role="tabpanel"></div>
+  <button class="go" type="button">Looks good</button>
+</main>
+<script>
+const DATA = {"bases": {"plain": {"w": 300, "h": 326, "cut": 275, "legTop": 273, "legH": 53, "hipL": 105, "hipR": 198, "crownY": 2, "crownX": 150, "crownW": 132}, "butter": {"w": 300, "h": 326, "cut": 275, "legTop": 273, "legH": 52, "hipL": 105, "hipR": 198, "crownY": 2, "crownX": 150, "crownW": 132}, "strawberry": {"w": 300, "h": 325, "cut": 274, "legTop": 272, "legH": 52, "hipL": 105, "hipR": 198, "crownY": 2, "crownX": 149, "crownW": 133}, "chocolate": {"w": 300, "h": 327, "cut": 276, "legTop": 274, "legH": 53, "hipL": 105, "hipR": 199, "crownY": 2, "crownX": 149, "crownW": 130}, "avocado": {"w": 300, "h": 326, "cut": 275, "legTop": 273, "legH": 52, "hipL": 105, "hipR": 198, "crownY": 2, "crownX": 149, "crownW": 129}, "peanut": {"w": 300, "h": 326, "cut": 275, "legTop": 273, "legH": 53, "hipL": 104, "hipR": 198, "crownY": 2, "crownX": 149, "crownW": 129}}, "hats": {"chef": {"w": 0.5, "sink": 26, "dx": 4, "ar": 0.8346153846153846}, "beanie": {"w": 0.56, "sink": 44, "dx": 4, "ar": 0.8461538461538461}, "party": {"w": 0.32, "sink": 18, "dx": 10, "ar": 1.4207650273224044}, "paperboat": {"w": 0.56, "sink": 28, "dx": 2, "ar": 0.6961538461538461}, "sweatband": {"w": 0.62, "sink": 72, "dx": 0, "ar": 0.6115384615384616}, "deerstalker": {"w": 0.6, "sink": 46, "dx": 2, "ar": 0.7807692307692308}, "witch": {"w": 0.66, "sink": 34, "dx": 4, "ar": 0.7846153846153846}, "santa": {"w": 0.62, "sink": 44, "dx": 8, "ar": 0.6923076923076923}}};
+const NAMES = { plain: 'Plain', butter: 'Butter', strawberry: 'Strawberry jam', chocolate: 'Chocolate', avocado: 'Avocado', peanut: 'Peanut butter',
+  chef: 'chef hat', beanie: 'beanie', party: 'party hat', paperboat: 'paper boat', sweatband: 'sweatband', deerstalker: 'detective hat', witch: 'witch hat', santa: 'Santa hat' };
+let pick = { base: 'plain', hat: 'chef' }, tab = 'bases';
+const W = 190;
+function draw() {
+  const m = DATA.bases[pick.base], s = W / m.w, el = document.getElementById('toast');
+  const H = (m.legTop + m.legH) * s; el.style.height = H + 'px';
+  const art = (n) => `art/toast-${pick.base}-${n}.webp`;
+  let html = `<img class="L" src="${art('legL')}" alt="" style="top:${m.legTop * s}px;width:100%;transform-origin:${m.hipL * s}px 0">`
+    + `<img class="R" src="${art('legR')}" alt="" style="top:${m.legTop * s}px;width:100%;transform-origin:${m.hipR * s}px 0">`
+    + `<img class="bd" src="${art('body')}" alt="">`;
+  if (pick.hat) {
+    const c = DATA.hats[pick.hat], w = m.w * c.w * s, h = w * c.ar;
+    html += `<img class="hat" src="art/hat-${pick.hat}.webp" alt="" style="left:${(m.crownX + c.dx) * s - w / 2}px;top:${(m.crownY + c.sink) * s - h}px;width:${w}px">`;
+  }
+  el.innerHTML = html;
+  const words = NAMES[pick.base] + ' toast' + (pick.hat ? ' in a ' + NAMES[pick.hat] : ', no hat');
+  el.setAttribute('aria-label', words); document.getElementById('label').textContent = words;
+  const grid = document.getElementById('grid');
+  const items = tab === 'bases' ? Object.keys(DATA.bases) : [null, ...Object.keys(DATA.hats)];
+  grid.innerHTML = items.map((k) => {
+    const on = tab === 'bases' ? pick.base === k : pick.hat === k;
+    const inner = k === null ? '<span class="none">No hat</span>' : `<img src="art/${tab === 'bases' ? 'toast-' + k + '-body' : 'hat-' + k}.webp" alt="">`;
+    return `<button type="button" aria-pressed="${on}" aria-label="${k === null ? 'No hat' : NAMES[k]}" data-k="${k ?? ''}">${inner}</button>`;
+  }).join('');
+}
+document.getElementById('grid').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (tab === 'bases') pick.base = b.dataset.k; else pick.hat = b.dataset.k || null; draw();
+});
+for (const t of document.querySelectorAll('[role=tab]')) t.addEventListener('click', () => {
+  tab = t.dataset.tab; document.querySelectorAll('[role=tab]').forEach((x) => x.setAttribute('aria-selected', x === t)); draw();
+});
+document.getElementById('reroll').addEventListener('click', () => {
+  const r = (a) => a[Math.floor(Math.random() * a.length)];
+  pick = { base: r(Object.keys(DATA.bases)), hat: r(Object.keys(DATA.hats)) }; draw();
+});
+draw();
+</script>
+</body>
+</html>

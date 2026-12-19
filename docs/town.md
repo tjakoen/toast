@@ -36,11 +36,16 @@ that is fully there.
 2. Layout: edit tools/town/gen.py (positions are world units) and run bun run town.
 3. A building that is a game also needs its circle in RINGS in src/room-state.ts.
 
+## Toasts and hats
+
+A toast is a painted base (plain, butter, strawberry, chocolate, avocado, peanut) plus an optional
+hat layer. tools/art/cut-toasts.py cuts a sheet of bases into body and legs and records where the
+crown is; assets/art/hats.json says how wide each hat is and how far it sinks onto the crown. The
+town and the avatar builder (public/avatar.html) both place hats from those two files, so a new
+hat is one image and one line of JSON.
+
 ## Waiting on art
 
-- Plain toast bases with no hat, one per spread. The eight hats are cut (public/art/hat-*.webp),
-  but every current toast has a hat painted on, so a hat can't be swapped yet. The prompt is in
-  art-prompts.md.
-
-The windmill spins: windmill-body and windmill-sails replaced the single sprite, with the hub
-position in assets/art/windmill-hub.json.
+Nothing blocks the town right now. Next art worth making: faces (so a toast can look surprised
+when it wins), holiday hats for the theme lobbies, and a back view for walking away from the
+camera.

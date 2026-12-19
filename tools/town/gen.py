@@ -80,16 +80,27 @@ def ring(x, y, lead=False, rx=110, ry=110):
 def flat_shadow(x, y, w):
     return f'<div class="fsh" style="left:{x - w/2}px;top:{y - w*0.22}px;width:{w}px;height:{w*0.44}px"></div>'
 
+HATS = json.load(open(os.path.join(ROOT, 'assets', 'art', 'hats.json')))
 def toast_parts(n, w):
+    hat = None
+    if isinstance(n, tuple): n, hat = n
     m = CH[n]; s = w / m['w']
     bh = (m['cut'] + 4) * s; lt = m['legTop'] * s; lh = m['legH'] * s; H = (m['legTop'] + m['legH']) * s
     return (f'<div class="tw" style="width:{w}px;height:{H:.1f}px">'
             f'<img class="lg L" src="{U(n + "-legL")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipL"] * s:.1f}px 0">'
             f'<img class="lg R" src="{U(n + "-legR")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipR"] * s:.1f}px 0">'
-            f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px"></div>'), H
+            f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px">' + hat_img(hat, m, s) + '</div>'), H
 
-PEOPLE = {'Ana': 'toast-headphones', 'Ben': 'toast-jam', 'Carla': 'toast-party', 'Dev': 'toast-choco', 'Eli': 'toast-butter', 'Faye': 'toast-sporty',
-          'Gus': 'toast-butter', 'Hana': 'toast-jam', 'Ivo': 'toast-choco', 'Jo': 'toast-sporty', 'Kai': 'toast-party', 'Lea': 'toast-headphones'}
+def hat_img(hat, m, s):
+    if not hat: return ''
+    c = HATS[hat]; hw, hh = size(f'hat-{hat}'); w = m['w'] * c['w'] * s; h = hh * w / hw
+    left = (m['crownX'] + c['dx']) * s - w / 2; top = (m['crownY'] + c['sink']) * s - h
+    return f'<img class="hat" src="{U("hat-" + hat)}" alt="" style="left:{left:.1f}px;top:{top:.1f}px;width:{w:.1f}px;height:{h:.1f}px">'
+
+# A toast is a painted base plus a hat layer (docs/art-prompts.md). Ana keeps her painted headphones.
+PEOPLE = {'Ana': 'toast-headphones', 'Ben': ('toast-strawberry', 'beanie'), 'Carla': ('toast-plain', 'party'), 'Dev': ('toast-chocolate', 'paperboat'),
+          'Eli': ('toast-butter', 'chef'), 'Faye': ('toast-peanut', 'sweatband'), 'Gus': ('toast-avocado', 'deerstalker'), 'Hana': ('toast-avocado', 'witch'),
+          'Ivo': ('toast-chocolate', 'santa'), 'Jo': ('toast-plain', 'witch'), 'Kai': ('toast-butter', 'party'), 'Lea': ('toast-peanut', 'chef')}
 CW = 64
 def person(name, x, y, state='idle', tag=True, flip=False, gold=False, delay=0):
     parts, H = toast_parts(PEOPLE[name], CW)
@@ -199,6 +210,8 @@ CSS = f'''
 .tw{{position:relative}}
 .tw img{{position:absolute;left:0;width:100%;height:auto;display:block}}
 .tw .bd{{top:0;width:100%;height:auto}}
+.tw img.hat{{position:absolute;height:auto}}
+.walk .hat{{animation:bob .36s ease-in-out infinite alternate}}
 .walk .lg.L{{animation:legA .36s ease-in-out infinite alternate}}
 .walk .lg.R{{animation:legA .36s ease-in-out -.36s infinite alternate}}
 .walk .bd{{animation:bob .36s ease-in-out infinite alternate}}
@@ -220,8 +233,8 @@ CSS = f'''
 @keyframes wob{{0%,100%{{transform:rotateY(-14deg)}}50%{{transform:rotateY(14deg)}}}}
 .mv{{position:absolute;left:0;top:0;offset-rotate:0deg;offset-anchor:0 0;transform-style:preserve-3d}}
 .mv>.bb{{left:0;top:0}}
-.ch .nt,.mv .nt{{position:absolute;left:50%;top:-30px;transform:translateX(-50%)}}
-.mv>.nt{{transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(-92px);transform-origin:50% 100%;top:0;left:0}}
+.ch .nt,.mv .nt{{position:absolute;left:50%;top:-50px;transform:translateX(-50%)}}
+.mv>.nt{{transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(-112px);transform-origin:50% 100%;top:0;left:0}}
 .nt{{white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:2px solid #3E2414;box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:8px;padding:2px 9px;font:400 15px/1.2 {SERIF};color:#FBEFD2}}
 .nt.gold{{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414;box-shadow:inset 0 0 0 1.5px #FFF3C4}}
 .ballmv,.duckw{{position:absolute;left:0;top:0;transform-style:preserve-3d}}

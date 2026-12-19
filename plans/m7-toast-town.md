@@ -23,7 +23,9 @@ The walkable lobby: painted sprites on a CSS 3D ground, voting by standing in a 
 - [x] Spinning windmill from split body and sails art.
 - [x] Toastie Hall building and circle for The Toasties.
 - [x] Eight hat layers cut (public/art/hat-*.webp).
-- [ ] Plain toast bases with no hat, one per spread, so hats can layer onto any toast.
+- [x] Six plain toast bases cut into walkable parts (tools/art/cut-toasts.py).
+- [x] Hats layer onto any toast, placed by assets/art/hats.json; town toasts now use them.
+- [x] Avatar builder prototype (public/avatar.html).
 - [ ] Move the prototype's colors onto the toast.css tokens (it hardcodes them today).
 - [ ] Wire the prototype to the room socket.
 

@@ -1,12 +1,15 @@
 {
  "toast-butter": {
-  "w": 301,
-  "h": 408,
-  "cut": 335,
-  "legTop": 333,
-  "legH": 51,
-  "hipL": 104,
-  "hipR": 191
+  "w": 300,
+  "h": 326,
+  "cut": 275,
+  "legTop": 273,
+  "legH": 52,
+  "hipL": 105,
+  "hipR": 198,
+  "crownY": 2,
+  "crownX": 150,
+  "crownW": 132
  },
  "toast-jam": {
   "w": 305,
@@ -52,5 +55,65 @@
   "legH": 63,
   "hipL": 116,
   "hipR": 204
+ },
+ "toast-plain": {
+  "w": 300,
+  "h": 326,
+  "cut": 275,
+  "legTop": 273,
+  "legH": 53,
+  "hipL": 105,
+  "hipR": 198,
+  "crownY": 2,
+  "crownX": 150,
+  "crownW": 132
+ },
+ "toast-strawberry": {
+  "w": 300,
+  "h": 325,
+  "cut": 274,
+  "legTop": 272,
+  "legH": 52,
+  "hipL": 105,
+  "hipR": 198,
+  "crownY": 2,
+  "crownX": 149,
+  "crownW": 133
+ },
+ "toast-chocolate": {
+  "w": 300,
+  "h": 327,
+  "cut": 276,
+  "legTop": 274,
+  "legH": 53,
+  "hipL": 105,
+  "hipR": 199,
+  "crownY": 2,
+  "crownX": 149,
+  "crownW": 130
+ },
+ "toast-avocado": {
+  "w": 300,
+  "h": 326,
+  "cut": 275,
+  "legTop": 273,
+  "legH": 52,
+  "hipL": 105,
+  "hipR": 198,
+  "crownY": 2,
+  "crownX": 149,
+  "crownW": 129
+ },
+ "toast-peanut": {
+  "w": 300,
+  "h": 326,
+  "cut": 275,
+  "legTop": 273,
+  "legH": 53,
+  "hipL": 104,
+  "hipR": 198,
+  "crownY": 2,
+  "crownX": 149,
+  "crownW": 129
  }
 }

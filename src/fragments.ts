@@ -90,7 +90,7 @@ export function arenaState(state: RoomState, pid: string | null, now: number): s
   const people = seen.map((p) => {
     const b = bodyOf(p);
     return `<i data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-a="${esc(p.avatar)}" data-x="${Math.round(b.x)}" data-y="${Math.round(b.y)}" data-f="${b.f}"`
-      + ` data-st="${stunned(b, now) ? 1 : 0}" data-pt="${b.punchAt}" data-it="${b.item ?? ''}" data-h="${b.hits}"></i>`;
+      + ` data-st="${stunned(b, now) ? 1 : 0}" data-pt="${b.punchAt}" data-it="${b.item ?? ''}" data-h="${b.hits}"${p.emote ? ` data-e="${p.emote.kind}" data-et="${p.emote.at}"` : ''}></i>`;
   }).join('');
   const spots = ITEM_SPOTS.map((s) => `<b data-s="${s.id}" data-x="${s.x}" data-y="${s.y}" data-on="${(state.arenaSpots?.[s.id] ?? 0) <= now ? 1 : 0}"></b>`).join('');
   return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}">${people}${spots}</div>`;

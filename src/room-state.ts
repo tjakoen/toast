@@ -322,7 +322,7 @@ export function jumpTo(state: RoomState, id: string, game: GameId): RoomState {
 export function emote(state: RoomState, id: string, kind: Emote, now: number): RoomState {
   const p = playerOf(state, id);
   if (!p) throw new RoomError('no-such-player', 'Join the room before waving.');
-  if (state.phase !== 'town') throw new RoomError('not-in-town', 'A game is running.');
+  // Emotes work in town and in the bakery room alike: waiting for the others is when people use them.
   if (!EMOTES.includes(kind)) throw new RoomError('stale', 'That is not an emote.');
   if (p.emote && now - p.emote.at < 900) return state;
   return { ...state, players: { ...state.players, [id]: { ...p, emote: { kind, at: now } } } };

@@ -109,3 +109,18 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
 
 /* The Appearance control sits on the bakery shelf, not over the board. */
 body.has-arena .toast-appearance { position: fixed; right: 14px; top: 40px; z-index: 5; }
+
+/* The toasts play in front of the board, in the same room: the arena floats over the lower part of
+   the wall instead of sitting under the page, and only its on-screen pad takes a touch. */
+body.has-arena #arena { pointer-events: none; }
+body.has-arena #arena .pad { pointer-events: auto; }
+body.has-arena main {
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: calc(var(--arena-h, 0px) * 0.7);
+}
+body.has-arena #arena .hint { top: auto; bottom: 4px; left: 12px; }
+
+/* A short screen scales the board down so its last button stays above the floor the toasts play on. */
+@media (max-height: 940px) and (min-width: 700px) { body.has-arena .stage { zoom: 0.82; } }
+@media (max-width: 699px) { body.has-arena .toast-appearance { display: none; } }

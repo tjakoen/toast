@@ -7,6 +7,8 @@
   const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 300, SEND_MS = 90;
   const PLATFORMS = [[110, 300, 105], [700, 890, 105], [400, 600, 200]];
   const ITEM = { pepper: '🌶️', butter: '🧈' };
+  const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
+  const EMOTES = ['wave', 'cheer', 'hop'];
   const role = document.getElementById('arena')?.dataset.role;
   const mount = document.getElementById('arena');
   if (!mount) return;
@@ -29,6 +31,8 @@
     #arena .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
     #arena .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
     #arena .ap .it{position:absolute;left:50%;top:-56px;margin-left:-15px;font-size:26px;animation:arbob 1s ease-in-out infinite}
+    #arena .ap .em{position:absolute;left:50%;top:-34px;margin-left:-22px;font-size:40px;pointer-events:none;animation:arem 1.4s ease-out forwards;z-index:4}
+    @keyframes arem{0%{opacity:0;transform:translateY(8px) scale(.4)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
     #arena .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
     @keyframes arpop{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:translateY(-30px) scale(1.4)}}
     #arena .ap .tw .lg{transition:none}
@@ -55,8 +59,8 @@
 
   mount.innerHTML = `<div class="sc"><div class="wall"></div><div class="floor"></div></div>`
     + (role === 'play' ? `<div class="pad l"><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button></div>
-       <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button></div>` : '')
-    + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item</div>`;
+       <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button><button data-k="emote" aria-label="Emote">👋</button></div>` : '')
+    + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item · H wave · C cheer · V hop</div>`;
   const sc = mount.querySelector('.sc');
   for (const [x1, x2, y] of PLATFORMS) {
     const d = document.createElement('div');
@@ -74,7 +78,7 @@
   function parse(el) {
     const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), people: [], spots: [] };
     for (const i of el.querySelectorAll('i')) {
-      s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
+      s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, e: i.dataset.e || '', et: num(i.dataset.et), st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
     }
     for (const b of el.querySelectorAll('b')) s.spots.push({ id: b.dataset.s, x: num(b.dataset.x), y: num(b.dataset.y), on: b.dataset.on === '1' });
     return s;
@@ -83,7 +87,7 @@
   function layout() {
     const vh = window.innerHeight, vw = window.innerWidth;
     // The host shows the whole floor. A phone is too narrow for that, so it zooms in and follows you.
-    k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.28 * vh) / H);
+    k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.34 * vh) / H);
     mount.style.height = `${Math.round(H * k)}px`;
     document.documentElement.style.setProperty('--arena-h', on ? `${Math.round(H * k)}px` : '0px');
     document.body.classList.toggle('has-arena', on);
@@ -111,6 +115,15 @@
     e = { el, x: p.x, y: p.y, pt: p.pt, st: false, a: p.a };
     people.set(p.id, e);
     return e;
+  }
+
+  function emoteFx(e, kind) {
+    const f = document.createElement('div');
+    f.className = 'em';
+    f.textContent = EMOJI[kind] || '👋';
+    e.el.appendChild(f);
+    if (kind === 'hop') { e.el.classList.remove('punch'); }
+    setTimeout(() => f.remove(), 1450);
   }
 
   function fx(e, glyph) {
@@ -145,6 +158,7 @@
       else if (held) held.remove();
       if (p.pt && p.pt !== e.pt && !(isMe && me.punchAt && Date.now() - me.punchAt < 400)) { e.el.classList.remove('punch'); void e.el.offsetWidth; e.el.classList.add('punch'); setTimeout(() => e.el.classList.remove('punch'), 300); }
       e.pt = p.pt;
+      if (p.e && p.et !== e.et) { if (e.et !== undefined) emoteFx(e, p.e); e.et = p.et; }
       if (p.st && !e.st) fx(e, '💫');
       e.st = p.st;
       e.el.classList.toggle('stun', p.st);
@@ -252,6 +266,8 @@
     const k = KEYMAP[e.key];
     if (k) { me.keys.add(k); e.preventDefault(); return; }
     if (e.repeat) return;
+    const em = { h: 'wave', H: 'wave', c: 'cheer', C: 'cheer', v: 'hop', V: 'hop' }[e.key];
+    if (em) { send({ t: 'emote', kind: em }); e.preventDefault(); return; }
     if (e.key === 'f' || e.key === 'F' || e.key === 'j' || e.key === 'J') { punch(); e.preventDefault(); }
     else if (e.key === 'e' || e.key === 'E' || e.key === 'k' || e.key === 'K') { useItem(); e.preventDefault(); }
   });
@@ -263,9 +279,9 @@
     const down = (ev) => {
       ev.preventDefault();
       b.classList.add('on');
-      if (k === 'punch') punch(); else if (k === 'use') useItem(); else me.keys.add(k);
+      if (k === 'punch') punch(); else if (k === 'use') useItem(); else if (k === 'emote') { const i = Number(b.dataset.i || 0); send({ t: 'emote', kind: EMOTES[i] }); b.dataset.i = (i + 1) % EMOTES.length; b.textContent = EMOJI[EMOTES[(i + 1) % EMOTES.length]]; } else me.keys.add(k);
     };
-    const up = () => { b.classList.remove('on'); if (k !== 'punch' && k !== 'use') me.keys.delete(k); };
+    const up = () => { b.classList.remove('on'); if (k !== 'punch' && k !== 'use' && k !== 'emote') me.keys.delete(k); };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up);
     b.addEventListener('pointercancel', up);

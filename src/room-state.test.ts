@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
 import { setRoomTheme } from './room-state.ts';
+import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
 import { BLOCKS, MAX_STEP, PLAYABLE, TOWN_SECONDS, blocked, cleanAvatar, closeTown, emote, jumpTo, openTown, skipTown, walk } from './room-state.ts';
@@ -689,3 +690,16 @@ function withItem(s: RoomState, id: string, item: 'pepper' | 'butter'): RoomStat
   const p = s.players[id]!;
   return { ...s, players: { ...s.players, [id]: { ...p, arena: { ...bodyOf(p), item } } } };
 }
+
+describe('emotes in a game room', () => {
+  test('a toast can wave while a game runs, and the arena fragment carries it', () => {
+    let s = join(createRoom('EMOJ', HOST_KEY), { id: 'ana', name: 'Ana', avatar: '' }, 0);
+    s = join(s, { id: 'ben', name: 'Ben', avatar: '' }, 1);
+    s = join(s, { id: 'cy', name: 'Cy', avatar: '' }, 2);
+    s = startHotTakes(s, { hostKey: HOST_KEY }, 'classic');
+    s = emote(s, 'ana', 'cheer', 5000);
+    expect(s.players.ana!.emote).toEqual({ kind: 'cheer', at: 5000 });
+    expect(arenaState(s, null, 5000)).toContain('data-e="cheer" data-et="5000"');
+    expect(emote(s, 'ana', 'wave', 5100)).toBe(s); // still held to one a second
+  });
+});

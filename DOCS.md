@@ -11,4 +11,7 @@
 | Design audit | [docs/design-audit.md](docs/design-audit.md) | Where the design stands and what to improve |
 | Design | [design/](design) | Architecture, flows, decisions, requirements (DESIGN-STANDARD) |
 | Mockups | [design/mockups/](design/mockups) | Every screen, as Claude design canvas files |
+| Handoff | [docs/HANDOFF.md](docs/HANDOFF.md) | Decisions, open questions and gaps carried over from the planning chat |
+| PDF exports | [docs/exports/](docs/exports) | The overview and art prompts as PDFs |
+| Mockup pictures | [docs/mockup-screens/](docs/mockup-screens) | Every mockup screen as an image |
 | Run reports | [artifacts/runs/](artifacts/runs) | What each run did, with gate output |

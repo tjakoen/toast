@@ -14,7 +14,7 @@ While you wait between games, everyone walks around Toast Town, a painted bakery
 building is a game. Walk into a building's glowing circle to vote for it. The biggest crowd picks
 what's next.
 
-<img src="assets/art/screens/town-host.webp" alt="Toast Town on the host screen: a painted bakery town with bread characters gathering in glowing circles" width="720"> <img src="assets/art/screens/town-phone.webp" alt="Toast Town on a phone, zoomed in on your character by the fountain" width="166">
+<img src="assets/art/screens/town-host.jpg" alt="Toast Town on the host screen: a painted bakery town with bread characters gathering in glowing circles" width="720"> <img src="assets/art/screens/town-phone.jpg" alt="Toast Town on a phone, zoomed in on your character by the fountain" width="166">
 
 ## Status
 

@@ -19,9 +19,10 @@ GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.
 
 1. [PHILOSOPHY.md](https://github.com/tjakoen/tjakoen.github.io/blob/main/docs/PHILOSOPHY.md), the why beneath the stack.
 2. [AI-DEVELOPMENT.md](https://portfolio.tjakoen.com/standards/ai-development) and [SESSION-LOOP.md](https://portfolio.tjakoen.com/standards/session-loop), the rulebook.
-3. [PLAN.md](PLAN.md), then the plans folder: what's next and what's in flight.
-4. [docs/overview.md](docs/overview.md), the full product plan: games, engine, themes, town.
-5. The design folder (architecture, flows, decisions, requirements), rendered by PANTRY.
+3. [docs/HANDOFF.md](docs/HANDOFF.md), what the planning chat decided and left open.
+4. [PLAN.md](PLAN.md), then the plans folder: what's next and what's in flight.
+5. [docs/overview.md](docs/overview.md), the full product plan: games, engine, themes, town.
+6. The design folder (architecture, flows, decisions, requirements), rendered by PANTRY.
 
 ## Commands
 

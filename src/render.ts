@@ -48,7 +48,43 @@ function attrsAreEncoded(): Promise<boolean> {
   return attrsEncodedProbe;
 }
 
-const NAMED_ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0' };
+// HTML4 named character references (Python html.entities.name2codepoint) plus apos.
+const NAMED_ENTITIES: Record<string, string> = {
+  AElig: 'Æ', Aacute: 'Á', Acirc: 'Â', Agrave: 'À', Alpha: 'Α', Aring: 'Å', Atilde: 'Ã', 
+  Auml: 'Ä', Beta: 'Β', Ccedil: 'Ç', Chi: 'Χ', Dagger: '‡', Delta: 'Δ', ETH: 'Ð', Eacute: 'É', 
+  Ecirc: 'Ê', Egrave: 'È', Epsilon: 'Ε', Eta: 'Η', Euml: 'Ë', Gamma: 'Γ', Iacute: 'Í', 
+  Icirc: 'Î', Igrave: 'Ì', Iota: 'Ι', Iuml: 'Ï', Kappa: 'Κ', Lambda: 'Λ', Mu: 'Μ', Ntilde: 'Ñ', 
+  Nu: 'Ν', OElig: 'Œ', Oacute: 'Ó', Ocirc: 'Ô', Ograve: 'Ò', Omega: 'Ω', Omicron: 'Ο', 
+  Oslash: 'Ø', Otilde: 'Õ', Ouml: 'Ö', Phi: 'Φ', Pi: 'Π', Prime: '″', Psi: 'Ψ', Rho: 'Ρ', 
+  Scaron: 'Š', Sigma: 'Σ', THORN: 'Þ', Tau: 'Τ', Theta: 'Θ', Uacute: 'Ú', Ucirc: 'Û', 
+  Ugrave: 'Ù', Upsilon: 'Υ', Uuml: 'Ü', Xi: 'Ξ', Yacute: 'Ý', Yuml: 'Ÿ', Zeta: 'Ζ', aacute: 'á', 
+  acirc: 'â', acute: '´', aelig: 'æ', agrave: 'à', alefsym: 'ℵ', alpha: 'α', amp: '&', and: '∧', 
+  ang: '∠', aring: 'å', asymp: '≈', atilde: 'ã', auml: 'ä', bdquo: '„', beta: 'β', brvbar: '¦', 
+  bull: '•', cap: '∩', ccedil: 'ç', cedil: '¸', cent: '¢', chi: 'χ', circ: 'ˆ', clubs: '♣', 
+  cong: '≅', copy: '©', crarr: '↵', cup: '∪', curren: '¤', dArr: '⇓', dagger: '†', darr: '↓', 
+  deg: '°', delta: 'δ', diams: '♦', divide: '÷', eacute: 'é', ecirc: 'ê', egrave: 'è', 
+  empty: '∅', emsp: ' ', ensp: ' ', epsilon: 'ε', equiv: '≡', eta: 'η', eth: 'ð', euml: 'ë', 
+  euro: '€', exist: '∃', fnof: 'ƒ', forall: '∀', frac12: '½', frac14: '¼', frac34: '¾', 
+  frasl: '⁄', gamma: 'γ', ge: '≥', gt: '>', hArr: '⇔', harr: '↔', hearts: '♥', hellip: '…', 
+  iacute: 'í', icirc: 'î', iexcl: '¡', igrave: 'ì', image: 'ℑ', infin: '∞', int: '∫', iota: 'ι', 
+  iquest: '¿', isin: '∈', iuml: 'ï', kappa: 'κ', lArr: '⇐', lambda: 'λ', lang: '〈', laquo: '«', 
+  larr: '←', lceil: '⌈', ldquo: '“', le: '≤', lfloor: '⌊', lowast: '∗', loz: '◊', lrm: '‎', 
+  lsaquo: '‹', lsquo: '‘', lt: '<', macr: '¯', mdash: '—', micro: 'µ', middot: '·', minus: '−', 
+  mu: 'μ', nabla: '∇', nbsp: ' ', ndash: '–', ne: '≠', ni: '∋', not: '¬', notin: '∉', nsub: '⊄', 
+  ntilde: 'ñ', nu: 'ν', oacute: 'ó', ocirc: 'ô', oelig: 'œ', ograve: 'ò', oline: '‾', omega: 'ω', 
+  omicron: 'ο', oplus: '⊕', or: '∨', ordf: 'ª', ordm: 'º', oslash: 'ø', otilde: 'õ', otimes: '⊗', 
+  ouml: 'ö', para: '¶', part: '∂', permil: '‰', perp: '⊥', phi: 'φ', pi: 'π', piv: 'ϖ', 
+  plusmn: '±', pound: '£', prime: '′', prod: '∏', prop: '∝', psi: 'ψ', quot: '"', rArr: '⇒', 
+  radic: '√', rang: '〉', raquo: '»', rarr: '→', rceil: '⌉', rdquo: '”', real: 'ℜ', reg: '®', 
+  rfloor: '⌋', rho: 'ρ', rlm: '‏', rsaquo: '›', rsquo: '’', sbquo: '‚', scaron: 'š', sdot: '⋅', 
+  sect: '§', shy: '­', sigma: 'σ', sigmaf: 'ς', sim: '∼', spades: '♠', sub: '⊂', sube: '⊆', 
+  sum: '∑', sup: '⊃', sup1: '¹', sup2: '²', sup3: '³', supe: '⊇', szlig: 'ß', tau: 'τ', 
+  there4: '∴', theta: 'θ', thetasym: 'ϑ', thinsp: ' ', thorn: 'þ', tilde: '˜', times: '×', 
+  trade: '™', uArr: '⇑', uacute: 'ú', uarr: '↑', ucirc: 'û', ugrave: 'ù', uml: '¨', upsih: 'ϒ', 
+  upsilon: 'υ', uuml: 'ü', weierp: '℘', xi: 'ξ', yacute: 'ý', yen: '¥', yuml: 'ÿ', zeta: 'ζ', 
+  zwj: '‍', zwnj: '‌',
+  apos: "'",
+};
 
 /** Decode the HTML entities a runtime left in an attribute value. */
 export function decodeEntities(s: string): string {
@@ -57,7 +93,7 @@ export function decodeEntities(s: string): string {
       const code = hex !== undefined ? parseInt(hex, 16) : parseInt(dec!, 10);
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
     }
-    return NAMED_ENTITIES[name!.toLowerCase()] ?? m;
+    return NAMED_ENTITIES[name!] ?? m;
   });
 }
 
@@ -86,12 +122,21 @@ const URL_ATTRS = new Set([
   'hx-get', 'hx-post', 'hx-put', 'hx-patch', 'hx-delete',
 ]);
 const SAFE_URL = /^(?:https?:|mailto:|tel:|\/|\.\/|\.\.\/|#|\?)/i;
-/** Null when the value is refused; every whitespace-separated URL in a list-valued attribute must pass. */
+const LIST_ATTRS = new Set(['ping']);
+const BLOCKED_ATTRS = new Set(['srcdoc']);
+/** One destination policy for both data-bind-* and prop-attr-*: no event handlers, no HTML-bearing attributes. */
+function attrAllowed(attr: string): boolean {
+  const a = attr.toLowerCase();
+  return !a.startsWith('on') && !BLOCKED_ATTRS.has(a);
+}
+/** Null when the value is refused. Only list-valued attributes are split; a single URL keeps its spaces. */
 function safeAttr(attr: string, value: string): string | null {
-  if (!URL_ATTRS.has(attr.toLowerCase())) return value;
+  const a = attr.toLowerCase();
+  if (!URL_ATTRS.has(a)) return value;
   const trimmed = value.trim();
   if (trimmed === '') return value;
-  return trimmed.split(/\s+/).every((token) => SAFE_URL.test(token)) ? value : null;
+  const parts = LIST_ATTRS.has(a) ? trimmed.split(/\s+/) : [trimmed];
+  return parts.every((token) => SAFE_URL.test(token)) ? value : null;
 }
 function escAttr(v: string): string {
   return v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -160,7 +205,7 @@ export function createRenderer(config: RenderConfig) {
     return html.replace(/\sprop-attr-([\w-]+)="([^"]*)"/g, (_m, attr: string, propName: string) => {
       const v = props[propName];
       if (v == null) return '';
-      if (/^on/i.test(attr)) return '';
+      if (!attrAllowed(attr)) return '';
       if (v === '') return ` ${attr}`;
       const safe = safeAttr(attr, v);
       if (safe === null) return '';
@@ -169,10 +214,21 @@ export function createRenderer(config: RenderConfig) {
   }
 
   // HTML forbids self-closing custom elements, so write <t-input /> and get an open and close tag.
+  // Script and style bodies are raw text: a literal <x-item /> in one is not a component.
   function expandSelfClosing(html: string): string {
     if (!selfCloseRe) return html;
-    selfCloseRe.lastIndex = 0;
-    return html.replace(selfCloseRe, (_m, tag: string, attrs: string) => `<${tag}${attrs}></${tag}>`);
+    const rewrite = (s: string) => {
+      selfCloseRe!.lastIndex = 0;
+      return s.replace(selfCloseRe!, (_m, tag: string, attrs: string) => `<${tag}${attrs}></${tag}>`);
+    };
+    let out = '';
+    let cursor = 0;
+    for (const match of html.matchAll(RAW_TEXT_ELEMENT)) {
+      out += rewrite(html.slice(cursor, match.index));
+      out += match[0];
+      cursor = match.index + match[0].length;
+    }
+    return out + rewrite(html.slice(cursor));
   }
 
   async function transform(
@@ -205,6 +261,10 @@ export function createRenderer(config: RenderConfig) {
     for (const attr of bindAttrs) {
       rw = rw.on(`[data-bind-${attr}]`, {
         element(el) {
+          if (!attrAllowed(attr)) {
+            el.removeAttribute(attr);
+            return;
+          }
           const path = el.getAttribute(`data-bind-${attr}`)!;
           const res = r(path);
           if (!res.found) onMissing(name, path);

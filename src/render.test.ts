@@ -91,6 +91,7 @@ test('bounded data-driven recursion still renders', async () => {
 
 test('decodeEntities decodes attribute text the way workerd hands it back', () => {
   expect(decodeEntities('Ada &amp; Bo &lt;3 &#39;x&#x27; &quot;y&quot;')).toBe(`Ada & Bo <3 'x' "y"`);
+  expect(decodeEntities('&copy; 2026 &hellip; &eacute;')).toBe('© 2026 … é');
   expect(decodeEntities('a &unknown; b')).toBe('a &unknown; b');
 });
 
@@ -129,6 +130,20 @@ test('prop-attr refuses event handler attributes', async () => {
   expect(await el.render('x-btn', {}, { go: 'alert(1)' })).not.toContain('onclick');
 });
 
+test('data-bind and prop-attr share one destination policy', async () => {
+  const bad = createRenderer({
+    templates: {
+      'x-bind-on': `<button data-bind-onclick="go">b</button>`,
+      'x-bind-doc': `<iframe data-bind-srcdoc="doc"></iframe>`,
+      'x-prop-doc': `<slot-tag prop-attr-srcdoc="doc">b</slot-tag>`,
+    },
+    missing: 'ignore',
+  });
+  expect(await bad.render('x-bind-on', { go: 'alert(1)' })).not.toMatch(/\sonclick=/);
+  expect(await bad.render('x-bind-doc', { doc: '<b>x</b>' })).not.toMatch(/\ssrcdoc=/);
+  expect(await bad.render('x-prop-doc', {}, { doc: '<b>x</b>' })).not.toMatch(/\ssrcdoc=/);
+});
+
 test('a refused URL removes the attribute instead of leaving the template value', async () => {
   const link = createRenderer({ templates: { 'x-link': `<a href="/kept" data-bind-href="url">go</a>` }, missing: 'ignore' });
   const out = await link.render('x-link', { url: 'javascript:alert(1)' });
@@ -140,6 +155,24 @@ test('every URL in a list-valued attribute is checked', async () => {
   const ping = createRenderer({ templates: { 'x-a': `<a data-bind-ping="urls">go</a>` }, missing: 'ignore' });
   expect(await ping.render('x-a', { urls: '/ok javascript:alert(1)' })).not.toMatch(/\sping=/);
   expect(await ping.render('x-a', { urls: '/ok /also' })).toContain('ping="/ok /also"');
+});
+
+test('a single URL with a space is not split', async () => {
+  const link = createRenderer({ templates: { 'x-a': `<a data-bind-href="url">go</a>` }, missing: 'ignore' });
+  expect(await link.render('x-a', { url: '/room/Team Toast' })).toContain('href="/room/Team Toast"');
+});
+
+test('a component tag inside a script body is left alone', async () => {
+  const page = createRenderer({
+    templates: {
+      'x-item': `<li data-field="name"></li>`,
+      'x-page': `<script>const tpl = "<x-item />";</script><ul><x-item data="who"></x-item></ul>`,
+    },
+    missing: 'ignore',
+  });
+  const out = await page.render('x-page', { who: { name: 'Ana' } });
+  expect(out).toContain('const tpl = "<x-item />";');
+  expect(out).toContain('<li data-field="name">Ana</li>');
 });
 
 test('a literal slot comment in a template is not mistaken for a placeholder', async () => {

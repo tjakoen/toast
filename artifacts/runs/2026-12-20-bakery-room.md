@@ -15,6 +15,11 @@ A game no longer swaps the town for a plain panel. Once the arena is open, the p
 - The room is CSS and one inline SVG, not a painted sprite sheet in the town's art style. tools/art has no interior kind yet.
 - The counter, shelves and oven are scenery. Toasts cannot interact with them yet.
 - The board's settings are read-only. Mode is still chosen on the pick buttons, and rounds and pack are not settable.
-- No camera move from the town into the building. The existing pick banner still fades to the room.
 - The Appearance control still floats over the oven at the top right.
 - Only the bakery exists. The library, post office and cellar interiors are not started.
+
+## Update: the door and one room
+
+- The camera now glides to the winning circle (about 1.25 s, zoom 0.48 to 1.57 on the host), a doorway veil closes, the room is revealed under it and the veil opens. Measured in the browser on the host: banner at 15.3 s, glide frames to 16.8 s, veil shut at 17.1 s, veil gone at 17.8 s. A second town update used to hide the town 270 ms into the glide; a leaving flag now holds it. Reduced motion skips the glide.
+- The arena strip is no longer a dark box under the board. Its background is transparent, the wall and panelling continue behind the toasts, and the board hangs on the same wall.
+- Not seen frame by frame: headless screenshots took longer than the glide, so the motion is verified by the zoom and veil timeline, not by pictures.

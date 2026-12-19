@@ -1,6 +1,6 @@
 ---
 id: m1-rooms
-status: todo
+status: doing
 track: engine
 depends: [m0-spike]
 touches:
@@ -15,6 +15,7 @@ Lobby, join, reconnect, host controls, scoring and the phase machine, proven on 
 
 ## Steps
 
+- [ ] First deploy with wrangler deploy (moved from M0; waits on Tjakoen's yes).
 - [ ] Phase machine: lobby, prompt, answer, reveal, score.
 - [ ] Reconnect restores a player by id.
 - [ ] Hot Takes and Split Decision with scoring.

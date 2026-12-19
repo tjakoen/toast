@@ -5,8 +5,8 @@ with the team actually playing it: realtime bugs only show up when 15 people joi
 
 | Milestone | Status | Gate |
 |---|---|---|
-| [M0 Spike](plans/m0-spike.md) | doing | Fragments render in a Durable Object and swap on every phone |
-| [M1 Engine and Hot Takes](plans/m1-rooms.md) | todo | One full session with the team, nobody stuck after a refresh |
+| [M0 Spike](plans/m0-spike.md) | done | Fragments render in a Durable Object and swap on every phone |
+| [M1 Engine and Hot Takes](plans/m1-rooms.md) | doing | One full session with the team, nobody stuck after a refresh |
 | [M2 Answer games](plans/m2-answer-games.md) | todo | Someone outside the core writes a content pack from the docs alone |
 | [M3 Submission games](plans/m3-submission-games.md) | todo | A 30-person session plays Bad Answers without the vote dragging |
 | [M4 Team games](plans/m4-team-games.md) | todo | Team-private views never leak to the other team |

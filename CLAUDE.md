@@ -31,6 +31,7 @@ bun install
 bun run dev        # wrangler dev
 bun run check      # tsc for the Worker and for the tests (both must stay green)
 bun run test       # bun test
+bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwright)
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
 bun run plans      # proof check, lints the plans
 bun run town       # regenerate public/town from tools/town/gen.py

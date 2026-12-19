@@ -6,7 +6,10 @@
   "description": "TOAST: free, open source party games for remote teams. A painted bakery town on Cloudflare, built on BREAD.",
   "license": "MIT",
   "author": "Tjakoen Stolk <tjakoen.s@gmail.com> (https://tjakoen.github.io)",
-  "repository": { "type": "git", "url": "git+https://github.com/tjakoen/toast.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tjakoen/toast.git"
+  },
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
@@ -15,7 +18,8 @@
     "pantry": "pantry serve",
     "plans": "proof check",
     "town": "python3 tools/town/gen.py",
-    "art:check": "python3 tools/art/asset-check.py"
+    "art:check": "python3 tools/art/asset-check.py",
+    "e2e:counter": "bun run tools/e2e-counter.ts"
   },
   "dependencies": {
     "@tjakoen/grain": "^0.1.49"
@@ -24,6 +28,7 @@
     "@cloudflare/workers-types": "^4.20251201.0",
     "@tjakoen/pantry": "github:tjakoen/pantry#main",
     "bun-types": "^1.3.14",
+    "playwright": "1.62.0",
     "typescript": "^5.8.0",
     "wrangler": "^4.50.0"
   }

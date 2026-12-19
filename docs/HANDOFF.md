@@ -45,7 +45,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - The town prototype hardcodes colors instead of reading public/styles/toast.css tokens.
 - The Fix first list in docs/design-audit.md is not done.
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
-- No browser e2e or axe scan yet.
+- Browser e2e for the M0 counter page: bun run e2e:counter. No axe scan yet.
 
 ## Tools that exist
 

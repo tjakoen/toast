@@ -14,7 +14,7 @@ body.has-arena {
 body.has-arena::after {
   content: "";
   position: fixed;
-  inset: 0 0 var(--arena-h, 0px) 0;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
@@ -35,18 +35,11 @@ body.has-arena::after {
 </svg>") center / cover no-repeat;
 }
 
-/* The counter that runs along the bottom of the wall, just above the floor strip. */
-body.has-arena main::after {
-  content: "";
-  position: fixed;
-  left: 0; right: 0;
-  bottom: var(--arena-h, 0px);
-  height: 22px;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, #B98A4B 0 8px, #6B4325 8px 100%);
-  box-shadow: 0 -6px 14px rgb(0 0 0 / 0.25);
-}
+/* The arena is the floor of this same room, not a strip under it: the wall carries on behind the
+   toasts, the panelling is what they stand against, and the board hangs on the wall above them. */
+body.has-arena #arena { background: transparent; border-top: 0; box-shadow: none; }
+body.has-arena #arena .wall { display: none; }
+body.has-arena #arena .hint { color: #FBEFD2; text-shadow: 0 1px 0 #3E2414; }
 body.has-arena main { position: relative; z-index: 1; }
 
 /* The chalkboard: slate in a wooden frame, hung above the counter. It is the same .stage the room

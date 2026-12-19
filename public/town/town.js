@@ -286,8 +286,9 @@
       syncRings(s.counts);
       if (!camera.fitted || (wasPhase && wasPhase !== 'town')) cameraReset();
     } else if (!hidden && wasPhase === 'town' && !fromCache) {
+      leaving = true;
       announcePick(prevLead); // the vote closed and a game started
-    } else if (!hidden) {
+    } else if (!hidden && !leaving) {
       setHidden(true); // a game is already running: the panels are the screen
     }
     hudUpdate();
@@ -302,6 +303,12 @@
     if (!h) { cameraReset(); startLoop(); }
   }
 
+  /**
+   * The vote closed. The camera glides to the winning building's circle and in through its door, the
+   * screen darkens for a beat the way a doorway does, and the room is already there when it clears.
+   * There is no screen swap: it is the same camera, moving.
+   */
+  let leaving = false; // the camera is still walking through the door: later updates must not cut it short
   function announcePick(game) {
     const title = titleOf(game || 'hot-takes');
     const banner = document.createElement('div');
@@ -310,8 +317,48 @@
     banner.querySelector('.big').textContent = `${title}!`;
     stage.appendChild(banner);
     burst();
-    stage.classList.add('dim');
-    setTimeout(() => { banner.remove(); stage.classList.remove('dim'); setHidden(true); }, 1700);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ring = ringEls.get(game || 'hot-takes');
+    const fade = doorFade();
+    const GLIDE = still || !ring ? 0 : 1250, HOLD = 250;
+    camera.mode = 'cinema';
+    const z0 = camera.z, z1 = Math.min(z0 * 3.4, 3.2), t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / (GLIDE || 1));
+      const e = t * t * (3 - 2 * t);
+      camera.z = z0 + (z1 - z0) * e;
+      applyCamera();
+      const q = ring.getBoundingClientRect(), v = viewport();
+      camera.x += (v.l + v.w / 2 - (q.left + q.width / 2)) * (0.15 + 0.3 * e);
+      camera.y += (v.t + v.h * 0.55 - (q.top + q.height / 2)) * (0.15 + 0.3 * e);
+      applyCamera();
+      if (t < 1) requestAnimationFrame(step);
+    };
+    if (GLIDE) requestAnimationFrame(step);
+    setTimeout(() => fade.classList.add('shut'), Math.max(0, GLIDE - 250));
+    setTimeout(() => {
+      banner.remove();
+      leaving = false;
+      setHidden(true);
+      camera.mode = 'fit';
+      requestAnimationFrame(() => fade.classList.remove('shut'));
+      setTimeout(() => fade.remove(), 700);
+    }, GLIDE + HOLD + 350);
+  }
+
+  /** The dark of a doorway: a body-level veil, so it outlives the town hiding underneath it. */
+  function doorFade() {
+    let el = document.getElementById('doorfade');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'doorfade';
+      el.style.cssText = 'position:fixed;inset:0;z-index:90;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 55%,#4a2c17 0,#2a1a0e 70%);transition:opacity .35s ease-in';
+      document.body.appendChild(el);
+      const st = document.createElement('style');
+      st.textContent = '#doorfade.shut{opacity:1}#doorfade:not(.shut){transition-duration:.6s;transition-timing-function:ease-out}@media (prefers-reduced-motion:reduce){#doorfade{transition:none}}';
+      document.head.appendChild(st);
+    }
+    return el;
   }
 
   function burst() {

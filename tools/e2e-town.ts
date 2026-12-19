@@ -169,15 +169,27 @@ try {
   await host.waitForFunction(() => /Hot Takes|Oven/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? '') && /2 of 2/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? ''), null, { timeout: 10_000 });
   check(true, 'the host ribbon says The Oven leads, 2 of 2');
   await host.selectOption('select[name=seconds]', '15');
+  const doorP = host.evaluate(() => new Promise<string[]>((done) => {
+    const log: string[] = [], t0 = performance.now();
+    const at = (m: string) => log.push(`${Math.round(performance.now() - t0)}ms ${m}`);
+    const root = document.getElementById('town')?.shadowRoot;
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if ((n as HTMLElement).className === 'banner') at('banner shown'); }).observe(root ?? document, { childList: true, subtree: true });
+    new MutationObserver(() => { at(`body in-town=${document.body.classList.contains('in-town')} doorfade=${document.getElementById('doorfade')?.className ?? 'none'}`); }).observe(document.body, { attributes: true, childList: true, subtree: false });
+    const cam = root?.querySelector('.cam') as HTMLElement | null;
+    const iv = setInterval(() => { if (cam) at(`zoom ${cam.style.getPropertyValue('--zoom')}`); }, 250);
+    setTimeout(() => { clearInterval(iv); done(log); }, 40000);
+  }));
   await host.click('#stage button:has-text("Start the vote")');
   await host.waitForFunction(() => /0:1\d|0:0\d/.test(document.getElementById('town')?.shadowRoot?.querySelector('.clock .t')?.textContent ?? ''), null, { timeout: 5_000 });
   check(true, 'the vote clock counts down on the host');
   await shot(host, 'town-host-vote');
   await shot(ben, 'town-phone-vote');
 
-  // The clock runs out: the winning game starts and the panels take over.
+  // The clock runs out: the winning game starts and the panels take over. With screenshots on, film
+  // the camera gliding through the door.
   await host.waitForFunction(() => !document.body.classList.contains('in-town'), null, { timeout: 30_000 });
   check(!(await inTown(host)), 'when the clock ran out the town gave way to the game');
+  if (shots) { await host.waitForTimeout(1500); console.log((await doorP).join('\n')); }
   await host.waitForFunction(() => /Hot Takes/.test(document.querySelector('#stage')?.textContent ?? ''), null, { timeout: 5_000 });
 
   // The arena runs under the game: both toasts are in it, a phone runs, and a punch dazes the other toast.

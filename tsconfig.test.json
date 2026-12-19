@@ -1,6 +1,26 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "types": ["bun-types"], "lib": ["ES2022", "DOM"] },
-  "include": ["src/**/*.test.ts", "src/room-state.ts", "src/fragments.ts", "src/render.ts", "src/town-map.json"],
-  "exclude": []
+  "compilerOptions": {
+    "types": [
+      "bun-types"
+    ],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
+  },
+  "include": [
+    "src/**/*.test.ts",
+    "src/room-state.ts",
+    "src/fragments.ts",
+    "src/render.ts",
+    "src/arena.ts",
+    "src/games.ts",
+    "src/games-doc.ts",
+    "src/hot-takes.ts",
+    "src/town-map.json"
+  ],
+  "exclude": [
+    "src/room.test.ts"
+  ]
 }

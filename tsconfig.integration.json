@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "@cloudflare/workers-types",
+      "bun-types"
+    ],
+    "lib": [
+      "ES2022"
+    ],
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src/room.test.ts",
+    "tests/**/*.ts",
+    "tools/playtest.ts",
+    "src/town-map.json"
+  ]
+}

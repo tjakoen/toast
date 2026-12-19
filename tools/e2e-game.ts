@@ -75,8 +75,8 @@ try {
   await host.locator('#create-room').click();
   await host.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
   const code = new URL(host.url()).searchParams.get('code')!;
-  await waitText(host, 'Start a game');
-  const joinLink = host.getByRole('link', { name: 'Open phone view' });
+  await waitText(host, 'Walk the town');
+  const joinLink = host.locator('#join-link');
   check(await joinLink.getAttribute('href') === `/play?code=${code}`, 'the host invite opens the current room on a phone');
   await host.waitForFunction(() => (document.querySelector<HTMLImageElement>('#join-qr')?.naturalWidth ?? 0) > 0);
   check(true, 'the room QR renders on the host invite');
@@ -104,30 +104,29 @@ try {
       await capture(page, '00-phone-join');
     }
     await page.locator('#player-name').fill(name);
-    await page.locator('#join-form button').click();
+    await page.locator('#join-form button[type=submit]').click();
     await waitText(page, `You are in as ${name}`);
     phones.push(page);
   }
-  await waitText(host, '3 joined');
+  await waitText(host, '3 in town');
   check(true, `host and ${phones.length} phones joined room ${code}`);
   await host.getByLabel('Room theme').selectOption('halloween');
-  await host.getByRole('button', { name: 'Apply theme' }).click();
-  await host.locator('#stage[data-room-theme="halloween"]').waitFor();
-  await phones[0]!.locator('#stage[data-room-theme="halloween"]').waitFor();
+  await host.locator('#stage[data-room-theme="halloween"]').waitFor({ state: 'attached' });
+  await phones[0]!.locator('#stage[data-room-theme="halloween"]').waitFor({ state: 'attached' });
   check(true, 'Halloween reaches the phone and updates the lobby');
-  await host.getByRole('list', { name: 'Players' }).getByText('Carla').waitFor();
   await capture(host, '05-halloween-host-lobby');
   await capture(phones[0]!, '06-halloween-phone-ready');
 
-  await host.getByLabel('Appearance').selectOption('dark');
+  // The town hides the Appearance control, so set it the way the control does.
+  const setAppearance = (page: Page, mode: string) => page.getByLabel('Appearance').evaluate((el, m) => { (el as HTMLSelectElement).value = m; el.dispatchEvent(new Event('change')); }, mode);
+  await setAppearance(host, 'dark');
   await host.reload({ waitUntil: 'load' });
-  await waitText(host, '3 joined');
+  await waitText(host, '3 in town');
   check(await host.locator('html').getAttribute('data-color-scheme') === 'dark', 'appearance survives a reload');
-  await phones[0]!.getByLabel('Appearance').selectOption('light');
+  await setAppearance(phones[0]!, 'light');
   await host.getByLabel('Room theme').selectOption('christmas');
-  await host.getByRole('button', { name: 'Apply theme' }).click();
   for (const screen of [host, ...phones]) {
-    await screen.locator('#stage[data-room-theme="christmas"]').waitFor();
+    await screen.locator('#stage[data-room-theme="christmas"]').waitFor({ state: 'attached' });
   }
   check(await phones[0]!.locator('html').getAttribute('data-color-scheme') === 'light', 'the room theme reaches every phone without changing local appearance');
 
@@ -137,7 +136,7 @@ try {
   watch(dup, 'dup');
   await dup.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
   await dup.locator('#player-name').fill('Ana');
-  await dup.locator('#join-form button').click();
+  await dup.locator('#join-form button[type=submit]').click();
   await dup.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('already here'));
   check(await dup.locator('#join-form').isVisible(), 'a failed join explains why and brings the form back');
   await dupCtx.close();
@@ -173,7 +172,7 @@ try {
   await phones[0]!.evaluate((pid) => {
     (document.getElementById('auto-pid') as HTMLInputElement).value = pid;
   }, anaPid);
-  await phones[0]!.locator('#join-form button').click();
+  await phones[0]!.locator('#join-form button[type=submit]').click();
   await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').trim() === '');
   check(!(await phones[0]!.locator('#join-form').isVisible()), 'joining again after a rejected reconnect restores the game screen');
 
@@ -195,7 +194,7 @@ try {
   await stranger.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('does not control this room'));
   const leaked = await stranger.locator('#stage').textContent();
   check(
-    !(leaked ?? '').includes('Start a game') && !(leaked ?? '').includes('Start round'),
+    !(leaked ?? '').includes('Walk the town') && !(leaked ?? '').includes('Start round'),
     'a second host screen with a wrong key is refused the host controls',
   );
   await strangerCtx.close();
@@ -249,7 +248,7 @@ try {
     }
   }
   await hostClick(host, 'Finish game');
-  await waitText(host, 'Start a game');
+  await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   const classicTotal = await phones[0]!.locator('.your-score').textContent();
   check(classicTotal?.includes('500') ?? false, 'after five classic rounds Ana has 500 (5 x majority +100)');
@@ -265,12 +264,11 @@ try {
     setTimeout(() => form.remove(), 500);
   });
   await host.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('earlier game'));
-  check((await host.locator('#stage').textContent())?.includes('Start a game') ?? false, 'a delayed start from the first game is refused');
+  check((await host.locator('#stage').textContent())?.includes('Walk the town') ?? false, 'a delayed start from the first game is refused');
 
   // Split Decision, six rounds (two authored rounds each, all ties).
   await host.getByLabel('Room theme').selectOption('oven');
-  await host.getByRole('button', { name: 'Apply theme' }).click();
-  await host.locator('#stage[data-room-theme="oven"]').waitFor();
+  await host.locator('#stage[data-room-theme="oven"]').waitFor({ state: 'attached' });
   await hostClick(host, 'Start Split Decision');
   await waitText(host, 'Lobby');
   await hostClick(host, 'Start round 1');
@@ -302,7 +300,7 @@ try {
     }
   }
   await hostClick(host, 'Finish game');
-  await waitText(host, 'Start a game');
+  await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   const splitTotal = await phones[0]!.locator('.your-score').textContent();
   check(splitTotal?.includes('1500') ?? false, 'Split Decision added 1000: author 300 twice, voter 100 four times');

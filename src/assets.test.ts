@@ -1,0 +1,83 @@
+// Static checks that nothing points at a file that is not there. A renamed sprite, a pruned art
+// file or a stale generated page fails here instead of as a broken picture in front of a room.
+
+import { describe, expect, test } from 'bun:test';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RINGS, AVATAR_BASES, AVATAR_HATS } from './room-state.ts';
+
+const PUBLIC = join(import.meta.dir, '..', 'public');
+const pages = ['index.html', 'host.html', 'play.html', 'avatar.html', 'counter.html', 'town/host.html', 'town/phone.html', 'town/town-scene.html'];
+
+/** Local files a page names in src, href or url(). Absolute URLs and routes are left out. */
+function refs(html: string): string[] {
+  const out = new Set<string>();
+  for (const m of html.matchAll(/(?:src|href)="([^"#]+)"|url\(["']?(\/[^"')]+)["']?\)/g)) {
+    const ref = (m[1] ?? m[2] ?? '').split('?')[0]!;
+    if (!ref || /^(https?:|data:|mailto:|\/\/|javascript:)/.test(ref) || /[${}\s]/.test(ref)) continue;
+    out.add(ref);
+  }
+  return [...out];
+}
+
+function resolves(page: string, ref: string): boolean {
+  const base = ref.startsWith('/') ? join(PUBLIC, ref) : join(PUBLIC, page, '..', ref);
+  if (existsSync(base)) return true;
+  // The worker serves /play and /host without the extension.
+  return existsSync(`${base}.html`);
+}
+
+describe('every page points at files that exist', () => {
+  for (const page of pages) {
+    test(page, () => {
+      const html = readFileSync(join(PUBLIC, page), 'utf8');
+      const missing = refs(html).filter((r) => !resolves(page, r));
+      expect(missing).toEqual([]);
+    });
+  }
+});
+
+describe('the town data names real art', () => {
+  const art = new Set(readdirSync(join(PUBLIC, 'art')).map((f) => f.replace(/\.webp$/, '')));
+  test('every avatar base has a body and two legs', () => {
+    for (const base of AVATAR_BASES) {
+      for (const part of ['body', 'legL', 'legR']) expect(art.has(`${base}-${part}`)).toBe(true);
+    }
+  });
+  test('every hat has a sprite', () => {
+    for (const hat of AVATAR_HATS) expect(art.has(`hat-${hat}`)).toBe(true);
+  });
+  test('every circle belongs to a building that has a sprite', () => {
+    const buildings = new Set(['oven', 'library', 'townhall', 'postoffice', 'icing', 'cafe', 'bandstand', 'crumbclub', 'toastie-hall']);
+    expect(RINGS.length).toBeGreaterThanOrEqual(8);
+    for (const b of buildings) expect(art.has(b)).toBe(true);
+  });
+  test('every building has its own roof snow overlay', () => {
+    for (const b of ['library', 'townhall', 'postoffice', 'icing', 'oven', 'cafe', 'bandstand', 'crumbclub', 'toastie-hall']) {
+      expect(art.has(`season-snow-${b}`)).toBe(true);
+    }
+  });
+  test('the art manifest lists only files that exist', () => {
+    const manifest = JSON.parse(readFileSync(join(import.meta.dir, '..', 'assets', 'art', 'used-in-town.json'), 'utf8')) as unknown;
+    const names: string[] = Array.isArray(manifest) ? manifest : Object.keys(manifest as Record<string, unknown>);
+    const strays = names.filter((n) => typeof n === 'string' && !art.has(n.replace(/^.*\//, '').replace(/\.webp$/, '')));
+    expect(strays).toEqual([]);
+  });
+});
+
+describe('the generated town is in step with its sources', () => {
+  test('every <img> in the live scene is a file in public/art', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    const missing = [...scene.matchAll(/src="\/art\/([^"]+)"/g)].map((m) => m[1]!).filter((f) => !existsSync(join(PUBLIC, 'art', f)));
+    expect(missing).toEqual([]);
+  });
+  test('the live scene carries every building circle id the room can vote on', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    for (const r of RINGS) expect(scene).toContain(r.building);
+  });
+  test('the prototype pages hand over to the live pages', () => {
+    for (const p of ['host.html', 'phone.html']) {
+      expect(readFileSync(join(PUBLIC, 'town', p), 'utf8')).toContain('location');
+    }
+  });
+});

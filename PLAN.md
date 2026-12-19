@@ -13,6 +13,7 @@ with the team actually playing it: realtime bugs only show up when 15 people joi
 | [M5 Script games](plans/m5-script-games.md) | todo | Drawing feels live on a phone on mobile data |
 | [M6 Who Broke Prod](plans/m6-who-broke-prod.md) | todo | Nobody can find a role by inspecting the page |
 | [M7 Toast Town](plans/m7-toast-town.md) | doing | A 16-person session picks a game by walking, and nobody needs it explained |
+| [M9 Town interiors](plans/m9-town-interiors.md) | todo | A 30-person session plays a game inside its building, with no panel that does not belong in the world |
 | [M8 Public release](plans/m8-public-release.md) | todo | A stranger self-hosts it in under 10 minutes |
 
 Update a status here and in its plan file in the same change that moves it.

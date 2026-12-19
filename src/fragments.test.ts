@@ -322,3 +322,12 @@ describe('the arena fragment', () => {
     expect(playerUpdate(game, 'ana', 5)).toContain('data-you="ana"');
   });
 });
+
+describe('the host theme picker', () => {
+  test('choosing a theme applies it without a second click, because the town hides the Apply button', () => {
+    const state = createRoom('ABCD', 'host-key-0123456789abcdef');
+    const html = hostStage(state);
+    expect(html).toContain('name="theme" onchange="this.form.requestSubmit()"');
+    expect(html).toContain('Apply theme');
+  });
+});

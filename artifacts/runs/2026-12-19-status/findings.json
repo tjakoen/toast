@@ -1,0 +1,31 @@
+{
+  "code": "ZFPM",
+  "shots": [
+    "01-landing",
+    "02-avatar-builder",
+    "03-host-start",
+    "04-phone-join",
+    "05-host-town",
+    "06-phone-town",
+    "07-phone-town-small",
+    "08-host-town-christmas",
+    "09-phone-town-christmas",
+    "08-host-town-halloween",
+    "10-host-town-tablet-landscape",
+    "10-host-town-tablet-portrait",
+    "10-host-town-ultrawide",
+    "11-host-town-vote-open",
+    "12-host-game-lobby",
+    "13-phone-game-lobby",
+    "14-host-game-prompt",
+    "15-phone-vote",
+    "16-host-voting",
+    "17-host-reveal",
+    "18-phone-reveal-minority",
+    "19-host-scores",
+    "20-phone-scores",
+    "21-phone-arena-moving",
+    "22-host-arena"
+  ],
+  "findings": []
+}

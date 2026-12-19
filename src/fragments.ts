@@ -159,7 +159,7 @@ export function hostStage(state: RoomState): string {
       ${seatList(state)}
       <form ws-send class="theme-form">
         <input type="hidden" name="t" value="set_theme">
-        <label>Room theme <select name="theme">
+        <label>Room theme <select name="theme" onchange="this.form.requestSubmit()">
           <option value="oven"${state.theme === 'oven' ? ' selected' : ''}>The Oven</option>
           <option value="christmas"${state.theme === 'christmas' ? ' selected' : ''}>Christmas</option>
           <option value="halloween"${state.theme === 'halloween' ? ' selected' : ''}>Halloween</option>

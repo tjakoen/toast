@@ -1,0 +1,154 @@
+// Takes a screenshot of every screen a player or a host sees, and checks each one as it goes:
+// nothing scrolls sideways, nothing logs an error, and the screen says what it should. The
+// shots and a findings list land in artifacts/runs/<date>-status/.
+//
+//   bun run screens
+
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium, type Page } from 'playwright';
+
+const PORT = Number(process.env.PORT ?? 8793);
+const BASE = process.env.TOAST_URL ?? `http://127.0.0.1:${PORT}`;
+const DATE = new Date().toISOString().slice(0, 10);
+const OUT = process.env.OUT ?? `artifacts/runs/${DATE}-status`;
+mkdirSync(OUT, { recursive: true });
+
+const server = process.env.TOAST_URL ? null : spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore', detached: true });
+const stop = () => { if (server?.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* gone */ } };
+
+const findings: Array<{ screen: string; problem: string }> = [];
+const shots: string[] = [];
+const errors: string[] = [];
+
+async function ready() {
+  const end = Date.now() + 120_000;
+  while (Date.now() < end) { try { if ((await fetch(`${BASE}/host.html`)).ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 300)); }
+  throw new Error('server did not start');
+}
+
+async function snap(page: Page, name: string, expectText?: string) {
+  await page.waitForTimeout(700);
+  const scrollsSideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
+  if (scrollsSideways) findings.push({ screen: name, problem: `scrolls sideways (page is ${document.documentElement ? '' : ''}wider than the screen)` });
+  if (expectText) {
+    const body = await page.evaluate(() => document.body.innerText + ' ' + (document.querySelector('#stage')?.textContent ?? ''));
+    if (!body.includes(expectText)) findings.push({ screen: name, problem: `does not say "${expectText}"` });
+  }
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  shots.push(name);
+  console.log(`shot ${name}`);
+}
+
+const watch = (page: Page, label: string) => {
+  page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Redaction|font|favicon|404/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
+};
+const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 8000 });
+const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 20_000 });
+
+let browser;
+try {
+  await ready();
+  browser = await chromium.launch();
+  const hostCtx = await browser.newContext({ viewport: { width: 1440, height: 810 } });
+  const host = await hostCtx.newPage();
+  host.setDefaultTimeout(45_000);
+  watch(host, 'host');
+
+  const landing = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  watch(landing, 'landing');
+  await landing.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  await snap(landing, '01-landing');
+  const avatar = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
+  watch(avatar, 'avatar');
+  await avatar.goto(`${BASE}/avatar.html`, { waitUntil: 'domcontentloaded' });
+  await snap(avatar, '02-avatar-builder');
+
+  await host.goto(`${BASE}/host.html`, { waitUntil: 'domcontentloaded' });
+  await snap(host, '03-host-start');
+  await host.locator('#create-room').click();
+  await host.waitForURL(/code=/, { waitUntil: 'commit' });
+  const code = new URL(host.url()).searchParams.get('code')!;
+
+  const phones: Page[] = [];
+  const sizes = [{ width: 390, height: 844 }, { width: 360, height: 740 }, { width: 414, height: 896 }];
+  for (const [i, name] of ['Ana', 'Ben', 'Cy'].entries()) {
+    const ctx = await browser.newContext({ viewport: sizes[i]!, hasTouch: true, isMobile: true });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(45_000);
+    watch(p, name);
+    await p.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'domcontentloaded' });
+    await p.locator('#player-name').waitFor();
+    if (i === 0) await snap(p, '04-phone-join');
+    await p.locator('#player-name').fill(name);
+    await p.locator('#join-form button[type=submit]').click();
+    await p.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 60_000 });
+    phones.push(p);
+  }
+  await waitText(host, '3 in town');
+  await host.waitForTimeout(6000);
+  await snap(host, '05-host-town', 'Walk the town');
+  await snap(phones[0]!, '06-phone-town');
+  await snap(phones[1]!, '07-phone-town-small');
+
+  for (const theme of ['christmas', 'halloween']) {
+    await host.getByLabel('Room theme').selectOption(theme);
+    await host.waitForTimeout(3500);
+    await snap(host, `08-host-town-${theme}`);
+    if (theme === 'christmas') await snap(phones[0]!, '09-phone-town-christmas');
+  }
+  await host.getByLabel('Room theme').selectOption('oven');
+  await host.waitForTimeout(1500);
+
+  for (const [w, h, n] of [[1024, 768, 'tablet-landscape'], [768, 1024, 'tablet-portrait'], [1920, 800, 'ultrawide']] as const) {
+    await host.setViewportSize({ width: w, height: h });
+    await host.waitForTimeout(1500);
+    await snap(host, `10-host-town-${n}`);
+  }
+  await host.setViewportSize({ width: 1440, height: 810 });
+
+  await host.locator('.vote-open select').selectOption('45').catch(() => {});
+  await host.locator('.vote-open button[type=submit]').first().click().catch(() => {});
+  await host.waitForTimeout(2000);
+  await snap(host, '11-host-town-vote-open');
+
+  await hostClick(host, 'Start Hot Takes');
+  await waitText(host, 'Lobby');
+  await snap(host, '12-host-game-lobby', 'Lobby');
+  await snap(phones[0]!, '13-phone-game-lobby');
+  await hostClick(host, 'Start round 1');
+  await waitText(host, 'The take');
+  await snap(host, '14-host-game-prompt', 'The take');
+  await hostClick(host, 'Open voting');
+  await Promise.all(phones.map((p) => p.locator('button.vote.agree').waitFor()));
+  await snap(phones[0]!, '15-phone-vote');
+  await snap(host, '16-host-voting');
+  await phones[0]!.locator('button.vote.agree').click();
+  await phones[1]!.locator('button.vote.agree').click();
+  await phones[2]!.locator('button.vote.disagree').click();
+  await waitText(host, '3 of 3 voted');
+  await hostClick(host, 'Reveal result');
+  await waitText(host, 'Agree');
+  await snap(host, '17-host-reveal');
+  await snap(phones[2]!, '18-phone-reveal-minority');
+  await hostClick(host, 'Show scores');
+  await waitText(host, 'Scores');
+  await snap(host, '19-host-scores');
+  await snap(phones[0]!, '20-phone-scores');
+  // The arena under the game: run, jump and punch.
+  await phones[0]!.keyboard.down('d');
+  await phones[0]!.waitForTimeout(900);
+  await phones[0]!.keyboard.up('d');
+  await phones[0]!.keyboard.press('f');
+  await snap(phones[0]!, '21-phone-arena-moving');
+  await snap(host, '22-host-arena');
+
+  if (errors.length) for (const e of [...new Set(errors)]) findings.push({ screen: 'console', problem: e });
+  writeFileSync(`${OUT}/findings.json`, JSON.stringify({ code, shots, findings }, null, 2) + '\n');
+  console.log(`\n${shots.length} screens, ${findings.length} findings`);
+  for (const f of findings) console.log(`  ${f.screen}: ${f.problem}`);
+} finally {
+  await browser?.close().catch(() => {});
+  stop();
+}

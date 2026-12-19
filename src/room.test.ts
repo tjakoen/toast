@@ -1,0 +1,373 @@
+// Integration tests for the Worker and the room's Durable Object, run in process. The Cloudflare
+// runtime is replaced by a small fake (storage, sockets, alarms), so the real message parsing,
+// host-key proof, socket replacement, throttled saves and vote clock all run, in milliseconds.
+// The real network path is covered by tests/integration/live.test.ts.
+
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
+
+class FakeSocket {
+  sent: string[] = [];
+  closed: [number, string] | null = null;
+  private att: unknown = null;
+  tags: string[] = [];
+  send(m: string) {
+    if (this.closed) throw new Error('socket is closed');
+    this.sent.push(m);
+  }
+  close(code: number, reason: string) {
+    this.closed = [code, reason];
+  }
+  serializeAttachment(a: unknown) {
+    this.att = structuredClone(a);
+  }
+  deserializeAttachment() {
+    return this.att;
+  }
+  /** The last thing this socket was sent that contains the text. */
+  last(text: string): string | undefined {
+    return [...this.sent].reverse().find((m) => m.includes(text));
+  }
+}
+
+let lastPair: { 0: FakeSocket; 1: FakeSocket } | null = null;
+(globalThis as Record<string, unknown>).WebSocketPair = class {
+  0 = new FakeSocket();
+  1 = new FakeSocket();
+  constructor() {
+    lastPair = this as unknown as { 0: FakeSocket; 1: FakeSocket };
+  }
+};
+
+mock.module('cloudflare:workers', () => ({
+  DurableObject: class {
+    constructor(readonly ctx: unknown, readonly env: unknown) {}
+  },
+}));
+
+const { RoomDO } = await import('./room.ts');
+const worker = (await import('./worker.ts')).default;
+
+const HOST_KEY = 'host-key-0123456789abcdef';
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function makeCtx() {
+  const store = new Map<string, unknown>();
+  const sockets: FakeSocket[] = [];
+  const ctx = {
+    storage: {
+      puts: 0,
+      alarm: null as number | null,
+      async get<T>(k: string) { const v = store.get(k); return v === undefined ? undefined : structuredClone(v) as T; },
+      async put(k: string, v: unknown) { this.puts++; store.set(k, structuredClone(v)); },
+      async setAlarm(t: number) { this.alarm = t; },
+      async deleteAlarm() { this.alarm = null; },
+    },
+    acceptWebSocket(ws: FakeSocket, tags: string[]) { ws.tags = tags; sockets.push(ws); },
+    getWebSockets: () => sockets.filter((s) => !s.closed),
+    getTags: (ws: FakeSocket) => ws.tags,
+  };
+  return { ctx, store };
+}
+
+type Room = InstanceType<typeof RoomDO>;
+let room: Room;
+let env: ReturnType<typeof makeCtx>;
+
+async function connect(surface: 'host' | 'play' | 'counter' = 'play', code = 'ABCD'): Promise<FakeSocket> {
+  const res = await room.fetch(new Request(`https://room/room/${code}/ws?surface=${surface}`, { headers: { Upgrade: 'websocket' } }));
+  expect(res.status).toBe(101);
+  return lastPair![1];
+}
+const say = (ws: FakeSocket, msg: Record<string, unknown>) => room.webSocketMessage(ws as never, JSON.stringify(msg));
+const stored = async () => (await env.ctx.storage.get<import('./room-state.ts').RoomState>('state'))!;
+
+async function host(): Promise<FakeSocket> {
+  const ws = await connect('host');
+  await say(ws, { t: 'claim_host', key: HOST_KEY });
+  return ws;
+}
+async function player(name: string, pid: string): Promise<FakeSocket> {
+  const ws = await connect('play');
+  await say(ws, { t: 'join', name, avatar: '', pid });
+  return ws;
+}
+
+beforeEach(async () => {
+  env = makeCtx();
+  room = new RoomDO(env.ctx as never, {} as never) as Room;
+  const res = await room.fetch(new Request('https://room/init/ABCD', { method: 'POST', body: JSON.stringify({ hostKey: HOST_KEY }) }));
+  expect(res.status).toBe(204);
+});
+
+describe('creating and finding a room', () => {
+  test('a second init for the same room is refused', async () => {
+    const again = await room.fetch(new Request('https://room/init/ABCD', { method: 'POST', body: JSON.stringify({ hostKey: HOST_KEY }) }));
+    expect(again.status).toBe(409);
+  });
+  test('a host key that is too short or not a string is refused', async () => {
+    const fresh = new RoomDO(makeCtx().ctx as never, {} as never);
+    for (const body of [{ hostKey: 'short' }, { hostKey: 7 }, {}]) {
+      expect((await fresh.fetch(new Request('https://room/init/WXYZ', { method: 'POST', body: JSON.stringify(body) }))).status).toBe(400);
+    }
+    expect((await fresh.fetch(new Request('https://room/init/WXYZ', { method: 'POST', body: 'not json' }))).status).toBe(400);
+  });
+  test('status says whether the room exists', async () => {
+    expect((await room.fetch(new Request('https://room/status/ABCD'))).status).toBe(204);
+    const empty = new RoomDO(makeCtx().ctx as never, {} as never);
+    expect((await empty.fetch(new Request('https://room/status/ABCD'))).status).toBe(404);
+  });
+  test('a plain request to a room is told to use a WebSocket, and a missing room is 404', async () => {
+    expect((await room.fetch(new Request('https://room/room/ABCD/ws'))).status).toBe(426);
+    const empty = new RoomDO(makeCtx().ctx as never, {} as never);
+    expect((await empty.fetch(new Request('https://room/room/ABCD/ws', { headers: { Upgrade: 'websocket' } }))).status).toBe(404);
+  });
+});
+
+describe('the host screen', () => {
+  test('sees nothing until it proves the host key', async () => {
+    const ws = await connect('host');
+    expect(ws.sent).toEqual([]);
+    await say(ws, { t: 'claim_host', key: 'wrong-key-0123456789' });
+    expect(ws.sent.join('')).not.toContain('Walk the town');
+    await say(ws, { t: 'claim_host', key: HOST_KEY });
+    expect(ws.last('Walk the town')).toBeDefined();
+  });
+  test('a phone cannot claim the host', async () => {
+    const ws = await connect('play');
+    await say(ws, { t: 'claim_host', key: HOST_KEY });
+    expect(ws.last('Only the host screen can claim host')).toBeDefined();
+  });
+  test('a host action from a screen without the key is refused in plain words', async () => {
+    const stranger = await connect('host');
+    await say(stranger, { t: 'set_theme', theme: 'christmas' });
+    expect(stranger.last('toast-error')).toBeDefined();
+    expect((await stored()).theme).toBe('oven');
+  });
+  test('the host sets the theme and every screen hears it', async () => {
+    const h = await host();
+    const p = await player('Ana', 'ana');
+    await say(h, { t: 'set_theme', theme: 'halloween' });
+    expect(p.last('data-room-theme="halloween"')).toBeDefined();
+    expect(h.last('data-room-theme="halloween"')).toBeDefined();
+  });
+});
+
+describe('players', () => {
+  test('joining shows the player their seat and the host the new name', async () => {
+    const h = await host();
+    const p = await player('Ana', 'ana');
+    expect(p.last('You are in as Ana')).toBeDefined();
+    expect(h.last('Ana')).toBeDefined();
+  });
+  test('a taken name is refused with words a player can read', async () => {
+    await player('Ana', 'ana');
+    const b = await connect('play');
+    await say(b, { t: 'join', name: 'Ana', avatar: '', pid: 'other' });
+    expect(b.last('already here')).toBeDefined();
+  });
+  test('hostile names are escaped everywhere they are shown', async () => {
+    const h = await host();
+    await player('<img src=x onerror=1>', 'evil');
+    for (const m of h.sent) expect(m).not.toContain('<img src=x');
+  });
+  test('bad messages get an error and never crash the room', async () => {
+    const ws = await connect('play');
+    await room.webSocketMessage(ws as never, 'not json');
+    // Whatever the parser said, the player gets one kind sentence, not an internal message.
+    expect(ws.last('That did not work')).toBeDefined();
+    expect(ws.sent.join('')).not.toContain('Message must be JSON');
+    await say(ws, { t: 'nonsense' });
+    expect(ws.last('That did not work')).toBeDefined();
+    await say(ws, { t: 'vote', choice: 'maybe', round: 1, game: 1 });
+    expect(ws.sent.length).toBeGreaterThanOrEqual(3);
+    await room.webSocketMessage(ws as never, new TextEncoder().encode(JSON.stringify({ t: 'bump' })).buffer as ArrayBuffer);
+  });
+  test('rejoining on a new socket replaces the old one', async () => {
+    const first = await player('Ana', 'ana');
+    const second = await connect('play');
+    await say(second, { t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    expect(first.closed?.[0]).toBe(4001);
+    // A replaced screen that still sends is answered or ignored, never allowed to act.
+    await expect(say(first, { t: 'move', x: 1, y: 1 })).resolves.toBeUndefined();
+    expect((await stored()).players.ana!.x).not.toBe(1);
+    expect(second.last('You are in as Ana')).toBeDefined();
+  });
+  test('closing the last socket marks a player offline, but a refresh keeps them online', async () => {
+    const a = await player('Ana', 'ana');
+    const refreshed = await connect('play');
+    await say(refreshed, { t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await room.webSocketClose(a as never);
+    expect((await stored()).players.ana!.online).toBe(true);
+    await room.webSocketClose(refreshed as never);
+    expect((await stored()).players.ana!.online).toBe(false);
+  });
+});
+
+describe('walking is throttled', () => {
+  test('twenty steps in a burst reach the screens in a couple of small updates and one stored copy', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    await sleep(10);
+    const putsBefore = env.ctx.storage.puts;
+    const sentBefore = h.sent.length;
+    let x = (await stored()).players.ana!.x;
+    const y = (await stored()).players.ana!.y;
+    for (let i = 0; i < 20; i++) { x += 4; await say(a, { t: 'move', x, y }); }
+    expect(h.sent.length - sentBefore).toBeLessThanOrEqual(1);
+    await sleep(200);
+    expect(h.sent.length - sentBefore).toBeLessThanOrEqual(3);
+    expect(env.ctx.storage.puts - putsBefore).toBeLessThanOrEqual(1);
+    expect(h.last('town-state')).toBeDefined();
+    expect(h.sent[h.sent.length - 1]).not.toContain('Walk the town');
+  });
+  test('a non-finite step is rejected by the parser', async () => {
+    const a = await player('Ana', 'ana');
+    await say(a, { t: 'move', x: 'far', y: null });
+    expect(a.last('That did not work')).toBeDefined();
+  });
+});
+
+describe('the vote clock', () => {
+  test('opening the vote sets an alarm, and the alarm starts the leading game', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    await say(h, { t: 'town_open', seconds: 15 });
+    expect(env.ctx.storage.alarm).not.toBeNull();
+    await say(a, { t: 'jump', game: 'hot-takes' });
+    await say(b, { t: 'jump', game: 'hot-takes' });
+    await sleep(120);
+    expect(h.last('town-state')).toBeDefined();
+    await room.alarm();
+    const s = await stored();
+    expect(s.phase).toBe('lobby');
+    expect(s.game).toBe('hot-takes');
+    expect(env.ctx.storage.alarm).toBeNull();
+  });
+  test('an alarm with no vote open does nothing', async () => {
+    await room.alarm();
+    expect((await stored()).phase).toBe('town');
+  });
+  test('skipping starts the game at once and clears the alarm', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    await say(h, { t: 'town_open', seconds: 30 });
+    await say(a, { t: 'jump', game: 'hot-takes' });
+    await say(h, { t: 'town_skip' });
+    expect((await stored()).phase).toBe('lobby');
+    expect(env.ctx.storage.alarm).toBeNull();
+  });
+});
+
+describe('a whole game through the socket', () => {
+  test('Hot Takes classic scores the majority, sends everyone back to town and keeps the arena out of the score', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    const c = await player('Cy', 'cy');
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    let s = await stored();
+    expect(s.phase).toBe('lobby');
+    const serial = s.hotTakes!.serial;
+    // What the host's single big button sends: the phase and round it was drawn for.
+    const click = async () => {
+      const now = await stored();
+      await say(h, { t: 'advance', phase: now.phase, round: now.hotTakes!.round, game: now.hotTakes!.serial });
+    };
+    await click();
+    for (let r = 1; r <= 5; r++) {
+      s = await stored();
+      expect(s.phase).toBe('prompt');
+      expect(s.hotTakes!.round).toBe(r);
+      await click();
+      s = await stored();
+      expect(s.phase).toBe('answer');
+      await say(a, { t: 'vote', choice: 'agree', round: r, game: serial });
+      await say(b, { t: 'vote', choice: 'agree', round: r, game: serial });
+      await say(c, { t: 'vote', choice: 'disagree', round: r, game: serial });
+      if (r === 1) {
+        // The arena is open under the game: punches fly, and none of it touches the score.
+        await say(a, { t: 'arena', x: 500, y: 300, f: 1 });
+        await say(b, { t: 'arena', x: 520, y: 300, f: -1 });
+        await say(a, { t: 'punch' });
+        await say(a, { t: 'use' });
+        await sleep(150);
+        expect(a.last('arena-state')).toBeDefined();
+      }
+      await click();
+      s = await stored();
+      expect(s.phase).toBe('reveal');
+      if (r === 1) {
+        expect(s.players.ana!.score).toBe(100);
+        expect(s.players.cy!.score).toBe(150);
+      }
+      await click();
+      expect((await stored()).phase).toBe('score');
+      await click();
+    }
+    s = await stored();
+    expect(s.phase).toBe('town');
+    expect(s.hotTakes).toBeNull();
+    expect(s.players.ana!.score).toBe(500);
+    expect(s.players.cy!.score).toBe(750);
+    expect(a.last('You are in as Ana')).toBeDefined();
+  });
+  test('a stale vote from an earlier game is refused', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    await player('Ben', 'ben');
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(a, { t: 'vote', choice: 'agree', round: 1, game: 99 });
+    expect(a.last('toast-error')).toBeDefined();
+  });
+});
+
+describe('the counter surface', () => {
+  test('a bump is counted and broadcast to every counter screen', async () => {
+    const one = await connect('counter');
+    const two = await connect('counter');
+    await say(one, { t: 'bump' });
+    expect(one.last('toast-error')).toBeDefined();
+    expect((await stored()).counter).toBe(0);
+    await say(one, { t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await say(one, { t: 'bump' });
+    expect((await stored()).counter).toBe(1);
+    expect(two.sent.length).toBeGreaterThan(0);
+  });
+});
+
+describe('the Worker', () => {
+  const namespace = () => {
+    const rooms = new Map<string, Room>();
+    return {
+      idFromName: (n: string) => n,
+      get: (n: string) => {
+        if (!rooms.has(n)) rooms.set(n, new RoomDO(makeCtx().ctx as never, {} as never) as Room);
+        return rooms.get(n)!;
+      },
+    };
+  };
+  const call = (path: string, init?: RequestInit, assets?: (r: Request) => Response) =>
+    worker.fetch(new Request(`https://toast.test${path}`, init), { ROOMS: namespace(), ASSETS: { fetch: async (r: Request) => (assets ? assets(r) : new Response('asset', { status: 200 })) } } as never);
+
+  test('POST /api/rooms mints a four-letter code and a host key', async () => {
+    const res = await call('/api/rooms', { method: 'POST' });
+    const body = await res.json() as { code: string; hostKey: string };
+    expect(body.code).toMatch(/^[A-Z]{4}$/);
+    expect(body.hostKey.length).toBeGreaterThanOrEqual(16);
+  });
+  test('GET /api/rooms/CODE is 404 for a room nobody made', async () => {
+    const res = await call('/api/rooms/ZZZZ');
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+  });
+  test('the join QR is an SVG that points at the phone page', async () => {
+    const res = await call('/api/rooms/ABCD/join.svg');
+    expect(res.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await res.text()).toContain('<svg');
+  });
+  test('everything else is a static asset', async () => {
+    expect(await (await call('/host.html')).text()).toBe('asset');
+    expect((await call('/room/abc/ws')).status).toBe(200);
+  });
+});

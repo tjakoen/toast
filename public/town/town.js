@@ -689,7 +689,7 @@
     }
   }).observe(document.body, { childList: true, subtree: true });
   document.body.addEventListener('htmx:wsOpen', (e) => {
-    sock = e.detail.socketWrapper || null;
+    sock = (e.detail && e.detail.socketWrapper) || null;
     // Cover the page with the town (and its loader) the moment the room connects, so the panels never flash.
     if (hidden && !ready && !shownEarly) { shownEarly = true; hidden = false; mount.hidden = false; document.body.classList.add('in-town'); }
   });

@@ -1,0 +1,113 @@
+// Integration tests against a real `wrangler dev`: the real Worker, the real Durable Object, real
+// WebSockets, real timers. No browser, so it runs in seconds and fails with a message, not a
+// timeout. Starts its own server on port 8797 unless TOAST_URL points at one.
+//
+//   bun run test:integration
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { BASE, Client, newRoom, startServer, stopServer } from '../support/client.ts';
+
+beforeAll(startServer, 100_000);
+afterAll(stopServer);
+
+describe('the live Worker', () => {
+  test('mints a room, says it exists, and draws its QR', async () => {
+    const { code, hostKey } = await newRoom();
+    expect(code).toMatch(/^[BCDFGHJKMNPQRSTVWXZ]{4}$/);
+    expect(hostKey.length).toBeGreaterThanOrEqual(16);
+    expect((await fetch(`${BASE}/api/rooms/${code}`)).status).toBe(204);
+    const qr = await fetch(`${BASE}/api/rooms/${code}/join.svg`);
+    expect(qr.headers.get('content-type')).toBe('image/svg+xml');
+    expect(await qr.text()).toContain('<svg');
+  });
+  test('a room nobody made is 404 over HTTP and over the socket', async () => {
+    expect((await fetch(`${BASE}/api/rooms/ZZZZ`)).status).toBe(404);
+    expect((await fetch(`${BASE}/room/ZZZZ/ws?surface=play`, { headers: { Upgrade: 'websocket' } })).status).toBe(404);
+  });
+  test('the static pages are served with the cache headers the town relies on', async () => {
+    const art = await fetch(`${BASE}/art/oven.webp`);
+    expect(art.status).toBe(200);
+    expect(art.headers.get('cache-control') ?? '').toContain('max-age');
+    for (const page of ['/host.html', '/play.html', '/town/town.js', '/town/arena.js', '/town/town-scene.html']) {
+      expect((await fetch(`${BASE}${page}`)).status).toBe(200);
+    }
+  });
+});
+
+describe('a room over real sockets', () => {
+  test('the host view is held back until the host key is proven', async () => {
+    const { code, hostKey } = await newRoom();
+    const stranger = await Client.open(code, 'host');
+    stranger.send({ t: 'claim_host', key: 'wrong-key-0123456789' });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(stranger.frames.join('')).not.toContain('Walk the town');
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('Walk the town');
+    stranger.close(); host.close();
+  });
+
+  test('two phones walk into the same circle, the vote clock runs out and the game starts', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    const ana = await Client.open(code, 'play');
+    const ben = await Client.open(code, 'play');
+    ana.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    ben.send({ t: 'join', name: 'Ben', avatar: '', pid: 'ben' });
+    await host.waitFor('2 in town');
+    host.send({ t: 'town_open', seconds: 15 });
+    await ana.waitFor('town-state');
+    ana.send({ t: 'jump', game: 'hot-takes' });
+    ben.send({ t: 'jump', game: 'hot-takes' });
+    host.send({ t: 'town_skip' });
+    const lobby = await host.waitFor('Lobby');
+    expect(lobby).toContain('Start round 1');
+    await ana.waitFor('Get ready');
+    host.close(); ana.close(); ben.close();
+  });
+
+  test('a refreshed phone replaces its old socket and keeps its seat', async () => {
+    const { code } = await newRoom();
+    const first = await Client.open(code, 'play');
+    first.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await first.waitFor('You are in as Ana');
+    const second = await Client.open(code, 'play');
+    second.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await second.waitFor('You are in as Ana');
+    const end = Date.now() + 3000;
+    while (!first.closed && Date.now() < end) await new Promise((r) => setTimeout(r, 25));
+    expect(first.closed?.code).toBe(4001);
+    second.close();
+  });
+
+  test('a burst of steps costs the room a handful of small updates, not one per step', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    const ana = await Client.open(code, 'play');
+    ana.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await host.waitFor('Ana');
+    await new Promise((r) => setTimeout(r, 300));
+    const before = host.frames.length;
+    const bytesBefore = host.bytes;
+    let x = 1100;
+    for (let i = 0; i < 60; i++) { x += 3; ana.send({ t: 'move', x, y: 1080 }); await new Promise((r) => setTimeout(r, 10)); }
+    await new Promise((r) => setTimeout(r, 400));
+    const frames = host.frames.length - before;
+    expect(frames).toBeGreaterThan(0);
+    expect(frames).toBeLessThan(14);
+    expect(host.bytes - bytesBefore).toBeLessThan(40_000);
+    host.close(); ana.close();
+  });
+
+  test('garbage over the socket gets an error fragment and the room carries on', async () => {
+    const { code } = await newRoom();
+    const c = await Client.open(code, 'play');
+    c.raw('{{{{');
+    await c.waitFor('That did not work');
+    c.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await c.waitFor('You are in as Ana');
+    c.close();
+  });
+});

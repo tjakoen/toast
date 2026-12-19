@@ -30,7 +30,11 @@ GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.
 bun install
 bun run dev        # wrangler dev
 bun run check      # tsc for the Worker and for the tests (both must stay green)
-bun run test       # bun test
+bun run test       # unit tests and the in-process integration tests (src/)
+bun run test:integration # real wrangler, real sockets, no browser
+bun run playtest   # scripted players in rooms of 8, 30 and 60 at once; playtest:crowd stresses 150
+bun run screens    # screenshot every screen into artifacts/runs/
+bun run games:doc  # regenerate docs/games.md from src/games.ts
 bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwright)
 bun run e2e:game  # host plus 3 phones play Hot Takes classic and Split Decision
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
@@ -63,6 +67,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 | A building or vote circle | src/town-map.json (circle and footprint), then bun run town |
 | The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md; a changed building also needs tools/art/snow-roof.py <name> |
 | A season prop or season color | tools/town/season.py, then bun run town; preview with ?season=halloween or ?season=christmas on the town pages |
+| A game's players, teams or host controls | src/games.ts, then bun run games:doc |
 | A milestone's scope | its plan file in plans/ and PLAN.md |
 
 ## Voice

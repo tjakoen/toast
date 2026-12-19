@@ -1,7 +1,7 @@
 // HTML fragments the room pushes over the socket. htmx swaps each one by id (hx-swap-oob), so
 // the browser never holds game state: it shows whatever the server sent last.
 
-import { ITEM_SPOTS, arenaOpen, bodyOf, stunned } from './arena.ts';
+import { ITEM_SPOTS, STATIONS, arenaOpen, bodyOf, stunned } from './arena.ts';
 import { lineup, specOf, type HostControl } from './games.ts';
 import { createRenderer } from './render.ts';
 import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
@@ -93,7 +93,8 @@ export function arenaState(state: RoomState, pid: string | null, now: number): s
       + ` data-st="${stunned(b, now) ? 1 : 0}" data-pt="${b.punchAt}" data-it="${b.item ?? ''}" data-h="${b.hits}"${p.emote ? ` data-e="${p.emote.kind}" data-et="${p.emote.at}"` : ''}></i>`;
   }).join('');
   const spots = ITEM_SPOTS.map((s) => `<b data-s="${s.id}" data-x="${s.x}" data-y="${s.y}" data-on="${(state.arenaSpots?.[s.id] ?? 0) <= now ? 1 : 0}"></b>`).join('');
-  return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}">${people}${spots}</div>`;
+  const stations = STATIONS.map((t) => `<u data-t="${t.id}" data-x="${t.x}" data-at="${state.stations?.[t.id] ?? 0}"></u>`).join('');
+  return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}">${people}${spots}${stations}</div>`;
 }
 
 export function townState(state: RoomState, pid: string | null, now: number): string {

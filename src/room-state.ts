@@ -142,6 +142,8 @@ export interface RoomState {
   townEndsAt: number | null;
   /** When each item spot in the arena has a new item ready, by spot id. */
   arenaSpots?: Record<string, number>;
+  /** When each bakery station (the counter bell, the oven) was last worked, so every screen plays it once. */
+  stations?: Record<string, number>;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */

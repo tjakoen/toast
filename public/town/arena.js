@@ -4,8 +4,8 @@
 // the way the town does: the phone predicts, the room keeps the limits.
 (() => {
   const W = 1000, H = 340;
-  const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 300, SEND_MS = 90;
-  const PLATFORMS = [[110, 300, 105], [700, 890, 105], [400, 600, 200]];
+  const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 200, SEND_MS = 90;
+  const STATIONS = [{ id: 'bell', x: 500, reach: 90, label: 'ring the bell' }, { id: 'oven', x: 880, reach: 90, label: 'stoke the oven' }];
   const ITEM = { pepper: '🌶️', butter: '🧈' };
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
   const EMOTES = ['wave', 'cheer', 'hop'];
@@ -21,6 +21,18 @@
     #arena .sc{position:absolute;left:0;bottom:0;width:${W}px;height:${H}px;transform-origin:0 100%}
     #arena .wall{position:absolute;left:0;right:0;bottom:30px;top:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 46px)}
     #arena .floor{position:absolute;left:-400px;right:-400px;bottom:0;height:30px;background:linear-gradient(180deg,#8B5A33,#5E3B22);border-top:4px solid var(--toast-trim,#D9B25C);box-shadow:0 -3px 0 #3E2414}
+    #arena .pr{position:absolute;bottom:30px;z-index:0;pointer-events:none}
+    #arena .pr.shelf{width:130px;height:90px;display:flex;align-items:flex-end;gap:2px;font-size:30px;border-bottom:6px solid #5E3B22}
+    #arena .pr.ctr{width:240px;height:64px;background:linear-gradient(180deg,#B98A4B 0 10px,#7A4A25 10px);border:3px solid #3E2414;border-radius:6px 6px 0 0}
+    #arena .pr.ctr .bell{position:absolute;left:50%;top:-30px;margin-left:-14px;font-size:28px;transform-origin:50% 100%}
+    #arena .pr.oven{width:120px;height:120px;background:#A9552B;border:4px solid #3E2414;border-radius:60px 60px 0 0}
+    #arena .pr.oven .mouth{position:absolute;left:14px;right:14px;top:34px;bottom:0;border-radius:46px 46px 0 0;background:radial-gradient(ellipse at 50% 80%,#FFD27A,#E2792A 60%,#842F14);transition:filter .3s}
+    #arena .hit.bell,#arena .bell.hit{animation:arbell .7s ease-out}
+    @keyframes arbell{20%{transform:rotate(-24deg)}40%{transform:rotate(22deg)}60%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
+    #arena .mouth.hit{animation:arflame .8s ease-out}
+    @keyframes arflame{30%{filter:brightness(1.8) saturate(1.4)}}
+    #arena .sfx{position:absolute;left:50%;top:-52px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none}
+    #arena .chip{position:absolute;bottom:130px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
     #arena .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
     #arena .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
     #arena .sp.off{opacity:0;transform:scale(.3)}
@@ -60,14 +72,20 @@
   mount.innerHTML = `<div class="sc"><div class="wall"></div><div class="floor"></div></div>`
     + (role === 'play' ? `<div class="pad l"><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button></div>
        <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button><button data-k="emote" aria-label="Emote">👋</button></div>` : '')
-    + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item · H wave · C cheer · V hop</div>`;
+    + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item or station · H wave · C cheer · V hop</div>`;
   const sc = mount.querySelector('.sc');
-  for (const [x1, x2, y] of PLATFORMS) {
-    const d = document.createElement('div');
-    d.className = 'pl';
-    d.style.cssText = `left:${x1}px;width:${x2 - x1}px;bottom:${30 + y - 8}px`;
-    sc.appendChild(d);
-  }
+  // The bakery's own things, standing on the floor of the room: a flour shelf, the counter with its
+  // bell, and the oven. The room does not stop at the board; this is the same place.
+  const props = document.createElement('div');
+  props.innerHTML = `
+    <div class="pr shelf" style="left:90px"><i>🌾</i><i>🥖</i><i>🌾</i></div>
+    <div class="pr ctr" style="left:380px"><b class="bell">🔔</b></div>
+    <div class="pr oven" style="left:820px"><b class="mouth"></b></div>
+    <span class="chip" hidden></span>`;
+  sc.append(...props.children);
+  const stationEl = { bell: sc.querySelector('.bell'), oven: sc.querySelector('.mouth') };
+  const chip = sc.querySelector('.chip');
+  const stationAt = {};
   const spotEls = new Map();
   const people = new Map();
   let state = null, toastFn = null, on = false;
@@ -76,10 +94,11 @@
   // ---------------------------------------------------------------- reading the room's fragment
   const num = (v) => Number(v) || 0;
   function parse(el) {
-    const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), people: [], spots: [] };
+    const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), people: [], spots: [], stations: [] };
     for (const i of el.querySelectorAll('i')) {
       s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, e: i.dataset.e || '', et: num(i.dataset.et), st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
     }
+    for (const u of el.querySelectorAll('u')) s.stations.push({ t: u.dataset.t, at: num(u.dataset.at) });
     for (const b of el.querySelectorAll('b')) s.spots.push({ id: b.dataset.s, x: num(b.dataset.x), y: num(b.dataset.y), on: b.dataset.on === '1' });
     return s;
   }
@@ -115,6 +134,17 @@
     e = { el, x: p.x, y: p.y, pt: p.pt, st: false, a: p.a };
     people.set(p.id, e);
     return e;
+  }
+
+  function playStation(id) {
+    const el = stationEl[id];
+    if (!el) return;
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    const f = document.createElement('div');
+    f.className = 'sfx';
+    f.textContent = id === 'bell' ? 'ding!' : '🔥';
+    el.parentElement.appendChild(f);
+    setTimeout(() => f.remove(), 900);
   }
 
   function emoteFx(e, kind) {
@@ -172,6 +202,10 @@
       }
     }
     for (const [id, e] of people) if (!seen.has(id)) { e.el.remove(); people.delete(id); }
+    for (const st of s.stations) {
+      if (stationAt[st.t] === undefined) stationAt[st.t] = st.at; // what already happened is not replayed
+      else if (st.at !== stationAt[st.t]) { stationAt[st.t] = st.at; playStation(st.t); }
+    }
     for (const sp of s.spots) {
       let el = spotEls.get(sp.id);
       if (!el) { el = document.createElement('div'); el.className = 'sp'; el.textContent = '🎁'; sc.appendChild(el); spotEls.set(sp.id, el); }
@@ -187,11 +221,7 @@
   }
 
   // ---------------------------------------------------------------- your own toast
-  function groundAt(x, y) {
-    let g = 0;
-    for (const [x1, x2, py] of PLATFORMS) if (x > x1 - 14 && x < x2 + 14 && py <= y + 1 && py > g) g = py;
-    return g;
-  }
+  function groundAt() { return 0; } // an open floor: nothing to land on but the floor
 
   function send(msg) {
     const room = document.getElementById('room');
@@ -227,6 +257,11 @@
         me.lastSent = now; me.sentX = me.x; me.sentY = me.y; me.sentF = me.f;
         send({ t: 'arena', x: Math.round(me.x), y: Math.round(me.y), f: me.f });
       }
+    }
+    if (role === 'play' && me.seen) {
+      const st = !me.item && me.y < 90 ? STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach) : null;
+      chip.hidden = !st;
+      if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; }
     }
     for (const [id, e] of people) {
       const isMe = role === 'play' && id === state.you && me.seen;

@@ -10,8 +10,8 @@ import { RoomError, type ArenaBody, type Player, type RoomState } from './room-s
 export const ARENA = {
   /** The floor is this wide, in arena units. */
   w: 1000,
-  /** The highest a toast can stand: the top platform plus a jump. */
-  maxY: 300,
+  /** The highest a toast can get: the top of a jump. */
+  maxY: 200,
   /** A punch reaches this far in front of the puncher, and this far up or down. */
   reach: 95,
   reachY: 80,
@@ -23,20 +23,24 @@ export const ARENA = {
   step: 170,
 } as const;
 
-/** Wooden platforms toasts can stand on: left edge, right edge, and height above the floor. */
-export const PLATFORMS: readonly { x1: number; x2: number; y: number }[] = [
-  { x1: 110, x2: 300, y: 105 },
-  { x1: 700, x2: 890, y: 105 },
-  { x1: 400, x2: 600, y: 200 },
+/**
+ * Things in the bakery a toast can do something with, standing in front of them: the counter bell
+ * and the oven. Using them with empty hands makes a shared effect every screen shows, and it never
+ * touches the score. Each one has a short wait so a held key cannot spam the room.
+ */
+export const STATIONS: readonly { id: 'bell' | 'oven'; x: number; reach: number }[] = [
+  { id: 'bell', x: 500, reach: 90 },
+  { id: 'oven', x: 880, reach: 90 },
 ];
+export const STATION_WAIT = 1200;
 
 /** Where items appear, and how long a spot waits before it has a new one. */
 export const ITEM_SPOTS: readonly { id: string; x: number; y: number }[] = [
-  { id: 'a', x: 200, y: 105 },
-  { id: 'b', x: 500, y: 200 },
-  { id: 'c', x: 800, y: 105 },
+  { id: 'a', x: 170, y: 0 },
+  { id: 'b', x: 340, y: 0 },
+  { id: 'c', x: 680, y: 0 },
   { id: 'd', x: 70, y: 0 },
-  { id: 'e', x: 930, y: 0 },
+  { id: 'e', x: 940, y: 0 },
 ];
 export const ITEM_WAIT = 12_000;
 export const ITEMS = ['pepper', 'butter'] as const;
@@ -128,7 +132,13 @@ export function arenaPunch(state: RoomState, id: string, now: number): RoomState
 export function arenaUse(state: RoomState, id: string, now: number): RoomState {
   const p = seat(state, id);
   const me = bodyOf(p);
-  if (!me.item || stunned(me, now)) return state;
+  if (stunned(me, now)) return state;
+  if (!me.item) {
+    // Empty hands: work whatever station the toast is standing in front of.
+    const st = STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach && me.y < 90);
+    if (!st || now - (state.stations?.[st.id] ?? 0) < STATION_WAIT) return state;
+    return { ...state, stations: { ...state.stations, [st.id]: now } };
+  }
   if (me.item === 'butter') {
     return withBody(state, id, { ...me, item: null, x: clamp(me.x + me.f * 260, 0, ARENA.w) });
   }

@@ -657,11 +657,30 @@ describe('the arena under a game', () => {
   });
 
   test('walking onto an item spot picks it up once, and the spot waits before it refills', () => {
-    let s = at(inGame(), 'a', ITEM_SPOTS[3]!.x, ITEM_SPOTS[3]!.y);
+    const spot = ITEM_SPOTS[3]!;
+    const put = (st: ReturnType<typeof inGame>, id: string, x: number) =>
+      ({ ...st, players: { ...st.players, [id]: { ...st.players[id]!, arena: { x, y: 0, f: 1 as const, stunUntil: 0, punchAt: 0, item: null, hits: 0 } } } });
+    let s = put(put(inGame(), 'a', spot.x + 20), 'b', spot.x + 20);
+    s = arenaMove(s, 'a', spot.x, spot.y, 1, 0);
     expect(bodyOf(s.players.a!).item).not.toBeNull();
-    expect(s.arenaSpots?.d).toBe(ITEM_WAIT);
-    s = at(s, 'b', ITEM_SPOTS[3]!.x, ITEM_SPOTS[3]!.y);
+    expect(s.arenaSpots?.[spot.id]).toBe(ITEM_WAIT);
+    s = arenaMove(s, 'b', spot.x, spot.y, 1, 0);
     expect(bodyOf(s.players.b!).item).toBeNull();
+  });
+
+  test('with empty hands a toast works the bell or the oven it stands in front of', () => {
+    const put = (st: ReturnType<typeof inGame>, id: string, x: number) =>
+      ({ ...st, players: { ...st.players, [id]: { ...st.players[id]!, arena: { x, y: 0, f: 1 as const, stunUntil: 0, punchAt: 0, item: null, hits: 0 } } } });
+    let s = put(inGame(), 'a', 510);
+    s = arenaUse(s, 'a', 5000);
+    expect(s.stations?.bell).toBe(5000);
+    expect(arenaUse(s, 'a', 5500)).toBe(s); // the bell is still swinging
+    s = arenaUse(s, 'a', 6300);
+    expect(s.stations?.bell).toBe(6300);
+    s = arenaUse(put(s, 'a', 880), 'a', 7000);
+    expect(s.stations?.oven).toBe(7000);
+    expect(arenaUse(put(s, 'a', 300), 'a', 9000)).toEqual(put(s, 'a', 300)); // nothing in reach
+    expect(arenaState(s, null, 7000)).toContain('<u data-t="bell" data-x="500" data-at="6300"></u>');
   });
 
   test('pepper blows near toasts away, butter slides forward, and both are used up', () => {

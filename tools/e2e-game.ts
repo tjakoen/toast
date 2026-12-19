@@ -11,6 +11,11 @@ import { chromium, type Page } from 'playwright';
 const PORT = Number(process.env.PORT ?? 8791);
 const BASE = `http://127.0.0.1:${PORT}`;
 const names = ['Ana', 'Ben', 'Carla'];
+const screenshotDir = process.env.TOAST_SCREENSHOTS;
+
+async function capture(page: Page, name: string) {
+  if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/${name}.png`, fullPage: true });
+}
 
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
   cwd: new URL('..', import.meta.url).pathname,
@@ -66,10 +71,15 @@ try {
   const host = await hostCtx.newPage();
   watch(host, 'host');
   await host.goto(`${BASE}/host.html`, { waitUntil: 'load' });
+  await capture(host, '00-host-entry');
   await host.locator('#create-room').click();
   await host.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
   const code = new URL(host.url()).searchParams.get('code')!;
   await waitText(host, 'Start a game');
+  const joinLink = host.getByRole('link', { name: 'Open phone view' });
+  check(await joinLink.getAttribute('href') === `/play?code=${code}`, 'the host invite opens the current room on a phone');
+  await host.waitForFunction(() => (document.querySelector<HTMLImageElement>('#join-qr')?.naturalWidth ?? 0) > 0);
+  check(true, 'the room QR renders on the host invite');
   const missing = code === 'BBBB' ? 'CCCC' : 'BBBB';
   const missingRoom = await fetch(`${BASE}/room/${missing}/ws?surface=play`);
   check(missingRoom.status === 404, 'a mistyped room code has no joinable room');
@@ -89,6 +99,10 @@ try {
     const page = await ctx.newPage();
     watch(page, name);
     await page.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
+    if (name === 'Ana') {
+      await page.locator('#player-name').waitFor();
+      await capture(page, '00-phone-join');
+    }
     await page.locator('#player-name').fill(name);
     await page.locator('#join-form button').click();
     await waitText(page, `You are in as ${name}`);
@@ -96,6 +110,26 @@ try {
   }
   await waitText(host, '3 joined');
   check(true, `host and ${phones.length} phones joined room ${code}`);
+  await host.getByLabel('Room theme').selectOption('halloween');
+  await host.getByRole('button', { name: 'Apply theme' }).click();
+  await host.locator('#stage[data-room-theme="halloween"]').waitFor();
+  await phones[0]!.locator('#stage[data-room-theme="halloween"]').waitFor();
+  check(true, 'Halloween reaches the phone and updates the lobby');
+  await host.getByRole('list', { name: 'Players' }).getByText('Carla').waitFor();
+  await capture(host, '05-halloween-host-lobby');
+  await capture(phones[0]!, '06-halloween-phone-ready');
+
+  await host.getByLabel('Appearance').selectOption('dark');
+  await host.reload({ waitUntil: 'load' });
+  await waitText(host, '3 joined');
+  check(await host.locator('html').getAttribute('data-color-scheme') === 'dark', 'appearance survives a reload');
+  await phones[0]!.getByLabel('Appearance').selectOption('light');
+  await host.getByLabel('Room theme').selectOption('christmas');
+  await host.getByRole('button', { name: 'Apply theme' }).click();
+  for (const screen of [host, ...phones]) {
+    await screen.locator('#stage[data-room-theme="christmas"]').waitFor();
+  }
+  check(await phones[0]!.locator('html').getAttribute('data-color-scheme') === 'light', 'the room theme reaches every phone without changing local appearance');
 
   // A taken name shows the reason and brings the join form back.
   const dupCtx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -172,6 +206,10 @@ try {
   await hostClick(host, 'Start round 1');
   await waitText(host, 'The take');
   await waitText(phones[0]!, 'Get ready to vote');
+  await waitText(host, 'The best holiday meal is made entirely of side dishes.');
+  await waitText(phones[0]!, 'The best holiday meal is made entirely of side dishes.');
+  check(true, 'Christmas supplies the Classic take on the host and phone');
+  await capture(host, '01-oven-christmas-host-prompt');
   check(true, 'classic round 1 prompt reached host and phones');
 
   // Refresh a phone and the host during round 1 before voting opens.
@@ -188,6 +226,10 @@ try {
       await waitText(host, 'The take');
     }
     await hostClick(host, 'Open voting');
+    if (round === 1) {
+      await phones[0]!.locator('button.vote.agree').waitFor();
+      await capture(phones[0]!, '02-oven-christmas-phone-vote');
+    }
     for (let i = 0; i < phones.length; i++) {
       const phone = phones[i]!;
       await phone.locator('button.vote').first().waitFor({ timeout: 15_000 });
@@ -198,6 +240,7 @@ try {
     await hostClick(host, 'Reveal result');
     await waitText(host, 'Agree');
     await waitText(phones[2]!, 'You earned');
+    if (round === 1) await capture(host, '03-oven-christmas-host-reveal');
     await hostClick(host, 'Show scores');
     await waitText(host, 'Scores');
     if (round === 1) {
@@ -210,8 +253,6 @@ try {
   await waitText(phones[0]!, 'Waiting for the host to start');
   const classicTotal = await phones[0]!.locator('.your-score').textContent();
   check(classicTotal?.includes('500') ?? false, 'after five classic rounds Ana has 500 (5 x majority +100)');
-  await host.screenshot({ path: 'artifacts/runs/2026-12-19-m1-hot-takes-host.png' });
-  await phones[0]!.screenshot({ path: 'artifacts/runs/2026-12-19-m1-hot-takes-phone.png' });
 
   // A delayed Start from the first game must not start a second game from the town.
   await host.evaluate(() => {
@@ -227,6 +268,9 @@ try {
   check((await host.locator('#stage').textContent())?.includes('Start a game') ?? false, 'a delayed start from the first game is refused');
 
   // Split Decision, six rounds (two authored rounds each, all ties).
+  await host.getByLabel('Room theme').selectOption('oven');
+  await host.getByRole('button', { name: 'Apply theme' }).click();
+  await host.locator('#stage[data-room-theme="oven"]').waitFor();
   await hostClick(host, 'Start Split Decision');
   await waitText(host, 'Lobby');
   await hostClick(host, 'Start round 1');
@@ -237,6 +281,7 @@ try {
       await hostClick(host, `Next take (${round} of 6)`);
     }
     await authorPhone.locator('textarea[name="text"]').waitFor({ timeout: 15_000 });
+    if (round === 1) await capture(authorPhone, '04-oven-split-decision-writer');
     await authorPhone.locator('textarea[name="text"]').fill(`Take ${round}: tabs over spaces.`);
     await authorPhone.locator('.take-form button').click();
     await waitText(authorPhone, 'sit this vote out');

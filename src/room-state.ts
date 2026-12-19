@@ -51,6 +51,22 @@ export interface Bump { playerId: string; at: number }
 
 export type Phase = 'town' | 'lobby' | 'prompt' | 'answer' | 'reveal' | 'score';
 export type HotTakesMode = 'classic' | 'split';
+export type RoomTheme = 'oven' | 'christmas' | 'halloween';
+
+const CHRISTMAS_TAKES = [
+  'The best holiday meal is made entirely of side dishes.',
+  'A team holiday party should end before dessert.',
+  'Homemade gifts are better than anything on a wish list.',
+  'The week between Christmas and New Year should have no meetings.',
+  'Holiday decorations should stay up until the end of January.',
+] as const;
+const HALLOWEEN_TAKES = [
+  'Homemade costumes are always better than store-bought costumes.',
+  'The best haunted house is funny before it gets scary.',
+  'Chocolate beats every other kind of Halloween candy.',
+  'A pumpkin is better painted than carved.',
+  'A costume party should have a theme everyone can ignore.',
+] as const;
 export type Vote = 'agree' | 'disagree';
 
 export interface HotTakesTake { id: string; text: string; authorId: string | null }
@@ -84,6 +100,7 @@ export interface HotTakesGame {
 
 export interface RoomState {
   code: string;
+  theme: RoomTheme;
   hostId: string | null;
   /** The host screen's secret key, reserved when the room is created and kept in that browser. */
   hostKey: string | null;
@@ -111,7 +128,7 @@ export class RoomError extends Error {
 
 export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
-    code, hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
+    code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     counter: 0, lastBump: null, hotTakes: null,
   };
 }
@@ -120,7 +137,8 @@ export function createRoom(code: string, hostKey: string | null = null): RoomSta
 export type StoredPlayer = Omit<Player, 'score' | 'online'> & Partial<Pick<Player, 'score' | 'online'>>;
 type StoredHotTakes = Omit<HotTakesGame, 'serial'> & { serial?: number };
 
-export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount'> & {
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount' | 'theme'> & {
+  theme?: RoomTheme;
   counter?: number;
   lastBump?: Bump | null;
   phase?: Phase | 'playing';
@@ -141,6 +159,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     : null;
   return {
     ...stored,
+    theme: stored.theme ?? 'oven',
     hostKey: stored.hostKey ?? null,
     gameCount: Math.max(gameCount, hotTakes?.serial ?? 0),
     players,
@@ -292,8 +311,15 @@ function authorForRound(state: RoomState, round: number): string | null {
   return nextOnlineFrom(state, order, (round - 1) % order.length);
 }
 
-function classicTake(round: number): HotTakesTake {
-  return { id: `classic-${round}`, text: HOT_TAKES[(round - 1) % HOT_TAKES.length]!, authorId: null };
+function classicTake(round: number, theme: RoomTheme): HotTakesTake {
+  const takes = theme === 'christmas' ? CHRISTMAS_TAKES : theme === 'halloween' ? HALLOWEEN_TAKES : HOT_TAKES;
+  return { id: `classic-${round}`, text: takes[(round - 1) % takes.length]!, authorId: null };
+}
+
+export function setRoomTheme(state: RoomState, actor: HostActor, theme: RoomTheme): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town') throw new RoomError('wrong-phase', 'Change the theme between games.');
+  return { ...state, theme };
 }
 
 /** Host starts a Hot Takes game. Classic deals bundled takes; Split Decision authors rotate. */
@@ -334,7 +360,7 @@ function beginRound(state: RoomState, game: HotTakesGame): RoomState {
     return {
       ...state,
       phase: 'prompt',
-      hotTakes: { ...game, take: classicTake(game.round), authorId: null, votes: {}, result: null },
+      hotTakes: { ...game, take: classicTake(game.round, state.theme), authorId: null, votes: {}, result: null },
     };
   }
   const authorId = authorForRound(state, game.round);

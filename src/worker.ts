@@ -2,12 +2,14 @@
 // room's Durable Object. Nothing else runs here.
 
 import { makeRoomCode } from './room-state.ts';
+import qrcode from 'qrcode-generator';
 import type { Env } from './room.ts';
 
 export { RoomDO } from './room.ts';
 
 const ROOM_PATH = /^\/room\/([A-Z]{4})\/ws$/;
 const ROOM_API_PATH = /^\/api\/rooms\/([A-Z]{4})$/;
+const ROOM_QR_PATH = /^\/api\/rooms\/([A-Z]{4})\/join\.svg$/;
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -29,6 +31,17 @@ export default {
     }
 
     if (req.method === 'GET') {
+      const qrPath = url.pathname.match(ROOM_QR_PATH);
+      if (qrPath) {
+        const joinUrl = new URL('/play', url.origin);
+        joinUrl.searchParams.set('code', qrPath[1]!);
+        const qr = qrcode(0, 'M');
+        qr.addData(joinUrl.href);
+        qr.make();
+        return new Response(qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true }), {
+          headers: { 'content-type': 'image/svg+xml', 'x-content-type-options': 'nosniff' },
+        });
+      }
       const m = url.pathname.match(ROOM_API_PATH);
       if (m) {
         const room = env.ROOMS.get(env.ROOMS.idFromName(m[1]!));

@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
 <link rel="stylesheet" href="styles/toast.css">
+<link rel="stylesheet" href="styles/oven.css">
+<script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
 <style>
@@ -54,21 +56,29 @@
   #room[hidden], #code-form[hidden] { display: none; }
 </style>
 </head>
-<body hx-ext="ws">
+<body class="oven oven-host" hx-ext="ws">
 <main>
-  <h1>TOAST: host screen</h1>
+  <div class="oven-banner">
+    <img src="art/oven.webp" alt="" width="154">
+    <div><p>Toast Town · Host screen <span class="season-label christmas">· Christmas ✦</span><span class="season-label halloween">· Halloween</span></p><h1>The Oven</h1></div>
+  </div>
   <div id="start">
-    <button id="create-room" type="button">Create a room</button>
+    <section class="panel entry-card">
+      <h2>Host a game night</h2>
+      <p class="muted">Open a room, share this screen, and let everyone join on their phone.</p>
+      <button id="create-room" type="button">Create a room</button>
+    </section>
     <form id="code-form" method="get" action="host.html">
-      <label>Reopen a room made in this browser <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" required value="QWXZ"></label>
+      <label>Reopen a room made in this browser <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" required placeholder="ABCD"></label>
       <button type="submit">Open host screen</button>
     </form>
     <p id="start-error" role="alert"></p>
   </div>
   <section id="room" hidden>
-    <header>
-      <p class="muted">Join on your phone at <strong>play.html?code=<span id="room-code"></span></strong></p>
-      <span class="room-code" id="room-code-big"></span>
+    <header class="join-bar">
+      <img id="join-qr" alt="Scan to join the room on your phone" width="96" height="96">
+      <div><p class="eyebrow">Scan or enter this code</p><span class="room-code" id="room-code-big"></span></div>
+      <a id="join-link">Open phone view</a>
     </header>
     <div id="toast-error" role="alert"></div>
     <div id="stage" class="stage"><p class="muted">Connecting to the room...</p></div>
@@ -119,8 +129,9 @@
       return;
     }
     start.hidden = true;
-    document.getElementById('room-code').textContent = code;
     document.getElementById('room-code-big').textContent = code;
+    document.getElementById('join-link').href = '/play?code=' + code;
+    document.getElementById('join-qr').src = '/api/rooms/' + code + '/join.svg';
     document.getElementById('host-key').value = hostKey;
     const room = document.getElementById('room');
     room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=host');

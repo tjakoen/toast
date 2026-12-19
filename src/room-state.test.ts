@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
+import { setRoomTheme } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -13,6 +14,20 @@ function room(...names: string[]) {
   names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam' }, i); });
   return s;
 }
+
+test('only the host can choose a room theme between games', () => {
+  const initial = room('Ana', 'Ben');
+  expect(() => setRoomTheme(initial, OTHER, 'christmas')).toThrow(RoomError);
+  const festive = setRoomTheme(initial, HOST, 'christmas');
+  expect(hydrate(festive).theme).toBe('christmas');
+  expect(initial.theme).toBe('oven');
+  const lobby = startHotTakes(festive, HOST, 'classic');
+  expect(() => setRoomTheme(lobby, HOST, 'oven')).toThrow('between games');
+  expect(advanceHotTakes(lobby, HOST).hotTakes?.take?.text).toContain('holiday meal');
+  const spooky = setRoomTheme(initial, HOST, 'halloween');
+  const spookyLobby = startHotTakes(spooky, HOST, 'classic');
+  expect(advanceHotTakes(spookyLobby, HOST).hotTakes?.take?.text).toContain('Homemade costumes');
+});
 
 describe('join', () => {
   test('first player becomes host and spawns outside every circle', () => {

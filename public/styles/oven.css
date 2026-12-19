@@ -1,0 +1,111 @@
+.oven {
+  background:
+    radial-gradient(ellipse at top, var(--toast-ambient), transparent 68%),
+    var(--toast-backdrop);
+}
+
+.oven .oven-banner {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 4vw, 36px);
+  padding: 12px clamp(16px, 5vw, 48px);
+  background: var(--panel);
+  border: 2px solid var(--toast-trim);
+  border-radius: 18px 18px 6px 6px;
+  box-shadow: 0 5px 0 var(--toast-wood-edge);
+}
+
+.oven-banner img { width: clamp(72px, 20vw, 154px); height: auto; }
+.oven .oven-banner h1 { color: var(--ink); font-size: clamp(30px, 6vw, 58px); line-height: 1; }
+.oven-banner p { color: var(--ink-muted); margin: 0 0 6px; }
+.oven .stage { padding: clamp(18px, 4vw, 42px); gap: clamp(12px, 2vw, 20px); }
+.oven .stage > .eyebrow { color: var(--ink-muted); font-weight: 700; }
+.oven .take {
+  box-sizing: border-box;
+  width: 100%;
+  border: 2px solid var(--toast-trim);
+  border-left: 8px solid var(--color-accent);
+  overflow-wrap: anywhere;
+}
+.oven-host .take { font-size: clamp(28px, 4vw, 50px); }
+.oven-host .stage { padding: clamp(18px, 3vw, 32px); gap: 14px; }
+.oven .vote { display: grid; gap: 6px; justify-items: center; min-height: 108px; }
+.oven .vote span { font-size: 1.6em; line-height: 1; }
+.oven .vote.agree { border: 3px solid var(--toast-matcha); }
+.oven .vote.disagree { border: 3px solid var(--toast-jam); }
+.oven .vote.selected { outline: 2px solid var(--ink); outline-offset: 2px; }
+.oven .leaderboard li { padding: .4em .65em; background: var(--panel); border-radius: 6px; }
+.oven .theme-form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.oven .theme-form label { display: grid; gap: 4px; }
+.oven .season-label { display: none; }
+.oven:has([data-room-theme="christmas"]) .season-label.christmas,
+.oven:has([data-room-theme="halloween"]) .season-label.halloween {
+  display: inline;
+  border-bottom: 2px solid var(--toast-trim);
+}
+.oven:has([data-room-theme="christmas"]) .oven-banner {
+  border-top: 4px solid var(--toast-glow);
+  box-shadow: inset 0 8px 18px -12px var(--toast-glow), 0 5px 0 var(--toast-wood-edge);
+}
+.oven:has([data-room-theme="halloween"]) .oven-banner {
+  background: linear-gradient(110deg, var(--panel) 65%, var(--toast-ambient));
+}
+.oven:has([data-room-theme="halloween"]) .oven-banner::after {
+  content: "☾" / "";
+  margin-inline-start: auto;
+  color: var(--toast-glow);
+  font-size: clamp(22px, 5vw, 56px);
+}
+
+.oven .entry-card { display: grid; gap: 12px; justify-items: start; }
+.oven .entry-card label { width: 100%; }
+.oven #start { max-width: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.oven #start[hidden] { display: none; }
+.oven #start-error { grid-column: 1 / -1; }
+.oven-host #room .join-bar {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  margin-block-end: 14px;
+  padding: 12px 16px;
+  border: 2px solid var(--toast-trim);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.join-bar img { display: block; background: white; border-radius: 6px; }
+.join-bar .room-code { display: inline-block; margin-top: 4px; }
+.join-bar .eyebrow, .join-bar a { color: var(--ink); }
+.join-bar a { margin-inline-start: auto; text-underline-offset: .25em; }
+.seat-list {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+}
+.seat-list li, .ready-seat { display: flex; align-items: center; gap: 10px; }
+.seat-list li {
+  padding: 6px 12px;
+  border: 1px solid var(--toast-trim);
+  border-radius: 8px;
+  background: var(--panel);
+  overflow-wrap: anywhere;
+}
+.seat-list small { display: block; color: var(--ink-muted); }
+.seat-mascot { width: 42px; height: 50px; flex: none; position: relative; display: inline-block; }
+.seat-mascot img { position: absolute; width: 100%; bottom: 0; }
+.seat-mascot img.seat-hat { width: 70%; left: 15%; bottom: 58%; }
+.oven:has([data-room-theme="christmas"]) .oven-banner {
+  background: linear-gradient(110deg, var(--panel) 68%, var(--toast-ambient));
+}
+.oven:has([data-room-theme="christmas"]) .oven-banner::after {
+  content: "❄" / "";
+  margin-inline-start: auto;
+  color: var(--toast-glow);
+  font-size: clamp(20px, 5vw, 54px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oven .dead-even { animation: none; }
+}

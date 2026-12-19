@@ -127,6 +127,14 @@ On phones and small screens the town camera follows you: the map zooms in with y
 
 A holiday variant is a theme plus a content pack, so it doubles as the template for company events (anniversaries, hackathons, onboarding week). TOAST suggests the matching variant when the date is close, and the host can say no.
 
+The current Hot Takes build has three room presets: The Oven, Christmas, and Halloween.
+The host changes the preset between games, and the room sends that choice to every phone.
+Christmas and Halloween each add seasonal decoration and five bundled Classic takes.
+Split Decision still uses takes
+written by players. Appearance is a separate,
+browser-local choice: Light, Dark, or System. Toast Town is still a standalone prototype
+and uses the browser’s appearance without joining the room’s theme.
+
 ## Motion
 
 Motion is what makes it feel like a game show instead of a form. Every reveal, score change and phase change gets a beat of animation, and nothing important waits on one.

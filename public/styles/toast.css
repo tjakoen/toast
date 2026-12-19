@@ -23,6 +23,8 @@
   --toast-matcha: #8CC66A;
   --toast-plum: #B9A7E8;
   --toast-ease-bounce: cubic-bezier(.2, .9, .3, 1.3);
+  --toast-backdrop: #25190f;
+  --toast-ambient: #82422a;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="toast"]:not([data-color-scheme="light"]) {
@@ -32,6 +34,66 @@
     --color-accent: #F0BE4C; --color-accent-hover: #F6D36B;
     --color-accent-contrast: #3B2414; --color-accent-soft: rgba(240, 190, 76, 0.18);
   }
+}
+
+:root[data-theme="toast"][data-color-scheme="light"] {
+  color-scheme: light;
+  --paper: #fff2d4; --paper-2: #fff9e9; --panel: #f3dbab;
+  --ink: #382418; --ink-muted: #654634;
+  --color-accent: #964128; --color-accent-hover: #77321f;
+  --color-accent-contrast: #fff8e8; --toast-jam: #a63b27;
+  --toast-backdrop: #d9a674; --toast-ambient: #fff0bc;
+}
+
+:root[data-theme="toast"][data-color-scheme="dark"] { color-scheme: dark; }
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="toast"]:not([data-color-scheme]) {
+    color-scheme: light;
+    --paper: #fff2d4; --paper-2: #fff9e9; --panel: #f3dbab;
+    --ink: #382418; --ink-muted: #654634;
+    --color-accent: #964128; --color-accent-hover: #77321f;
+    --color-accent-contrast: #fff8e8; --toast-jam: #a63b27;
+    --toast-backdrop: #d9a674; --toast-ambient: #fff0bc;
+  }
+}
+
+:root[data-theme="toast"]:has([data-room-theme="christmas"]) {
+  --toast-ambient: #496a53;
+  --toast-trim: #ca9e48;
+  --color-accent: #a0443c;
+  --color-accent-hover: #87332d;
+  --color-accent-contrast: #fff8e8;
+}
+
+:root[data-theme="toast"]:has([data-room-theme="halloween"]) {
+  --toast-ambient: #674b78;
+  --toast-trim: #ca903e;
+  --color-accent: #aa4a1d;
+  --color-accent-hover: #883813;
+  --color-accent-contrast: #fff8e8;
+}
+
+.toast-appearance {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  width: max-content;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--toast-trim);
+  border-radius: 6px;
+}
+
+.toast-appearance select, .theme-form select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--toast-trim);
+  border-radius: 6px;
+  padding: 6px;
 }
 
 /* The plaque: TOAST's one new component. The painted brass plaque stretches to any text. */

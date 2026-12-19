@@ -180,11 +180,12 @@ P += walker('Dev', 'M -60 440 L 2260 440', 30, -8)
 P += walker('Jo', 'M 2260 465 L -60 465', 36, -20)
 # scooter rider around the plaza
 sc_parts, H = toast_parts(PEOPLE['Lea'], CW)
+sc_parts = sc_parts.replace('class="tw"', 'class="tw still"')
 P += (f'<div class="mv" style="offset-path:path(\'M 1100 600 A 200 200 0 1 1 1099.9 600\');animation:route 12s linear -3s infinite">'
       f'<div class="fsh" style="left:-40px;top:-14px;width:80px;height:28px"></div>'
       f'<div class="bb ch ride" style="left:0;top:0;width:92px;height:{H+18:.0f}px;--lift:0px">'
       f'<img src="{U("scooter")}" alt="" style="position:absolute;left:0;bottom:0;width:92px;height:auto">'
-      f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts.replace("class=\"tw\"", "class=\"tw still\"")}</div></div>'
+      f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts}</div></div>'
       f'<span class="nt gold">Lea</span></div>')
 SMOKE = ''.join(f'<div class="smoke" style="left:598px;top:520px;animation-delay:{d}s"></div>' for d in (0, 1.3, 2.6))
 RIB = f'<div class="bb rib" style="left:600px;top:800px;width:300px;height:92px;--lift:222px;--push:60px"><img src="{U("ribbon")}" alt="" loading="eager"><span>Hot Takes · Leading 5 of 12</span></div>'
@@ -344,12 +345,22 @@ def stage(w, h, cam, extra_css='', hud='', label='Toast Town'):
     css = css.replace('.cam{position:absolute;left:0;top:0;width:1440px;height:810px', f'.cam{{position:absolute;left:0;top:0;width:{w}px;height:{h}px')
     return css + LOADER_CSS + extra_css, f'<div class="stage" role="img" aria-label="{label}"><div class="cam" style="{cam}">{SCENE}</div>{hud}{LOADER_HTML}</div>'
 
+def town_document(css, body):
+    return f'''<!doctype html><html lang="en" data-theme="toast"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Toast Town</title>
+<link rel="stylesheet" href="../styles/toast.css"><script src="../styles/appearance.js"></script>
+<style>body{{margin:0;background:var(--toast-backdrop)}}{css}
+.toast-appearance{{margin:8px}}
+:root[data-color-scheme="dark"] .ground{{filter:brightness(.65) saturate(.8)}}
+@media (prefers-color-scheme:dark){{:root:not([data-color-scheme]) .ground{{filter:brightness(.65) saturate(.8)}}}}
+</style></head><body>{body}{PRELOAD_JS}</body></html>'''
+
 if MODE == 'local':
     css, body = stage(1440, 810, '', hud=HUD)
-    open(os.path.join(ROOT, 'public', 'town', 'host.html'), 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}{PRELOAD_JS}</body></html>')
+    open(os.path.join(ROOT, 'public', 'town', 'host.html'), 'w').write(town_document(css, body))
     import os
     css, body = stage(390, 844, PHONE_CAM, PHONE_CSS, PHONE_HUD, 'Toast Town on a phone: the camera swoops down from the whole town to your character by the fountain.')
-    open(os.path.join(ROOT, 'public', 'town', 'phone.html'), 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}{PRELOAD_JS}</body></html>')
+    open(os.path.join(ROOT, 'public', 'town', 'phone.html'), 'w').write(town_document(css, body))
     print('ok')
 json.dump(sorted(USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
 

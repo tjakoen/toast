@@ -10,6 +10,9 @@ touches:
   - src/hot-takes.ts
   - public/host.html
   - public/play.html
+  - public/styles/toast.css
+  - public/styles/oven.css
+  - public/styles/appearance.js
 owner: ai
 ---
 
@@ -23,6 +26,7 @@ Lobby, join, reconnect, host controls, scoring and the phase machine, proven on 
 - [x] Phase machine: lobby, prompt, answer, reveal, score.
 - [x] Reconnect restores a player by id.
 - [x] Hot Takes and Split Decision with scoring.
+- [x] Polish The Oven on host and phone, add browser appearance controls, and prove a room-wide Christmas theme with seasonal Classic takes.
 
 ## Gate
 

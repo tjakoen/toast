@@ -98,15 +98,38 @@ function advanceForm(state: RoomState, label: string): string {
   return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><input type="hidden" name="game" value="${game}"><button type="submit">${label}</button></form>`;
 }
 
+function seatMascot(theme: RoomState['theme']): string {
+  const hat = theme === 'christmas' ? 'santa' : theme === 'halloween' ? 'witch' : null;
+  return `<span class="seat-mascot" aria-hidden="true"><img src="/art/toast-jam-body.webp" alt="">${hat ? `<img class="seat-hat" src="/art/hat-${hat}.webp" alt="">` : ''}</span>`;
+}
+
+function seatList(state: RoomState): string {
+  const seats = Object.values(state.players);
+  if (seats.length === 0) return '<p class="muted">The first toast hasn’t arrived yet.</p>';
+  return `<ul class="seat-list" aria-label="Players">${seats.map((player) =>
+    `<li>${seatMascot(state.theme)}<span><strong>${esc(player.name)}</strong><small>${player.online ? 'Ready' : 'Disconnected'}</small></span></li>`,
+  ).join('')}</ul>`;
+}
+
 /** The host screen's stage panel: lobby, prompt, counts, reveal and scores. */
 export function hostStage(state: RoomState): string {
   const game = state.hotTakes;
-  const open = `<div id="stage" hx-swap-oob="true" class="stage">`;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}">`;
   if (state.game !== 'hot-takes' || !game) {
     return `${open}
       <p class="eyebrow">Host controls</p>
       <h2>Start a game</h2>
       <p class="muted">${Object.keys(state.players).length} joined. Share the room code and pick a game when everyone is in.</p>
+      ${seatList(state)}
+      <form ws-send class="theme-form">
+        <input type="hidden" name="t" value="set_theme">
+        <label>Room theme <select name="theme">
+          <option value="oven"${state.theme === 'oven' ? ' selected' : ''}>The Oven</option>
+          <option value="christmas"${state.theme === 'christmas' ? ' selected' : ''}>Christmas</option>
+          <option value="halloween"${state.theme === 'halloween' ? ' selected' : ''}>Halloween</option>
+        </select></label>
+        <button type="submit">Apply theme</button>
+      </form>
       <div class="actions">
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Hot Takes</button></form>
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Split Decision</button></form>
@@ -119,7 +142,7 @@ export function hostStage(state: RoomState): string {
       ${head}
       <h2>Lobby</h2>
       <p>${Object.keys(state.players).length} players ready. Everyone joins on their phone with room ${esc(state.code)}.</p>
-      ${scoreboard(state)}
+      ${seatList(state)}
       ${advanceForm(state, 'Start round 1')}
     </div>`;
   }
@@ -206,20 +229,20 @@ export function hostStage(state: RoomState): string {
 
 function voteForm(game: NonNullable<RoomState['hotTakes']>, choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
   const selected = current === choice ? ' selected' : '';
-  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
+  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}"><span aria-hidden="true">${choice === 'agree' ? '✓' : '×'}</span>${label}</button></form>`;
 }
 
 /** A player's private stage panel: their controls, their vote, their points. */
 export function playerStage(state: RoomState, pid: string | null): string {
   const me = pid ? playerOf(state, pid) : undefined;
-  const open = `<div id="stage" hx-swap-oob="true" class="stage"${me ? ' data-joined="true"' : ''}>`;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}"${me ? ' data-joined="true"' : ''}>`;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) {
     return `${open}
-      <p class="eyebrow">You are in as ${esc(me.name)}</p>
+      <div class="ready-seat">${seatMascot(state.theme)}<div><p class="eyebrow">You are in as ${esc(me.name)}</p><h2>You’re at the table</h2></div></div>
       <p class="muted">Waiting for the host to start the next game.</p>
       <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
       ${me.score > 0 ? scoreboard(state, me.id) : ''}

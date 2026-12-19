@@ -5,8 +5,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { errorUpdate, viewFor } from './fragments.ts';
 import {
   GAMES, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, join,
-  move, startHotTakes, submitTake, voteHotTakes,
-  type GameId, type HotTakesMode, type Phase, type RoomState, type Vote,
+  move, setRoomTheme, startHotTakes, submitTake, voteHotTakes,
+  type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
 
 export interface Env {
@@ -19,6 +19,7 @@ type Msg =
   | { t: 'move'; x: number; y: number }
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
+  | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
@@ -71,6 +72,9 @@ function parse(raw: string): Msg {
   if (m.t === 'bump') return { t: 'bump' };
   if (m.t === 'claim_host' && typeof m.key === 'string' && VALID_HOST_KEY.test(m.key)) {
     return { t: 'claim_host', key: m.key };
+  }
+  if (m.t === 'set_theme' && (m.theme === 'oven' || m.theme === 'christmas' || m.theme === 'halloween')) {
+    return { t: 'set_theme', theme: m.theme };
   }
   if (m.t === 'start_hot_takes' && (m.mode === 'classic' || m.mode === 'split')) {
     const game = wholeNumber(m.game);
@@ -218,6 +222,7 @@ export class RoomDO extends DurableObject<Env> {
       const hostActor = { hostKey: att.surface === 'host' ? att.hostKey ?? '' : '' };
       if (msg.t === 'bump') await this.save(bump(s, pid, Date.now()));
       else if (msg.t === 'move') await this.save(move(s, pid, msg.x, msg.y));
+      else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
       else if (msg.t === 'start_hot_takes') {
         await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));
       }

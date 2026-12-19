@@ -1,4 +1,7 @@
-<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0}
+<!doctype html><html lang="en" data-theme="toast"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Toast Town</title>
+<link rel="stylesheet" href="../styles/toast.css"><script src="../styles/appearance.js"></script>
+<style>body{margin:0;background:var(--toast-backdrop)}
 .js .stage:not(.ready) *{animation-play-state:paused !important}
 .js .stage:not(.ready) .loader,.js .stage:not(.ready) .loader *{animation-play-state:running !important}
 .stage{position:relative;width:390px;height:844px;overflow:hidden;perspective:4200px;perspective-origin:50% 30%;background:#8EB656;font-family:Redaction, 'Times New Roman', Georgia, serif}
@@ -84,6 +87,10 @@
 
 .plq.s{border-width:12px;border-image-width:12px 14px;padding:0 6px}
 .btn b{font:400 26px/1 Redaction, 'Times New Roman', Georgia, serif}
+
+.toast-appearance{margin:8px}
+:root[data-color-scheme="dark"] .ground{filter:brightness(.65) saturate(.8)}
+@media (prefers-color-scheme:dark){:root:not([data-color-scheme]) .ground{filter:brightness(.65) saturate(.8)}}
 </style></head><body><div class="stage" role="img" aria-label="Toast Town on a phone: the camera swoops down from the whole town to your character by the fountain."><div class="cam" style="transform:translate(0px,-188px) scale(1.3);animation:swoop 2.8s cubic-bezier(.6,0,.2,1) 2.2s both"><div class="world"><svg class="ground" width="2200" height="1500" viewBox="0 0 2200 1500" aria-hidden="true"><defs>
 <pattern id="cob" width="34" height="26" patternUnits="userSpaceOnUse"><rect width="34" height="26" fill="#CDBF9F"/>
 <rect x="2" y="2" width="14" height="10" rx="4" fill="#DCD0B3" stroke="#A99878" stroke-width="1.4"/><rect x="18" y="2" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/>

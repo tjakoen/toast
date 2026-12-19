@@ -45,7 +45,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - The town prototype hardcodes colors instead of reading public/styles/toast.css tokens.
 - The Fix first list in docs/design-audit.md is not done.
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
-- Browser e2e for the M0 counter page: bun run e2e:counter. No axe scan yet.
+- Browser e2e for the M0 counter page and the M1 Hot Takes session: bun run e2e:counter and
+  bun run e2e:game. No axe scan yet.
 
 ## Tools that exist
 
@@ -58,6 +59,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 ## Next steps, in order
 
-1. M0 spike: port the BATCH composition engine to Workers; deploy once.
+1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
 2. Wire public/town to the room socket so walking moves your toast for everyone.
-3. M1: phase machine and Hot Takes, then play it with the team.
+3. M1 engine and Hot Takes are built and pass bun run e2e:game locally; the live team session
+   is the remaining gate, then M2 answer games and the MILL content pack.

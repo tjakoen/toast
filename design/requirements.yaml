@@ -14,3 +14,28 @@ requirements:
     plan: m1-rooms
     artifacts: [decisions/0002-server-rendered-fragments]
     tests: ["src/fragments.test.ts::player names are escaped"]
+  - id: reconnect-seat
+    text: A dropped socket or refresh keeps a player's seat, score and the host role by player id.
+    plan: m1-rooms
+    artifacts: [architecture#room]
+    tests: ["src/room-state.test.ts::a dropped player keeps their seat, score and host role"]
+  - id: hot-takes-scoring
+    text: Hot Takes voters get +100 with the room and +150 in the brave minority, and a tie pays every voter +100.
+    plan: m1-rooms
+    artifacts: [overview#games-catalog-and-build-order]
+    tests: ["src/room-state.test.ts::majority voters get +100 and the brave minority gets +150"]
+  - id: split-decision-scoring
+    text: Split Decision authors score 300 x (1 - |agree - disagree| / votes) and never vote on their own take.
+    plan: m1-rooms
+    artifacts: [overview#games-catalog-and-build-order]
+    tests: ["src/room-state.test.ts::Split Decision author scores 300 at a tie, 240 at 60/40 and 0 unanimous"]
+  - id: host-controls
+    text: Only the host screen advances phases; Split Decision's author opens voting by submitting a take.
+    plan: m1-rooms
+    artifacts: [architecture#room]
+    tests: ["src/room-state.test.ts::only the host starts a game and it opens in the lobby"]
+  - id: private-views
+    text: A phone never sees the vote tally or other players' votes before reveal.
+    plan: m1-rooms
+    artifacts: [decisions/0002-server-rendered-fragments]
+    tests: ["src/fragments.test.ts::the phone answer view hides the tally until reveal"]

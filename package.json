@@ -19,7 +19,8 @@
     "plans": "proof check",
     "town": "python3 tools/town/gen.py",
     "art:check": "python3 tools/art/asset-check.py",
-    "e2e:counter": "bun run tools/e2e-counter.ts"
+    "e2e:counter": "bun run tools/e2e-counter.ts",
+    "e2e:game": "bun run tools/e2e-game.ts"
   },
   "dependencies": {
     "@tjakoen/grain": "^0.1.49"

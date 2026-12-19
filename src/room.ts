@@ -2,7 +2,8 @@
 // nothing), persists the state, and pushes HTML fragments. Every rule lives in room-state.ts.
 
 import { DurableObject } from 'cloudflare:workers';
-import { errorUpdate, townState, viewFor } from './fragments.ts';
+import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
+import { arenaState, errorUpdate, townState, viewFor } from './fragments.ts';
 import {
   EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
@@ -19,6 +20,9 @@ type Msg =
   | { t: 'move'; x: number; y: number }
   | { t: 'jump'; game: GameId }
   | { t: 'emote'; kind: Emote }
+  | { t: 'arena'; x: number; y: number; f: number }
+  | { t: 'punch' }
+  | { t: 'use' }
   | { t: 'town_open'; seconds: number | null }
   | { t: 'town_skip' }
   | { t: 'bump' }
@@ -78,6 +82,9 @@ function parse(raw: string): Msg {
   if (m.t === 'jump' && typeof m.game === 'string' && RINGS.some((r) => r.game === m.game)) {
     return { t: 'jump', game: m.game as GameId };
   }
+  if (m.t === 'arena' && typeof m.x === 'number' && typeof m.y === 'number') return { t: 'arena', x: m.x, y: m.y, f: typeof m.f === 'number' ? m.f : 1 };
+  if (m.t === 'punch') return { t: 'punch' };
+  if (m.t === 'use') return { t: 'use' };
   if (m.t === 'emote' && typeof m.kind === 'string' && (EMOTES as readonly string[]).includes(m.kind)) {
     return { t: 'emote', kind: m.kind as Emote };
   }
@@ -183,7 +190,7 @@ export class RoomDO extends DurableObject<Env> {
       if (a.revoked || a.surface === 'counter') continue;
       if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) continue;
       try {
-        ws.send(townState(state, a.playerId, now));
+        ws.send(townState(state, a.playerId, now) + arenaState(state, a.playerId, now));
       } catch {
         // A socket that just closed is skipped.
       }
@@ -290,6 +297,18 @@ export class RoomDO extends DurableObject<Env> {
       if (msg.t === 'bump') await this.save(bump(s, pid, Date.now()));
       else if (msg.t === 'move') {
         const next = walk(s, pid, msg.x, msg.y);
+        if (next !== s) await this.saveSoft(next);
+      }
+      else if (msg.t === 'arena') {
+        const next = arenaMove(s, pid, msg.x, msg.y, msg.f, Date.now());
+        if (next !== s) await this.saveSoft(next);
+      }
+      else if (msg.t === 'punch') {
+        const next = arenaPunch(s, pid, Date.now());
+        if (next !== s) await this.saveSoft(next);
+      }
+      else if (msg.t === 'use') {
+        const next = arenaUse(s, pid, Date.now());
         if (next !== s) await this.saveSoft(next);
       }
       else if (msg.t === 'jump') await this.saveSoft(jumpTo(s, pid, msg.game));

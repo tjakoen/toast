@@ -57,6 +57,20 @@ export interface Player {
   online: boolean;
   /** The last emote this toast played, so every screen can show it once. */
   emote?: { kind: Emote; at: number };
+  /** Where this toast stands in the side-view arena that runs under a game. See arena.ts. */
+  arena?: ArenaBody;
+}
+
+export interface ArenaBody {
+  x: number;
+  y: number;
+  /** 1 faces right, -1 faces left. */
+  f: 1 | -1;
+  stunUntil: number;
+  punchAt: number;
+  item: 'pepper' | 'butter' | null;
+  /** Punches that landed, for the little scoreboard under the game. */
+  hits: number;
 }
 
 export interface Bump { playerId: string; at: number }
@@ -126,6 +140,8 @@ export interface RoomState {
   hotTakes: HotTakesGame | null;
   /** When the town vote closes (epoch ms), or null while no vote is open. */
   townEndsAt: number | null;
+  /** When each item spot in the arena has a new item ready, by spot id. */
+  arenaSpots?: Record<string, number>;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */
@@ -524,7 +540,7 @@ function applyRoundPoints(state: RoomState, result: HotTakesResult): RoomState {
 /** Back in town everyone stands on the plaza path again, spread out so toasts do not stack. */
 function respawn(players: Record<string, Player>): Record<string, Player> {
   return Object.fromEntries(Object.entries(players).map(([id, p]) => {
-    return [id, { ...p, ...spawnPoint(id), emote: undefined }];
+    return [id, { ...p, ...spawnPoint(id), emote: undefined, arena: undefined }];
   }));
 }
 

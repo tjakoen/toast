@@ -246,3 +246,20 @@
 @media (prefers-reduced-motion: reduce) {
   .oven button, .hub-tile, .hub-tile .hub-go { transition: none; }
 }
+
+/* The mockups hang a row of bunting over a green frame on every screen. Only on the plain pages:
+   the town covers the whole window, and the seasons bring their own trim. */
+body.oven:not(.in-town)::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 30px;
+  z-index: 30;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='30' viewBox='0 0 120 30'><path d='M0 4 Q60 14 120 4' fill='none' stroke='%233E2414' stroke-width='2'/><path d='M6 6 L22 8 L14 24Z' fill='%23E8B93A'/><path d='M30 9 L46 10 L38 26Z' fill='%23E8795F'/><path d='M54 10 L70 10 L62 26Z' fill='%238CC66A'/><path d='M78 10 L94 9 L86 25Z' fill='%236FB7E0'/><path d='M102 8 L118 6 L110 22Z' fill='%23B9A7E8'/></svg>") repeat-x top left / 120px 30px;
+}
+body.oven:not(.in-town) { box-shadow: inset 0 0 0 7px var(--toast-grass); }
+
+/* With the arena under a game, the big banner gives its room to the game. */
+body.has-arena .oven-banner { display: none; }

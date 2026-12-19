@@ -62,6 +62,22 @@ Durable Object storage is the only server state, and it already existed.
 
 Debug views: ?season=halloween or ?season=christmas, and ?blocks draws the footprints. The prototype pages (public/town/host.html and phone.html) now redirect to the real host and phone pages; add ?demo to see the prototype with its fake townsfolk.
 
+## The arena under a game
+
+While a game runs the town is gone, so a strip at the bottom of the host screen and every phone
+becomes a side-view arena. Toasts run, jump between three wooden platforms, punch each other, and
+pick up items from five gift spots: pepper blows nearby toasts away, butter slides you forward. A
+punch dazes the toast it hits for 0.8 seconds and knocks it back. None of it touches the game's
+score; it is for the people waiting on everyone else's answers.
+
+The rules are src/arena.ts (pure, tested). The room sends the places in a hidden arena-state
+fragment, the same way as the town, and public/town/arena.js draws it. A phone moves its own toast
+at once and the room keeps the limits: the floor plan, the step size, the punch cooldown. On a
+phone the strip zooms in and follows your toast; on the host it shows the whole floor.
+
+Controls: A D or the arrow keys run, W, the up arrow or space jump, F or J punch, E or K use an
+item. On a touch screen the strip has buttons. Keys are ignored while you type in a field.
+
 ## Changing the town
 
 1. Art: generate with [art-prompts.md](art-prompts.md), check with tools/art/asset-check.py, cut

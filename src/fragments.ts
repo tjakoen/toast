@@ -1,6 +1,7 @@
 // HTML fragments the room pushes over the socket. htmx swaps each one by id (hx-swap-oob), so
 // the browser never holds game state: it shows whatever the server sent last.
 
+import { ITEM_SPOTS, arenaOpen, bodyOf, stunned } from './arena.ts';
 import { createRenderer } from './render.ts';
 import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type RoomState } from './room-state.ts';
 
@@ -65,6 +66,18 @@ export async function roomUpdate(state: RoomState): Promise<string> {
  * moves the toasts; it holds no game rules and keeps nothing the next push does not replace. Outside
  * the town phase it carries only the phase, so a game screen costs nothing extra.
  */
+/** The side-view arena under a game: every toast's place, face and dazed state, and the item spots. */
+export function arenaState(state: RoomState, pid: string | null, now: number): string {
+  if (!arenaOpen(state)) return '<div id="arena-state" hx-swap-oob="true" hidden data-on="0"></div>';
+  const people = Object.values(state.players).filter((p) => p.online).map((p) => {
+    const b = bodyOf(p);
+    return `<i data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-a="${esc(p.avatar)}" data-x="${Math.round(b.x)}" data-y="${Math.round(b.y)}" data-f="${b.f}"`
+      + ` data-st="${stunned(b, now) ? 1 : 0}" data-pt="${b.punchAt}" data-it="${b.item ?? ''}" data-h="${b.hits}"></i>`;
+  }).join('');
+  const spots = ITEM_SPOTS.map((s) => `<b data-s="${s.id}" data-x="${s.x}" data-y="${s.y}" data-on="${(state.arenaSpots?.[s.id] ?? 0) <= now ? 1 : 0}"></b>`).join('');
+  return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}">${people}${spots}</div>`;
+}
+
 export function townState(state: RoomState, pid: string | null, now: number): string {
   const town = state.phase === 'town';
   const lead = town ? leader(state, PLAYABLE) : null;
@@ -372,11 +385,11 @@ export function playerStage(state: RoomState, pid: string | null): string {
 }
 
 export function hostUpdate(state: RoomState, now = Date.now()): string {
-  return hostStage(state) + townState(state, null, now) + CLEAR_ERROR;
+  return hostStage(state) + townState(state, null, now) + arenaState(state, null, now) + CLEAR_ERROR;
 }
 
 export function playerUpdate(state: RoomState, pid: string | null, now = Date.now()): string {
-  return playerStage(state, pid) + townState(state, pid, now) + CLEAR_ERROR;
+  return playerStage(state, pid) + townState(state, pid, now) + arenaState(state, pid, now) + CLEAR_ERROR;
 }
 
 /** One socket's pushed fragments: host, a phone, or the M0 counter page. */

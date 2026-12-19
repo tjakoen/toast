@@ -47,7 +47,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 - **Rules live in room-state.ts, pure and tested.** The Durable Object stores and broadcasts; it
   never decides.
 - **The browser holds no game state.** The room pushes HTML fragments with hx-swap-oob. Script on
-  the client only for the town (camera, people, input), Sketchy and Coding Race. A phone walks its
+  the client only for the town (camera, people, input), the arena under a game, Sketchy and Coding Race. A phone walks its
   own toast ahead of the room and the room corrects it.
 - **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. The town
   prototype still hardcodes colors and is tracked in plans/m7-toast-town.md.

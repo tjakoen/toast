@@ -12,10 +12,10 @@ Props are cut from assets/art/sheets/season-props.webp by tools/art/cut-season.p
 # snow on the roofs: building sprite, x, y, width (world units), how far up the roof line sits as a
 # fraction of the sprite height, cap sprite, cap width as a fraction of the building width
 CAPS = [
-    ('library', 545, 388, 270, .76, 'a', .78), ('townhall', 1100, 386, 350, .68, 'b', .72),
-    ('postoffice', 1500, 388, 270, .73, 'c', .8), ('icing', 1810, 388, 270, .76, 'a', .72),
-    ('oven', 470, 770, 330, .70, 'b', .72), ('cafe', 790, 790, 250, .80, 'c', .76),
-    ('bandstand', 1700, 780, 240, .82, 'a', .7), ('crumbclub', 880, 1250, 270, .64, 'b', .78),
+    ('library', 545, 388, 270, .72, 'a', .7), ('townhall', 1100, 386, 350, .68, 'b', .72),
+    ('postoffice', 1500, 388, 270, .72, 'c', .7), ('icing', 1810, 388, 270, .72, 'a', .66),
+    ('oven', 470, 770, 330, .67, 'b', .66), ('cafe', 790, 790, 250, .78, 'c', .7),
+    ('bandstand', 1700, 780, 240, .79, 'a', .62), ('crumbclub', 880, 1250, 270, .64, 'b', .78),
     ('toastie-hall', 1540, 1270, 270, .52, 'c', .72),
 ]
 LAMPS = [(420, 506), (900, 506), (1290, 506), (1680, 506), (900, 760), (1300, 760), (1010, 1030), (1190, 1030)]

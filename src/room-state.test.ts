@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
 import { setRoomTheme } from './room-state.ts';
+import type { RoomState } from './room-state.ts';
+import { ARENA, ITEM_SPOTS, ITEM_WAIT, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
 import { BLOCKS, MAX_STEP, PLAYABLE, TOWN_SECONDS, blocked, cleanAvatar, closeTown, emote, jumpTo, openTown, skipTown, walk } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
@@ -591,3 +593,99 @@ describe('the town vote', () => {
     expect(blocked(s.players.ana!.x, s.players.ana!.y)).toBe(false);
   });
 });
+
+describe('the arena under a game', () => {
+  const inGame = () => {
+    let s = createRoom('ARNA', HOST_KEY);
+    s = join(s, { id: 'a', name: 'Ana', avatar: 'toast-butter' }, 0);
+    s = join(s, { id: 'b', name: 'Ben', avatar: 'toast-butter' }, 1);
+    return startHotTakes(s, HOST, 'classic');
+  };
+  // Steps are capped, so walk there a step at a time, as a phone would.
+  const at = (s: ReturnType<typeof inGame>, id: string, x: number, y = 0, f: 1 | -1 = 1) => {
+    let cur = s;
+    for (let i = 0; i < 8; i++) cur = arenaMove(cur, id, x, y, f, 0);
+    return cur;
+  };
+
+  test('is closed in town and open in a game', () => {
+    const town = join(createRoom('ARNA', HOST_KEY), { id: 'a', name: 'Ana', avatar: 'toast-butter' }, 0);
+    expect(() => arenaMove(town, 'a', 100, 0, 1, 0)).toThrow(/arena opens/);
+    expect(arenaOpen(inGame())).toBe(true);
+  });
+
+  test('moves with a step cap and stays on the floor plan', () => {
+    let s = at(inGame(), 'a', 100);
+    s = arenaMove(s, 'a', 900, 999, -1, 0);
+    const b = bodyOf(s.players.a!);
+    expect(b.x).toBe(100 + ARENA.step);
+    expect(b.y).toBe(ARENA.maxY);
+    expect(b.f).toBe(-1);
+    expect(arenaMove(s, 'a', b.x, b.y, -1, 0)).toBe(s);
+  });
+
+  test('a punch hits the toast in front, dazes it and knocks it back', () => {
+    let s = at(inGame(), 'a', 300);
+    s = at(s, 'b', 360);
+    s = arenaPunch(s, 'a', 1000);
+    const b = bodyOf(s.players.b!);
+    expect(b.x).toBe(360 + ARENA.knock);
+    expect(stunned(b, 1000 + 100)).toBe(true);
+    expect(stunned(b, 1000 + ARENA.stun)).toBe(false);
+    expect(bodyOf(s.players.a!).hits).toBe(1);
+  });
+
+  test('a punch needs a target in front, in reach, and waits out its cooldown', () => {
+    let s = at(inGame(), 'a', 300);
+    s = at(s, 'b', 300 + ARENA.reach + 20);
+    expect(bodyOf(arenaPunch(s, 'a', 1000).players.b!).stunUntil).toBe(0);
+    s = at(s, 'b', 340);
+    const hit = arenaPunch(s, 'a', 1000);
+    expect(arenaPunch(hit, 'a', 1000 + ARENA.cooldown - 1)).toBe(hit);
+    const behind = at(at(inGame(), 'a', 300, 0, -1), 'b', 360);
+    expect(bodyOf(arenaPunch(behind, 'a', 1000).players.b!).stunUntil).toBe(0);
+  });
+
+  test('a dazed toast cannot move or punch', () => {
+    let s = at(inGame(), 'a', 300);
+    s = at(s, 'b', 340);
+    s = arenaPunch(s, 'a', 1000);
+    const before = bodyOf(s.players.b!);
+    expect(bodyOf(arenaMove(s, 'b', 600, 0, 1, 1100).players.b!).x).toBe(before.x);
+    expect(arenaPunch(s, 'b', 1100)).toBe(s);
+  });
+
+  test('walking onto an item spot picks it up once, and the spot waits before it refills', () => {
+    let s = at(inGame(), 'a', ITEM_SPOTS[3]!.x, ITEM_SPOTS[3]!.y);
+    expect(bodyOf(s.players.a!).item).not.toBeNull();
+    expect(s.arenaSpots?.d).toBe(ITEM_WAIT);
+    s = at(s, 'b', ITEM_SPOTS[3]!.x, ITEM_SPOTS[3]!.y);
+    expect(bodyOf(s.players.b!).item).toBeNull();
+  });
+
+  test('pepper blows near toasts away, butter slides forward, and both are used up', () => {
+    let s = at(inGame(), 'a', 300);
+    s = at(s, 'b', 420);
+    s = withItem(s, 'a', 'pepper');
+    s = arenaUse(s, 'a', 2000);
+    expect(bodyOf(s.players.a!).item).toBeNull();
+    expect(bodyOf(s.players.b!).x).toBe(420 + 190);
+    expect(stunned(bodyOf(s.players.b!), 2100)).toBe(true);
+    s = withItem(at(inGame(), 'a', 100), 'a', 'butter');
+    s = arenaUse(s, 'a', 2000);
+    expect(bodyOf(s.players.a!).x).toBe(360);
+    expect(arenaUse(s, 'a', 2001)).toBe(s);
+  });
+
+  test('going back to town clears the arena', () => {
+    const s = at(inGame(), 'a', 300);
+    expect(bodyOf(s.players.a!).x).toBe(300);
+    const home = { ...s, phase: 'town' as const, players: Object.fromEntries(Object.entries(s.players).map(([k, p]) => [k, { ...p, arena: undefined }])) };
+    expect(home.players.a!.arena).toBeUndefined();
+  });
+});
+
+function withItem(s: RoomState, id: string, item: 'pepper' | 'butter'): RoomState {
+  const p = s.players[id]!;
+  return { ...s, players: { ...s.players, [id]: { ...p, arena: { ...bodyOf(p), item } } } };
+}

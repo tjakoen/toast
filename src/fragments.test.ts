@@ -78,7 +78,7 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 import { advanceHotTakes, disconnect, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
-import { errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
+import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
 import { emote, jumpTo, openTown } from './room-state.ts';
 
 function hotTakesRoom(...names: string[]) {
@@ -301,5 +301,24 @@ describe('the town fragment', () => {
     const open = hostUpdate(openTown(hotTakesRoom('Ana'), HOST, 0), 1);
     expect(open).toContain('name="t" value="town_skip"');
     expect(open).not.toContain('value="town_open"');
+  });
+});
+
+describe('the arena fragment', () => {
+  test('is switched off in town and lists every toast, escaped, in a game', () => {
+    expect(arenaState(hotTakesRoom('Ana'), null, 1)).toContain('data-on="0"');
+    const game = startHotTakes(hotTakesRoom('<b>Ana</b>', 'Ben'), HOST, 'classic');
+    const html = arenaState(game, 'ben', 5000);
+    expect(html).toContain('data-on="1" data-you="ben" data-now="5000"');
+    expect(html).toContain('data-n="&lt;b&gt;Ana&lt;/b&gt;"');
+    expect(html).not.toContain('<b>Ana');
+    expect(html.match(/<i /g)?.length).toBe(2);
+    expect(html.match(/<b data-s=/g)?.length).toBe(5);
+  });
+
+  test('rides on both screens\' updates during a game', () => {
+    const game = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
+    expect(hostUpdate(game, 5)).toContain('id="arena-state"');
+    expect(playerUpdate(game, 'ana', 5)).toContain('data-you="ana"');
   });
 });

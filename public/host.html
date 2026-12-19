@@ -14,6 +14,7 @@
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
 <script src="town/town.js" defer></script>
+<script src="town/arena.js" defer></script>
 <style>
   body { margin: 0; min-height: 100vh; background: var(--toast-grass); color: var(--ink); }
   main { width: min(94vw, 920px); margin: 0 auto; padding: 24px 0 48px; display: grid; gap: 18px; }
@@ -59,7 +60,7 @@
   /* The painted town is the host screen while the room is in town; the panels become a corner tray. */
   #town { position: fixed; inset: 0; z-index: 0; background: #8EB656; }
   #town[hidden] { display: none; }
-  #town-state { display: none; }
+  #town-state, #arena-state { display: none; }
   body.in-town { overflow: hidden; background: #8EB656; }
   body.in-town main { position: fixed; inset: 0; width: auto; padding: 0; display: block; z-index: 2; pointer-events: none; }
   body.in-town .oven-banner, body.in-town #start, body.in-town .toast-appearance { display: none; }
@@ -81,6 +82,7 @@
 </head>
 <body class="oven oven-host" hx-ext="ws">
 <div id="town" data-role="host" hidden></div>
+<div id="arena" data-role="host" hidden></div>
 <main>
   <div class="oven-banner">
     <img src="art/oven.webp" alt="" width="154">
@@ -106,6 +108,7 @@
     </header>
     <div id="toast-error" role="alert"></div>
     <div id="town-state" hidden></div>
+    <div id="arena-state" hidden></div>
     <div id="stage" class="stage"><p class="muted">Connecting to the room...</p></div>
     <form id="claim-host" ws-send hidden>
       <input type="hidden" name="t" value="claim_host">

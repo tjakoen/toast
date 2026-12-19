@@ -34,12 +34,16 @@ export const MAX_PLAYERS = 200;
 
 export interface Player { id: string; name: string; avatar: string; x: number; y: number; joinedAt: number }
 
+export interface Bump { playerId: string; at: number }
+
 export interface RoomState {
   code: string;
   hostId: string | null;
   players: Record<string, Player>;
   phase: 'town' | 'playing';
   game: GameId | null;
+  counter: number;
+  lastBump: Bump | null;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */
@@ -50,7 +54,13 @@ export class RoomError extends Error {
 }
 
 export function createRoom(code: string): RoomState {
-  return { code, hostId: null, players: {}, phase: 'town', game: null };
+  return { code, hostId: null, players: {}, phase: 'town', game: null, counter: 0, lastBump: null };
+}
+
+/** The M0 spike counter: any joined player raises it by one per request. */
+export function bump(state: RoomState, id: string, now: number): RoomState {
+  if (!state.players[id]) throw new RoomError('no-such-player', 'Join the room before bumping the counter.');
+  return { ...state, counter: state.counter + 1, lastBump: { playerId: id, at: now } };
 }
 
 // No vowels and no look-alikes (I, L, O, 0, 1): a code nobody misreads on a shared screen.

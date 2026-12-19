@@ -22,7 +22,7 @@ Port enough of the BATCH composition engine to Workers to prove the shape. One D
 - [x] Room rules live in room-state.ts with tests (join, leave, host handoff, walking, voting).
 - [x] Fragments escape player text and swap out of band.
 - [x] Port the HTMLRewriter composition engine from BATCH (src/render.ts, design/decisions/0005).
-- [ ] A test page where 20 phones bump one counter.
+- [x] A test page where 20 phones bump one counter.
 - [ ] First deploy with wrangler deploy.
 
 ## Gate

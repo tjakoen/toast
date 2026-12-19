@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RINGS, RoomError, createRoom, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
+import { RINGS, RoomError, bump, createRoom, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
 
 const oven = RINGS.find((r) => r.game === 'hot-takes')!;
 const hall = RINGS.find((r) => r.game === 'category-clash')!;
@@ -72,6 +72,37 @@ describe('voting by standing in a circle', () => {
   test('no walking once a game is running', () => {
     const s = startNextGame(room('Ana'), 'trivia');
     expect(() => move(s, 'ana', 1, 1)).toThrow('A game is running');
+  });
+});
+
+describe('the counter', () => {
+  test('a new room starts at zero with no last bump', () => {
+    const s = createRoom('X');
+    expect(s.counter).toBe(0);
+    expect(s.lastBump).toBeNull();
+  });
+  test('a joined player bumps it by one and is recorded as last', () => {
+    const s = bump(room('Ana', 'Ben'), 'ben', 42);
+    expect(s.counter).toBe(1);
+    expect(s.lastBump).toEqual({ playerId: 'ben', at: 42 });
+  });
+  test('twenty phones each bump once and the count is twenty', () => {
+    let s = createRoom('X');
+    for (let i = 0; i < 20; i++) s = join(s, { id: `p${i}`, name: `Phone ${i}`, avatar: '' }, i);
+    for (let i = 0; i < 20; i++) s = bump(s, `p${i}`, 100 + i);
+    expect(s.counter).toBe(20);
+    expect(s.lastBump?.playerId).toBe('p19');
+  });
+  test('bumping before joining fails loudly', () => {
+    expect(() => bump(createRoom('X'), 'ghost', 0)).toThrow(RoomError);
+    expect(() => bump(room('Ana'), 'ghost', 0)).toThrow('Join the room before bumping');
+  });
+  test('bump returns a new state and leaves the old one alone', () => {
+    const before = room('Ana');
+    const after = bump(before, 'ana', 1);
+    expect(before.counter).toBe(0);
+    expect(after.counter).toBe(1);
+    expect(after).not.toBe(before);
   });
 });
 

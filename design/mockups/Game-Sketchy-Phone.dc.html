@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sketchy drawer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@font-face{font-family:'Redaction';src:url(/_blob/251be6093c79f8c8fbcaeb3d881e3e47) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Redaction 70';src:url(/_blob/c91938f1bf2f629b0efbfc4f3aff3a12) format('woff2');font-weight:400;font-display:swap}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/_blob/2b11bb7378c3e22d41afdf3e266cd504);opacity:.35;mix-blend-mode:soft-light}
+strong,b{font-weight:400}
+.sb{box-sizing:border-box !important;border:16px solid #8DB255 !important;background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 70px, rgba(40,20,8,.45) 70px 72px, rgba(255,230,180,.06) 72px 73px),repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 3px, rgba(0,0,0,.035) 3px 8px, rgba(255,255,255,0) 8px 13px),linear-gradient(180deg, #6E4529, #55331C) !important;box-shadow:inset 0 0 0 3px #D9B25C,inset 0 0 0 6px #3E2414,inset 0 0 40px rgba(20,10,4,.45);outline:2px solid #6F9A3F;outline-offset:-2px}
+.sb::before{content:'';position:absolute;left:-16px;right:-16px;top:-15px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cpath d='M0 3 Q75 12 150 3' fill='none' stroke='%234A2C17' stroke-width='1.6'/%3E%3Cpath d='M7 5.4399999999999995 L23 5.4399999999999995 L15 21.439999999999998 Z' fill='%23E0566B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M37 7.359999999999999 L53 7.359999999999999 L45 23.36 Z' fill='%23F6D36B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M67 8.0 L83 8.0 L75 24.0 Z' fill='%236FB7E0' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M97 7.359999999999999 L113 7.359999999999999 L105 23.36 Z' fill='%238CC66A' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M127 5.4399999999999995 L143 5.4399999999999995 L135 21.439999999999998 Z' fill='%23B9A7E8' stroke='%234A2C17' stroke-width='1'/%3E%3C/svg%3E") repeat-x;background-size:150px 26px;z-index:3;pointer-events:none}
+.sb-phone{border-width:10px !important}
+.sb-phone::before{left:-10px;right:-10px;top:-9px}
+.sb-easter{border-color:#B9E3A0 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(150,110,70,.25) 70px 72px),linear-gradient(180deg,#FBF1DE,#F2E2C4) !important;box-shadow:inset 0 0 0 3px #E7B8CF,inset 0 0 0 6px #B48A62 !important}
+.sb-halloween{border-color:#2B1F3A !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.45) 70px 72px),linear-gradient(180deg,#3A2433,#241722) !important;box-shadow:inset 0 0 0 3px #FF8A1F,inset 0 0 0 6px #140E1C,inset 0 0 50px rgba(255,138,31,.15) !important}
+.sb-christmas{border-color:#EEF4F2 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.4) 70px 72px),linear-gradient(180deg,#2E4A33,#1E3424) !important;box-shadow:inset 0 0 0 3px #F2C14E,inset 0 0 0 6px #0F2A1E !important}
+.pl{box-shadow:inset 0 0 0 1.5px rgba(217,178,92,.75),0 3px 0 #2E1A0C}
+</style>
+</helmet>
+<div class="grain sb sb-phone" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #3E2414; color: #FBEFD2; font-family: Redaction, 'Times New Roman', Georgia, serif; padding: 46px 14px 30px; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 14px; color: #E7CFA0; text-transform: uppercase; letter-spacing: 2px">Sketchy · You draw</div>
+    <div style="font: 400 20px Redaction, 'Times New Roman', Georgia, serif; color: #F0BE4C">0:41</div>
+  </div>
+  <div><div style="font-size: 14px; color: #E7CFA0">Draw this, no letters allowed</div><h1 style="margin: 4px 0 0; font: 400 32px Redaction, 'Times New Roman', Georgia, serif; color: #F0BE4C">Rubber duck</h1></div>
+  <svg viewBox="0 0 600 450" role="img" aria-label="Your drawing: a duck on water" style="width: 342px; height: 300px; background: #F5EEDD; border-radius: 10px"><path d="M150 300 C 150 230, 300 225, 370 262 C 410 284, 440 270, 455 240 C 485 300, 450 385, 330 395 C 220 405, 150 365, 150 300 Z" fill="none" stroke="#3E2414" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="230" cy="178" r="66" fill="none" stroke="#3E2414" stroke-width="7"/>
+<path d="M292 170 Q 340 162 345 184 Q 320 198 290 192" fill="#FF8A1F" stroke="#E0701A" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="248" cy="160" r="8" fill="#3E2414"/>
+<path d="M265 310 Q 325 280 380 312" fill="none" stroke="#3E2414" stroke-width="6" stroke-linecap="round"/>
+<path d="M60 420 Q 110 400 160 420 T 260 420 T 360 420 T 460 420 T 560 420" fill="none" stroke="#6FB7E0" stroke-width="6" stroke-linecap="round"/></svg>
+  <div role="group" aria-label="Colors" style="display: flex; justify-content: space-between">
+    <button aria-label="Black, selected" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #3E2414; box-shadow: 0 0 0 3px #3E2414, 0 0 0 5px #FBEFD2"></button>
+    <button aria-label="Orange" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #FF8A1F"></button>
+    <button aria-label="Yellow" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #F0BE4C"></button>
+    <button aria-label="Blue" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #6FB7E0"></button>
+    <button aria-label="Red" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #D9534F"></button>
+    <button aria-label="Eraser" style="width: 44px; height: 44px; border-radius: 22px; border: 2px dashed #E7CFA0; background: transparent"></button>
+  </div>
+  <div style="display: flex; gap: 10px; margin-top: auto">
+    <button style="flex: 1; height: 52px; border-radius: 10px; border: 1px solid #B98A3E; background: transparent; color: #FBEFD2; font: 400 16px Redaction, 'Times New Roman', Georgia, serif">Undo</button>
+    <button style="flex: 1; height: 52px; border-radius: 10px; border: 1px solid #B98A3E; background: transparent; color: #FBEFD2; font: 400 16px Redaction, 'Times New Roman', Georgia, serif">Clear</button>
+    <button style="flex: 1; height: 52px; border-radius: 10px; border: 1px solid #B98A3E; background: transparent; color: #FBEFD2; font: 400 16px Redaction, 'Times New Roman', Georgia, serif">Thick</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

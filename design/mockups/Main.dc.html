@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TOAST host lobby</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@font-face{font-family:'Redaction';src:url(/_blob/251be6093c79f8c8fbcaeb3d881e3e47) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Redaction 70';src:url(/_blob/c91938f1bf2f629b0efbfc4f3aff3a12) format('woff2');font-weight:400;font-display:swap}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/_blob/2b11bb7378c3e22d41afdf3e266cd504);opacity:.35;mix-blend-mode:soft-light}
+strong,b{font-weight:400}
+@keyframes t-pop{from{transform:scale(0.4);opacity:0}60%{transform:scale(1.08);opacity:1}to{transform:scale(1);opacity:1}}
+@keyframes t-drop{from{transform:translateY(-60px);opacity:0}70%{transform:translateY(6px);opacity:1}to{transform:none;opacity:1}}
+@keyframes t-rise{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes t-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes t-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes t-dim{from{opacity:1}}
+@keyframes t-fall{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(900px) rotate(600deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+.sb{box-sizing:border-box !important;border:16px solid #8DB255 !important;background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 70px, rgba(40,20,8,.45) 70px 72px, rgba(255,230,180,.06) 72px 73px),repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 3px, rgba(0,0,0,.035) 3px 8px, rgba(255,255,255,0) 8px 13px),linear-gradient(180deg, #6E4529, #55331C) !important;box-shadow:inset 0 0 0 3px #D9B25C,inset 0 0 0 6px #3E2414,inset 0 0 40px rgba(20,10,4,.45);outline:2px solid #6F9A3F;outline-offset:-2px}
+.sb::before{content:'';position:absolute;left:-16px;right:-16px;top:-15px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cpath d='M0 3 Q75 12 150 3' fill='none' stroke='%234A2C17' stroke-width='1.6'/%3E%3Cpath d='M7 5.4399999999999995 L23 5.4399999999999995 L15 21.439999999999998 Z' fill='%23E0566B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M37 7.359999999999999 L53 7.359999999999999 L45 23.36 Z' fill='%23F6D36B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M67 8.0 L83 8.0 L75 24.0 Z' fill='%236FB7E0' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M97 7.359999999999999 L113 7.359999999999999 L105 23.36 Z' fill='%238CC66A' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M127 5.4399999999999995 L143 5.4399999999999995 L135 21.439999999999998 Z' fill='%23B9A7E8' stroke='%234A2C17' stroke-width='1'/%3E%3C/svg%3E") repeat-x;background-size:150px 26px;z-index:3;pointer-events:none}
+.sb-phone{border-width:10px !important}
+.sb-phone::before{left:-10px;right:-10px;top:-9px}
+.sb-easter{border-color:#B9E3A0 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(150,110,70,.25) 70px 72px),linear-gradient(180deg,#FBF1DE,#F2E2C4) !important;box-shadow:inset 0 0 0 3px #E7B8CF,inset 0 0 0 6px #B48A62 !important}
+.sb-halloween{border-color:#2B1F3A !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.45) 70px 72px),linear-gradient(180deg,#3A2433,#241722) !important;box-shadow:inset 0 0 0 3px #FF8A1F,inset 0 0 0 6px #140E1C,inset 0 0 50px rgba(255,138,31,.15) !important}
+.sb-christmas{border-color:#EEF4F2 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.4) 70px 72px),linear-gradient(180deg,#2E4A33,#1E3424) !important;box-shadow:inset 0 0 0 3px #F2C14E,inset 0 0 0 6px #0F2A1E !important}
+.pl{box-shadow:inset 0 0 0 1.5px rgba(217,178,92,.75),0 3px 0 #2E1A0C}
+</style>
+</helmet>
+<div class="grain sb sb-{{themeKey}}" style="position: relative; width: 1440px; height: 810px; box-sizing: border-box; background: {{t.bg}}; color: {{t.text}}; font-family: Redaction, 'Times New Roman', Georgia, serif; padding: 28px 48px; display: flex; flex-direction: column; gap: 32px; overflow: hidden">
+  <sc-if value="{{isEaster}}" hint-placeholder-val="{{ false }}">
+    <svg aria-hidden="true" width="300" height="80" viewBox="0 0 300 80" style="position: absolute; left: 570px; top: 18px">
+      <ellipse cx="40" cy="44" rx="22" ry="29" fill="#F4A6C8"/><path d="M19 40l7-6 7 6 7-6 7 6 7-6 7 6" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+      <ellipse cx="110" cy="48" rx="20" ry="26" fill="#A8D8B9"/><circle cx="102" cy="40" r="3.5" fill="#FFFFFF"/><circle cx="116" cy="50" r="3.5" fill="#FFFFFF"/><circle cx="104" cy="60" r="3.5" fill="#FFFFFF"/>
+      <ellipse cx="180" cy="42" rx="22" ry="29" fill="#F9D77E"/><path d="M159 46h42" stroke="#FFFFFF" stroke-width="4"/><path d="M161 36h38" stroke="#F4A6C8" stroke-width="4"/>
+      <ellipse cx="252" cy="48" rx="20" ry="26" fill="#C9B8F2"/><path d="M233 48l6-5 6 5 6-5 6 5 6-5 6 5" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+    </svg>
+  </sc-if>
+  <sc-if value="{{isHalloween}}" hint-placeholder-val="{{ false }}">
+    <svg aria-hidden="true" width="300" height="80" viewBox="0 0 300 80" style="position: absolute; left: 570px; top: 14px">
+      <circle cx="150" cy="40" r="30" fill="#F6E7C1"/><circle cx="140" cy="32" r="5" fill="#E8D5A6"/><circle cx="160" cy="50" r="4" fill="#E8D5A6"/>
+      <path d="M40 30c6-8 14-8 18 0c4-6 8-6 10-2c2-4 6-4 10 2c4-8 12-8 18 0c-8 0-12 6-14 10c-4-4-8-4-10 2c-2-4-6-4-10 0c-2-6-6-10-22-12z" fill="#9B6BFF"/>
+      <path d="M210 52c5-6 11-6 14 0c3-5 6-5 8-2c2-3 5-3 8 2c3-6 9-6 14 0c-6 0-9 5-11 8c-3-3-6-3-8 2c-2-3-5-3-8 0c-2-5-5-8-17-10z" fill="#9B6BFF"/>
+      <path d="M232 14c4-5 9-5 11 0c2-4 4-4 6-1c2-3 4-3 6 1c2-5 7-5 11 0c-5 0-7 4-9 6c-2-2-4-2-6 1c-2-2-4-2-6 0c-2-3-4-6-13-7z" fill="#9B6BFF"/>
+    </svg>
+  </sc-if>
+  <sc-if value="{{isChristmas}}" hint-placeholder-val="{{ false }}">
+    <svg aria-hidden="true" width="320" height="86" viewBox="0 0 320 86" style="position: absolute; left: 560px; top: 0px">
+      <path d="M0 6c80 26 240 26 320 0" fill="none" stroke="#2C5A43" stroke-width="2"/>
+      <path d="M60 16v18M120 21v30M200 21v24M260 16v14" stroke="#B9D3C3" stroke-width="1.5"/>
+      <circle cx="60" cy="44" r="11" fill="#E8483F"/><rect x="56" y="30" width="8" height="5" fill="#F2C14E"/>
+      <circle cx="120" cy="62" r="12" fill="#F2C14E"/><rect x="116" y="47" width="8" height="5" fill="#E8483F"/>
+      <circle cx="200" cy="56" r="12" fill="#E8483F"/><rect x="196" y="41" width="8" height="5" fill="#F2C14E"/>
+      <circle cx="260" cy="40" r="10" fill="#F2C14E"/><rect x="256" y="27" width="8" height="5" fill="#E8483F"/>
+      <path d="M160 48v20M150 58h20M153 51l14 14M167 51l-14 14" stroke="#FFF8EE" stroke-width="2" stroke-linecap="round"/>
+      <path d="M20 54v14M13 61h14M15 56l10 10M25 56l-10 10" stroke="#FFF8EE" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M300 50v14M293 57h14M295 52l10 10M305 52l-10 10" stroke="#FFF8EE" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </sc-if>
+
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <div style="font-family: 'Redaction 70', Redaction, 'Times New Roman', Georgia, serif; font-weight: 400; font-size: 32px; letter-spacing: 2px; color: {{t.brand}}">TOAST</div>
+      <div style="font-size: 16px; color: {{t.muted}}">{{t.subtitle}}</div>
+    </div>
+    <div style="display: flex; gap: 12px">
+      <button style="height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid {{t.line}}; background: transparent; color: {{t.text}}; font: 500 15px Redaction, 'Times New Roman', Georgia, serif">Lock room</button>
+      <button style="height: 44px; padding: 0 20px; border-radius: 10px; border: 1px solid {{t.line}}; background: transparent; color: {{t.text}}; font: 500 15px Redaction, 'Times New Roman', Georgia, serif">Theme · {{t.name}}</button>
+    </div>
+  </header>
+
+  <div style="display: flex; gap: 40px; flex-grow: 1; min-height: 0">
+    <section class="pl" style="width: 540px; flex-shrink: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 10px; padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+      <div style="font-size: 18px; color: {{t.muted}}">Join on your phone at</div>
+      <div style="font-family: Redaction, 'Times New Roman', Georgia, serif; font-size: 34px; font-weight: 400; margin-top: -12px">toast.[YOUR DOMAIN]</div>
+      <div style="font-size: 15px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 2px">Room code</div>
+      <div style="display: flex; gap: 14px; margin-top: -8px">
+        <sc-for list="{{code}}" as="c" hint-placeholder-count="4">
+          <div style="animation: {{c.anim}}; width: 96px; height: 112px; border-radius: 10px; background: {{accent}}; color: {{t.onAccent}}; display: flex; align-items: center; justify-content: center; font: 400 64px Redaction, 'Times New Roman', Georgia, serif">{{c.letter}}</div>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 24px; align-items: center; margin-top: auto">
+        <svg width="132" height="132" viewBox="0 0 33 33" role="img" aria-label="QR code to join the room" style="background: #FFFFFF; border-radius: 10px; padding: 8px; box-sizing: border-box">
+          <g fill="#3E2414">
+            <path d="M0 0h7v7H0zM2 2v3h3V2zM26 0h7v7h-7zM28 2v3h3V2zM0 26h7v7H0zM2 28v3h3v-3z" fill-rule="evenodd"/>
+            <path d="M9 0h2v2H9zM13 1h2v3h-2zM17 0h3v2h-3zM9 4h3v2H9zM16 4h2v4h-2zM21 3h2v2h-2zM0 9h3v2H0zM5 9h4v2H5zM11 9h2v3h-2zM15 10h4v2h-4zM22 9h3v2h-3zM28 9h5v2h-5zM2 13h2v3H2zM7 13h3v2H7zM13 14h3v3h-3zM19 13h2v2h-2zM24 13h3v3h-3zM30 13h3v2h-3zM0 18h4v2H0zM8 17h2v4H8zM12 19h4v2h-4zM18 17h3v3h-3zM23 19h2v2h-2zM27 18h3v2h-3zM9 23h3v2H9zM15 22h2v3h-2zM20 23h4v2h-4zM27 22h2v4h-2zM31 23h2v2h-2zM9 27h2v3H9zM13 27h4v2h-4zM19 26h2v4h-2zM23 28h3v2h-3zM29 28h4v2h-4zM11 31h3v2h-3zM24 31h2v2h-2z"/>
+          </g>
+        </svg>
+        <div style="font-size: 16px; line-height: 1.5; color: {{t.muted}}">Scan to join. Late? You'll watch and vote as audience, then play from the next game.</div>
+      </div>
+    </section>
+
+    <section style="flex-grow: 1; display: flex; flex-direction: column; gap: 24px; min-width: 0">
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <h1 style="margin: 0; font: 400 30px Redaction, 'Times New Roman', Georgia, serif">12 players in the room</h1>
+        <div style="font-size: 16px; color: {{t.muted}}">+ 3 in the audience</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{players}}" as="p" hint-placeholder-count="12">
+          <div class="pl" style="animation: {{p.anim}}; display: flex; align-items: center; gap: 12px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 10px; padding: 8px 12px">
+            <dc-import name="Avatar" base="{{p.base}}" eyes="{{p.eyes}}" mouth="{{p.mouth}}" hat="{{p.hat}}" fill="{{p.fill}}" bg="{{p.color}}" size="44" label="{{p.label}}" hint-size="44px,44px"></dc-import>
+            <div style="font-size: 17px; font-weight: 500">{{p.name}}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div class="pl" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 10px; padding: 24px 28px; display: flex; flex-direction: column; gap: 14px; margin-top: auto">
+        <div style="font-size: 14px; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 2px">Tonight's session</div>
+        <div style="display: flex; gap: 12px">
+          <sc-for list="{{session}}" as="g" hint-placeholder-count="3">
+            <div style="flex: 1; border: {{g.border}}; border-radius: 10px; padding: 14px 16px"><div style="font: 400 20px Redaction, 'Times New Roman', Georgia, serif">{{g.name}}</div><div style="font-size: 14px; color: {{t.muted}}; margin-top: 4px">{{g.note}}</div></div>
+          </sc-for>
+        </div>
+        <button style="animation: t-pulse 1.6s ease-in-out 2s 3; height: 64px; border: 0; border-radius: 10px; background: {{accent}}; color: {{t.onAccent}}; font: 400 22px Redaction, 'Times New Roman', Georgia, serif; margin-top: 4px">Start {{firstGame}}</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["brioche","sourdough","baguette","easter","halloween","christmas"],"default":"brioche"},"accent":{"editor":"color","default":"","options":["#F0BE4C","#F4A6C8","#FF8A1F","#E8483F"]},"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const themes = {
+      brioche: { name: 'Brioche', subtitle: 'Friday games · Session of 3', bg: '#3E2414', surface: '#4A2C17', line: '#B98A3E', text: '#FBEFD2', muted: '#E7CFA0', brand: '#F0BE4C', accent: '#F0BE4C', onAccent: '#3E2414',
+        players: ['#F0BE4C', '#E8795F', '#6FB7E0', '#8CC66A', '#B9A7E8', '#F0DDB6'], playerInk: '#3E2414',
+        session: [['Hot Takes', '5 rounds · everyone votes'], ['Category Clash', '3 teams · one board'], ['Bad Answers', 'Head to head · room votes']] },
+      sourdough: { name: 'Sourdough', subtitle: 'Friday games · Session of 3', bg: '#1B1A16', surface: '#232219', line: '#3A3830', text: '#E4E1D8', muted: '#9A968B', brand: '#E4E1D8', accent: '#E4E1D8', onAccent: '#1B1A16',
+        players: ['#E4E1D8', '#B5B1A6', '#9A968B', '#C9C5BA', '#807C72', '#D6D2C7'], playerInk: '#1B1A16',
+        session: [['Hot Takes', '5 rounds · everyone votes'], ['Category Clash', '3 teams · one board'], ['Bad Answers', 'Head to head · room votes']] },
+      baguette: { name: 'Baguette', subtitle: 'Friday games · Session of 3', bg: '#17181A', surface: '#202126', line: '#34353B', text: '#ECECEE', muted: '#96969C', brand: '#6FA0FF', accent: '#6FA0FF', onAccent: '#16181A',
+        players: ['#6FA0FF', '#ECECEE', '#9DBCF5', '#B4B4BA', '#5C86D6', '#D6E2F8'], playerInk: '#16181A',
+        session: [['Hot Takes', '5 rounds · everyone votes'], ['Category Clash', '3 teams · one board'], ['Bad Answers', 'Head to head · room votes']] },
+      easter: { name: 'Easter', subtitle: 'Spring games · Session of 3', bg: '#FBF7EE', surface: '#FFFFFF', line: '#E4DCEB', text: '#2B2440', muted: '#625B78', brand: '#C2417F', accent: '#F4A6C8', onAccent: '#2B2440',
+        players: ['#F4A6C8', '#A8D8B9', '#F9D77E', '#C9B8F2', '#9FD3F0', '#F7B89C'], playerInk: '#2B2440',
+        session: [['Hot Takes', 'Spring edition'], ['Egg Hunt Trivia', 'Find the hidden answers'], ['The Toasties', 'Best hidden bug and more']] },
+      halloween: { name: 'Halloween', subtitle: 'Spooky Friday · Session of 3', bg: '#140E1C', surface: '#221830', line: '#3D2F52', text: '#F6EFE6', muted: '#B3A6C2', brand: '#FF8A1F', accent: '#FF8A1F', onAccent: '#140E1C',
+        players: ['#FF8A1F', '#9B6BFF', '#B6E35A', '#F6E7C1', '#FF6B8B', '#6FD3C7'], playerInk: '#140E1C',
+        session: [['Hot Takes', 'Spooky edition'], ['Name That Stack Trace', 'Horror stories only'], ['Who Broke Prod', 'Night falls at 5pm']] },
+      christmas: { name: 'Christmas', subtitle: 'Year-end party · Session of 3', bg: '#0F2A1E', surface: '#173A2A', line: '#2C5A43', text: '#FFF8EE', muted: '#B9D3C3', brand: '#F2C14E', accent: '#E8483F', onAccent: '#FFF8EE',
+        players: ['#E8483F', '#F2C14E', '#FFF8EE', '#7FC8A9', '#F49A8C', '#C9D96A'], playerInk: '#0F2A1E',
+        session: [['Category Clash', 'Our year, one board'], ['Hot Takes', 'Year-end edition'], ['The Toasties', 'Awards for the year']] }
+    };
+    const key = this.props.theme ?? 'brioche';
+    const t = themes[key] || themes.brioche;
+    const accent = this.props.accent || t.accent;
+    const bases = ['toast', 'bun', 'muffin', 'cookie'], eyes = ['dots', 'happy', 'shades', 'wink', 'sleepy'], mouths = ['smile', 'grin', 'flat', 'o', 'tongue'];
+    const hats = ['headphones', 'beanie', 'party', 'hardhat', 'propeller', 'none'], fills = ['#F2C27A', '#E8A95B', '#F7D9A8', '#D98E4A'];
+    const holidayHat = { easter: 'bunny', halloween: 'witch', christmas: 'santa' }[key] || null;
+    const names = ['Ana', 'Ben', 'Carla', 'Dev', 'Eli', 'Faye', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kai', 'Lea'];
+    return {
+      t, accent, themeKey: key,
+      isEaster: key === 'easter', isHalloween: key === 'halloween', isChristmas: key === 'christmas',
+      code: ['P', 'R', 'O', 'D'].map((l, i) => ({ letter: l, anim: 't-drop 600ms cubic-bezier(.2,.9,.3,1.3) ' + (i * 120) + 'ms both' })),
+      firstGame: t.session[0][0],
+      session: t.session.map(([n, note], i) => ({ name: (i + 1) + '. ' + n, note, border: i === 0 ? '2px solid ' + accent : '1px solid ' + t.line })),
+      players: names.map((n, i) => ({ name: n, initial: n[0], color: t.players[i % t.players.length], ink: t.playerInk,
+        base: bases[(i * 3 + 1) % 4], eyes: eyes[(i * 7 + 2) % 5], mouth: mouths[(i * 5 + 1) % 5], fill: fills[(i * 3) % fills.length],
+        hat: (holidayHat && i % 3 === 0) ? holidayHat : hats[(i * 5 + 3) % hats.length], label: n + "'s avatar", anim: 't-pop 450ms cubic-bezier(.2,.9,.3,1.3) ' + (500 + i * 90) + 'ms both' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

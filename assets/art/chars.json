@@ -1,0 +1,56 @@
+{
+ "toast-butter": {
+  "w": 301,
+  "h": 408,
+  "cut": 335,
+  "legTop": 333,
+  "legH": 51,
+  "hipL": 104,
+  "hipR": 191
+ },
+ "toast-jam": {
+  "w": 305,
+  "h": 395,
+  "cut": 322,
+  "legTop": 320,
+  "legH": 50,
+  "hipL": 110,
+  "hipR": 199
+ },
+ "toast-headphones": {
+  "w": 312,
+  "h": 379,
+  "cut": 306,
+  "legTop": 304,
+  "legH": 50,
+  "hipL": 109,
+  "hipR": 196
+ },
+ "toast-party": {
+  "w": 302,
+  "h": 433,
+  "cut": 361,
+  "legTop": 359,
+  "legH": 50,
+  "hipL": 108,
+  "hipR": 196
+ },
+ "toast-choco": {
+  "w": 306,
+  "h": 392,
+  "cut": 319,
+  "legTop": 317,
+  "legH": 50,
+  "hipL": 110,
+  "hipR": 199
+ },
+ "toast-sporty": {
+  "w": 321,
+  "h": 348,
+  "cut": 268,
+  "legTop": 266,
+  "legH": 63,
+  "hipL": 116,
+  "hipR": 204
+ }
+}

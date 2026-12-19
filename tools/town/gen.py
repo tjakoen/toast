@@ -1,0 +1,377 @@
+import json, sys, math, os
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ART = os.path.join(ROOT, 'public', 'art')
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'local'
+BLOBS = json.load(open(os.path.join(ROOT, 'design', 'mockups', 'blobs.json'))) if MODE == 'canvas' else {}
+USED=set()
+def U(n):
+    USED.add(n); return BLOBS[n] if MODE == 'canvas' else f'../art/{n}.webp'
+CH = json.load(open(os.path.join(ROOT, 'assets', 'art', 'chars.json')))
+from PIL import Image
+def size(n):
+    return Image.open(os.path.join(ART, f'{n}.webp')).size
+SERIF = "Redaction, 'Times New Roman', Georgia, serif"
+ACC = "'Redaction 70', Redaction, 'Times New Roman', Georgia, serif"
+ANG = 50
+WW, WD = 2200, 1500
+
+def bb(n, x, y, w, extra='', cls='', inner='', lift=0, style=''):
+    """billboard sprite standing at ground point (x, y), w world px wide"""
+    sw, sh = size(n); h = w * sh / sw
+    return (f'<div class="bb {cls}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;{style}--lift:{lift}px">'
+            f'<img src="{U(n)}" alt="" draggable="false" loading="eager" decoding="async">{inner}</div>')
+
+PLQ = {  # cx, cy, width as fractions of the sprite
+    'windmill': (.52, .94, .49), 'library': (.5, .31, .33), 'townhall': (.5, .43, .35), 'postoffice': (.43, .26, .47),
+    'icing': (.45, .33, .5), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
+def building(n, x, y, w, label):
+    inner = ''
+    if n in PLQ:
+        cx, cy, pw = PLQ[n]; fs = max(13, pw * w / (len(label) * 0.5 + 1.2))
+        inner = f'<span class="sign" style="left:{cx*100}%;top:{cy*100}%;width:{pw*100}%;font-size:{min(fs, 30):.0f}px">{label}</span>'
+    return bb(n, x, y, w, inner=inner)
+
+def ground_svg():
+    s = f'<svg class="ground" width="{WW}" height="{WD}" viewBox="0 0 {WW} {WD}" aria-hidden="true">'
+    s += '''<defs>
+<pattern id="cob" width="34" height="26" patternUnits="userSpaceOnUse"><rect width="34" height="26" fill="#CDBF9F"/>
+<rect x="2" y="2" width="14" height="10" rx="4" fill="#DCD0B3" stroke="#A99878" stroke-width="1.4"/><rect x="18" y="2" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/>
+<rect x="-7" y="14" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/><rect x="9" y="14" width="16" height="10" rx="4" fill="#E0D5BA" stroke="#A99878" stroke-width="1.4"/><rect x="27" y="14" width="14" height="10" rx="4" fill="#D6C9AB" stroke="#A99878" stroke-width="1.4"/></pattern>
+<pattern id="dirt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#D8C08E"/><circle cx="8" cy="10" r="2" fill="#C7AC77"/><circle cx="28" cy="26" r="2.4" fill="#C7AC77"/><circle cx="20" cy="6" r="1.4" fill="#E6D3A8"/></pattern>
+<radialGradient id="pond" cx="50%" cy="45%"><stop offset="0" stop-color="#8ED3EF"/><stop offset=".8" stop-color="#5AAAD2"/><stop offset="1" stop-color="#4B93BA"/></radialGradient>
+<radialGradient id="patch"><stop offset="0" stop-color="#A3C96A"/><stop offset="1" stop-color="#A3C96A" stop-opacity="0"/></radialGradient>
+<radialGradient id="patch2"><stop offset="0" stop-color="#78A443"/><stop offset="1" stop-color="#78A443" stop-opacity="0"/></radialGradient>
+</defs>'''
+    s += f'<rect width="{WW}" height="{WD}" fill="#8EB656"/>'
+    for (cx, cy, r, g) in [(300, 1150, 420, 'patch'), (1500, 250, 380, 'patch'), (900, 600, 300, 'patch2'), (1900, 1250, 380, 'patch'), (100, 600, 260, 'patch2'), (1300, 1400, 300, 'patch2')]:
+        s += f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#{g})" opacity=".8"/>'
+    seed = 5
+    for i in range(420):
+        seed = (seed * 1103515245 + 12345) % 2147483648; x = seed % WW
+        seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % WD
+        s += f'<path d="M{x} {y} l-4 -9 M{x} {y} l0 -11 M{x} {y} l4 -9" stroke="#6A963A" stroke-width="2" stroke-linecap="round"/>'
+    for i in range(90):
+        seed = (seed * 1103515245 + 12345) % 2147483648; x = seed % WW
+        seed = (seed * 1103515245 + 12345) % 2147483648; y = seed % WD
+        c = ['#FFFFFF', '#F6D36B', '#F2A3B3', '#C9B8F2'][i % 4]
+        s += f'<g fill="{c}"><circle cx="{x}" cy="{y}" r="3"/><circle cx="{x+4}" cy="{y+3}" r="3"/><circle cx="{x-2}" cy="{y+4}" r="3"/></g>'
+    # dirt paths
+    for d in ['M1040 990 C 900 1060 760 1080 640 1110', 'M1160 990 C 1300 1060 1440 1100 1560 1170', 'M1100 1000 V1300']:
+        s += f'<path d="{d}" stroke="#B49766" stroke-width="86" fill="none" stroke-linecap="round"/><path d="{d}" stroke="url(#dirt)" stroke-width="74" fill="none" stroke-linecap="round"/>'
+    # street + plaza (cobble)
+    s += f'<rect x="-20" y="392" width="{WW + 40}" height="104" fill="#A99878"/><rect x="-20" y="398" width="{WW + 40}" height="92" fill="url(#cob)"/>'
+    s += '<rect x="1046" y="480" width="108" height="140" fill="url(#cob)"/>'
+    s += '<circle cx="1100" cy="800" r="232" fill="#A99878"/><circle cx="1100" cy="800" r="224" fill="url(#cob)"/><circle cx="1100" cy="800" r="150" fill="none" stroke="#B8A886" stroke-width="5"/>'
+    # pond
+    s += '<ellipse cx="1930" cy="820" rx="200" ry="140" fill="#6E8F3E"/><ellipse cx="1930" cy="815" rx="186" ry="126" fill="url(#pond)" stroke="#4E7B33" stroke-width="6"/>'
+    s += '<path d="M1830 780 q24 -8 48 0 M1930 860 q24 -8 48 0 M1980 760 q18 -6 36 0" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none"/>'
+    s += ''.join(f'<ellipse class="ripple" style="animation-delay:{d}s" cx="1930" cy="815" rx="60" ry="40" fill="none" stroke="#DFF3FB" stroke-width="3"/>' for d in (0, 1.5))
+    # field
+    s += '<rect x="230" y="1010" width="490" height="320" rx="16" fill="#7DB04A" stroke="#FFFFFF" stroke-width="6"/>'
+    s += ''.join(f'<rect x="{230 + i * 70}" y="1013" width="35" height="314" fill="#8CC058" opacity=".55"/>' for i in range(7))
+    s += '<path d="M475 1010 V1330" stroke="#fff" stroke-width="5"/><circle cx="475" cy="1170" r="56" fill="none" stroke="#fff" stroke-width="5"/>'
+    s += '<rect x="230" y="1110" width="70" height="120" fill="none" stroke="#fff" stroke-width="5"/><rect x="650" y="1110" width="70" height="120" fill="none" stroke="#fff" stroke-width="5"/>'
+    s += '</svg>'
+    return s
+
+def ring(x, y, lead=False, rx=110, ry=110):
+    return f'<div class="ring{" lead" if lead else ""}" style="left:{x - rx}px;top:{y - ry}px;width:{rx*2}px;height:{ry*2}px"></div>'
+
+def flat_shadow(x, y, w):
+    return f'<div class="fsh" style="left:{x - w/2}px;top:{y - w*0.22}px;width:{w}px;height:{w*0.44}px"></div>'
+
+def toast_parts(n, w):
+    m = CH[n]; s = w / m['w']
+    bh = (m['cut'] + 4) * s; lt = m['legTop'] * s; lh = m['legH'] * s; H = (m['legTop'] + m['legH']) * s
+    return (f'<div class="tw" style="width:{w}px;height:{H:.1f}px">'
+            f'<img class="lg L" src="{U(n + "-legL")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipL"] * s:.1f}px 0">'
+            f'<img class="lg R" src="{U(n + "-legR")}" alt="" style="top:{lt:.1f}px;transform-origin:{m["hipR"] * s:.1f}px 0">'
+            f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px"></div>'), H
+
+PEOPLE = {'Ana': 'toast-headphones', 'Ben': 'toast-jam', 'Carla': 'toast-party', 'Dev': 'toast-choco', 'Eli': 'toast-butter', 'Faye': 'toast-sporty',
+          'Gus': 'toast-butter', 'Hana': 'toast-jam', 'Ivo': 'toast-choco', 'Jo': 'toast-sporty', 'Kai': 'toast-party', 'Lea': 'toast-headphones'}
+CW = 64
+def person(name, x, y, state='idle', tag=True, flip=False, gold=False, delay=0):
+    parts, H = toast_parts(PEOPLE[name], CW)
+    t = f'<span class="nt{" gold" if gold else ""}">{name}</span>' if tag else ''
+    return (f'<div class="bb ch {state}" style="left:{x}px;top:{y}px;width:{CW}px;height:{H:.0f}px;--lift:0px;animation-delay:{delay}s">'
+            f'<div class="fl" style="{"transform:scaleX(-1)" if flip else ""}">{parts}</div>{t}</div>' + flat_shadow(x, y, 54))
+
+def walker(name, path, dur, delay, flipdur=None, gold=False, extra=''):
+    parts, H = toast_parts(PEOPLE[name], CW)
+    fl = f'<div class="fl" style="animation:flip {flipdur}s steps(1) {delay}s infinite">' if flipdur else '<div class="fl">'
+    return (f'<div class="mv" style="offset-path:path(\'{path}\');animation:route {dur}s linear {delay}s infinite{";animation-direction:alternate" if flipdur else ""}">'
+            f'<div class="fsh" style="left:-27px;top:-12px;width:54px;height:24px"></div>'
+            f'<div class="bb ch walk" style="left:0;top:0;width:{CW}px;height:{H:.0f}px;--lift:0px">{fl}{parts}</div>{extra}<span class="nt{" gold" if gold else ""}">{name}</span></div></div>')
+
+# ---------------- scene ----------------
+G = ground_svg()
+B = ''
+# far trees / back row
+for (n, x, y, w) in [('tree-oak', 80, 300, 200), ('tree-round', 700, 260, 150), ('tree-young', 860, 290, 110), ('tree-round', 1320, 300, 150), ('tree-oak', 2080, 330, 210), ('tree-willow', 1990, 640, 230), ('tree-orange', 70, 760, 160), ('tree-oak', 120, 1450, 220), ('tree-round', 2120, 1150, 170), ('tree-young', 860, 1460, 110), ('tree-orange', 1400, 1470, 150)]:
+    B += bb(n, x, y, w)
+B += bb('wheat-field', 110, 395, 190)
+import os
+if os.path.exists(os.path.join(ART, 'windmill-body.webp')) and os.path.exists(os.path.join(ART, 'windmill-sails.webp')):
+    # sails sit on the hub; HUB is the hub point as a fraction of the body sprite
+    HUB = json.load(open(os.path.join(ROOT, 'assets', 'art', 'windmill-hub.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'windmill-hub.json')) else {'x': .5, 'y': .32, 'sails': 1.0}
+    sw = 230 * HUB['sails']
+    B += bb('windmill-body', 290, 380, 230, inner=f'<img class="sails" src="{U("windmill-sails")}" alt="" style="left:{HUB["x"]*100}%;top:{HUB["y"]*100}%;width:{sw}px;height:{sw}px">' + '<span class="sign" style="left:52%;top:94%;width:49%;font-size:15px">Windmill</span>')
+else:
+    B += building('windmill', 290, 380, 230, 'Windmill')
+B += building('library', 545, 388, 270, 'Library')
+B += building('townhall', 1100, 386, 350, 'Town Hall')
+B += building('postoffice', 1500, 388, 270, 'Post Office')
+B += building('icing', 1810, 388, 270, 'Icing Studio')
+B += bb('bunting', 1310, 330, 260, lift=0, style='') + bb('bunting', 860, 330, 230)
+# street furniture
+for x in (420, 900, 1290, 1680):
+    B += bb('lamp', x, 506, 34)
+B += bb('bench-wood', 1990, 515, 110) + bb('bench-iron', 760, 515, 100)
+# middle row
+B += building('oven', 470, 770, 330, 'The Oven')
+B += bb('sack-pile', 660, 790, 80) + bb('barrel', 280, 790, 44)
+B += building('cafe', 790, 790, 250, 'Gossip Café')
+B += bb('fountain', 1100, 880, 270)
+for (x, y) in [(960, 650), (1240, 650)]:
+    B += bb('bench-wood', x, y, 100)
+for (x, y) in [(940, 990), (1260, 990)]:
+    B += bb('bench-wood', x, y, 100)
+for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
+    B += bb('lamp', x, y, 34)
+B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
+B += bb('stall', 1430, 790, 220)
+B += building('bandstand', 1700, 780, 240, 'Bandstand')
+B += bb('dock-ramp', 1830, 935, 120)
+B += ''.join(f'<div class="duckw" style="animation-delay:{d}s">' + bb(f'duck{i}', x, y, 54) + '</div>' for i, (x, y, d) in zip((1, 2, 3), [(1900, 790, 0), (1990, 840, .6), (1950, 900, 1.2)]))
+B += bb('grass2', 2160, 760, 50) + bb('grass2', 1810, 860, 44)
+# bottom row
+B += bb('goal', 255, 1230, 120) + f'<div class="bb" style="left:700px;top:1230px;width:120px;height:120px;--lift:0px;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) scaleX(-1)"><img src="{U("goal")}" alt=""></div>'
+B += building('crumbclub', 880, 1250, 270, 'Crumb Club')
+B += bb('cellar', 1100, 1320, 170)
+B += bb('swing', 1300, 1230, 170)
+B += bb('silo', 1560, 1250, 300)
+B += bb('sacks', 1720, 1260, 70) + bb('barrel', 1400, 1250, 44)
+B += bb('bush-flower', 770, 1290, 90) + bb('bush-big', 1020, 1190, 120) + bb('hedge', 2050, 1320, 120) + bb('tulip-bed', 1180, 1330, 110)
+B += bb('flowerpot', 650, 520, 48) + bb('flowerpot', 1630, 520, 48)
+
+R = ring(470, 880, True, 150, 110) + ring(1100, 470, False, 120, 60) + ring(1430, 870, False, 120, 90) + ring(545, 470, False, 110, 60)
+P = ''
+for i, (n, dx, dy) in enumerate([('Eli', -80, 0), ('Ben', -30, 30), ('Gus', 30, 10), ('Ivo', 80, 30), ('Carla', 0, 60)]):
+    P += person(n, 470 + dx, 880 + dy, 'hop' if i % 2 == 0 else 'idle', tag=(n in ('Eli', 'Ivo')), delay=i * .3)
+YOU = (1100, 1060)
+P += person('Ana', YOU[0], YOU[1], 'walk you', gold=True).replace('>Ana<', '>You · Ana<')
+P += person('Hana', 1250, 1240, 'idle', flip=True)
+P += person('Faye', 360, 1170, 'kick') + person('Kai', 600, 1170, 'kick2', flip=True)
+P += f'<div class="ballmv"><div class="bb ballb" style="left:390px;top:1185px;width:40px;height:40px;--lift:0px"><img src="{U("ball")}" alt=""></div></div>'
+P += walker('Dev', 'M -60 440 L 2260 440', 30, -8)
+P += walker('Jo', 'M 2260 465 L -60 465', 36, -20)
+# scooter rider around the plaza
+sc_parts, H = toast_parts(PEOPLE['Lea'], CW)
+P += (f'<div class="mv" style="offset-path:path(\'M 1100 600 A 200 200 0 1 1 1099.9 600\');animation:route 12s linear -3s infinite">'
+      f'<div class="fsh" style="left:-40px;top:-14px;width:80px;height:28px"></div>'
+      f'<div class="bb ch ride" style="left:0;top:0;width:92px;height:{H+18:.0f}px;--lift:0px">'
+      f'<img src="{U("scooter")}" alt="" style="position:absolute;left:0;bottom:0;width:92px;height:auto">'
+      f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts.replace("class=\"tw\"", "class=\"tw still\"")}</div></div>'
+      f'<span class="nt gold">Lea</span></div>')
+SMOKE = ''.join(f'<div class="smoke" style="left:598px;top:520px;animation-delay:{d}s"></div>' for d in (0, 1.3, 2.6))
+RIB = f'<div class="bb rib" style="left:600px;top:800px;width:300px;height:92px;--lift:222px;--push:60px"><img src="{U("ribbon")}" alt="" loading="eager"><span>Hot Takes · Leading 5 of 12</span></div>'
+RIB2 = ''
+HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;height:0;--lift:{lift}px"><span class="hint"><b class="k{k}">{k}</b>{t}</span></div>'
+                for (x, y, k, t, lift) in [(1240, 650, 'A', 'Sit', 64), (1300, 1230, 'A', 'Swing', 200), (1930, 700, 'A', 'Feed ducks', 30), (1250, 1010, 'Y', 'Ride', 0)])
+
+CSS = f'''
+.js .stage:not(.ready) *{{animation-play-state:paused !important}}
+.js .stage:not(.ready) .loader,.js .stage:not(.ready) .loader *{{animation-play-state:running !important}}
+.stage{{position:relative;width:1440px;height:810px;overflow:hidden;perspective:4200px;perspective-origin:50% 30%;background:#8EB656;font-family:{SERIF}}}
+.cam{{position:absolute;left:0;top:0;width:1440px;height:810px;transform-style:preserve-3d;transform-origin:50% 0;transform:translate(var(--camx,0px),var(--camy,190px)) scale(var(--zoom,.615))}}
+.world{{position:absolute;left:{(1440 - WW) / 2}px;top:-150px;width:{WW}px;height:{WD}px;transform-origin:50% 0;transform:rotateX(var(--ang));transform-style:preserve-3d;--ang:{ANG}deg}}
+.ground{{position:absolute;left:0;top:0}}
+.bb{{position:absolute;transform-origin:50% 100%;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(calc(var(--lift) * -1)) translateZ(var(--push,0px));transform-style:preserve-3d}}
+.sails{{position:absolute;transform:translate(-50%,-50%);animation:spin 9s linear infinite}}
+@keyframes spin{{to{{transform:translate(-50%,-50%) rotate(360deg)}}}}
+.bb>img{{display:block;width:100%;height:100%;user-select:none;pointer-events:none}}
+.sign{{position:absolute;transform:translate(-50%,-50%);text-align:center;color:#FBEFD2;font-family:{SERIF};line-height:1;white-space:nowrap;text-shadow:0 1px 0 #3E2414,0 0 6px rgba(62,36,20,.6);letter-spacing:.2px}}
+.ring{{position:absolute;border-radius:50%;border:5px dashed #FFF3C4;background:radial-gradient(ellipse,rgba(255,227,154,.25),rgba(255,227,154,.05) 70%);box-shadow:0 0 18px rgba(255,236,170,.6)}}
+.ring.lead{{background:radial-gradient(ellipse,rgba(255,227,154,.55),rgba(255,227,154,.15) 70%);box-shadow:0 0 30px rgba(255,236,170,.95),inset 0 0 24px rgba(255,236,170,.8);animation:glow 1.6s ease-in-out infinite alternate}}
+.fsh{{position:absolute;border-radius:50%;background:radial-gradient(ellipse,rgba(40,60,20,.45),rgba(40,60,20,0) 70%)}}
+.tw{{position:relative}}
+.tw img{{position:absolute;left:0;width:100%;height:auto;display:block}}
+.tw .bd{{top:0;width:100%;height:auto}}
+.walk .lg.L{{animation:legA .36s ease-in-out infinite alternate}}
+.walk .lg.R{{animation:legA .36s ease-in-out -.36s infinite alternate}}
+.walk .bd{{animation:bob .36s ease-in-out infinite alternate}}
+.walk .fl{{animation-fill-mode:both}}
+.ch .fl{{position:relative;width:100%;height:100%;transform-style:preserve-3d}}
+.ch.idle .fl,.ch.hop .fl{{animation:breathe 2.4s ease-in-out infinite}}
+.ch.hop .fl{{animation:hop 1s ease-in-out infinite}}
+.ch.kick .lg.R,.ch.kick2 .lg.R{{animation:kick 2.4s ease-in-out infinite}}
+.ch.kick2 .lg.R{{animation-delay:-1.2s}}
+.wobble{{animation:wob 3s ease-in-out infinite}}
+@keyframes legA{{from{{transform:rotate(20deg)}}to{{transform:rotate(-20deg)}}}}
+@keyframes bob{{from{{transform:translateY(0) rotate(-2deg)}}to{{transform:translateY(-5px) rotate(2deg)}}}}
+@keyframes breathe{{0%,100%{{transform:scale(1,1)}}50%{{transform:scale(1.02,.97) translateY(1px)}}}}
+@keyframes hop{{0%,55%,100%{{transform:translateY(0) scale(1,1)}}20%{{transform:translateY(0) scale(1.08,.9)}}35%{{transform:translateY(-18px) scale(.95,1.06) rotateY(18deg)}}}}
+@keyframes kick{{0%,40%,100%{{transform:rotate(0)}}48%{{transform:rotate(-50deg)}}56%{{transform:rotate(0)}}}}
+@keyframes flip{{0%{{transform:scaleX(1)}}50%{{transform:scaleX(-1)}}}}
+@keyframes route{{from{{offset-distance:0%}}to{{offset-distance:100%}}}}
+@keyframes glow{{from{{opacity:.75}}to{{opacity:1}}}}
+@keyframes wob{{0%,100%{{transform:rotateY(-14deg)}}50%{{transform:rotateY(14deg)}}}}
+.mv{{position:absolute;left:0;top:0;offset-rotate:0deg;offset-anchor:0 0;transform-style:preserve-3d}}
+.mv>.bb{{left:0;top:0}}
+.ch .nt,.mv .nt{{position:absolute;left:50%;top:-30px;transform:translateX(-50%)}}
+.mv>.nt{{transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(-92px);transform-origin:50% 100%;top:0;left:0}}
+.nt{{white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:2px solid #3E2414;box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:8px;padding:2px 9px;font:400 15px/1.2 {SERIF};color:#FBEFD2}}
+.nt.gold{{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414;box-shadow:inset 0 0 0 1.5px #FFF3C4}}
+.ballmv,.duckw{{position:absolute;left:0;top:0;transform-style:preserve-3d}}
+.ballmv .ballb{{animation:ball 2.4s ease-in-out infinite}}
+@keyframes ball{{0%,8%{{left:390px}}50%,58%{{left:570px}}100%{{left:390px}}}}
+.duckw .bb{{animation:duck 1.8s ease-in-out infinite alternate}}
+@keyframes duck{{from{{margin-top:0}}to{{margin-top:6px}}}}
+.ripple{{transform-box:fill-box;transform-origin:center;animation:ripple 3s ease-out infinite}}
+@keyframes ripple{{from{{transform:scale(.4);opacity:.8}}to{{transform:scale(2.4);opacity:0}}}}
+.smoke{{position:absolute;width:30px;height:30px;border-radius:50%;background:rgba(250,246,236,.75);transform:rotateX(calc(var(--ang) * -1));animation:smoke 3.9s ease-out infinite}}
+@keyframes smoke{{from{{transform:rotateX(-50deg) translateY(0) scale(.6);opacity:.8}}to{{transform:rotateX(-50deg) translateY(-120px) scale(1.8);opacity:0}}}}
+.rib img{{position:absolute;inset:0}}
+.rib span{{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);white-space:nowrap;font:400 19px {SERIF};color:#3B2414}}
+.rib{{animation:ribbob 2.4s ease-in-out infinite}}
+@keyframes ribbob{{0%,100%{{margin-top:0}}50%{{margin-top:-8px}}}}
+.hint{{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:2px solid #3E2414;box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:16px;padding:3px 12px 3px 4px;font:400 16px {SERIF};color:#FBEFD2}}
+.hint b{{display:inline-flex;width:22px;height:22px;border-radius:11px;align-items:center;justify-content:center;font:400 14px {SERIF};color:#fff;border:1.5px solid rgba(255,255,255,.7)}}
+.kA{{background:#5BAA4A}}.kB{{background:#D9534F}}.kY{{background:#E8B93A;color:#3B2414 !important}}
+.hud{{position:absolute;z-index:5;color:#FBEFD2;font-family:{SERIF}}}
+.plq{{border:22px solid transparent;border-image:url({U("plaque-brass")}) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}}
+.feed{{border:16px solid transparent;border-image:url({U("bar")}) 20 30 20 60 fill / 14px 18px 14px 36px stretch;padding:0 4px 0 18px;font-size:16px}}
+@media (prefers-reduced-motion: reduce){{*{{animation:none !important}}}}
+'''
+
+HUD = RIB2 + f'''
+<div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px">
+  <span style="font:400 30px {ACC};color:#F3D27A;text-shadow:0 2px 0 #3E2414">TOAST</span>
+  <span style="font-size:24px">Toast Town</span><span style="font-size:18px;color:#F3DDB0">· Walk into a glowing circle to vote</span>
+</div>
+<div class="hud" style="right:14px;top:10px;display:flex;gap:10px">
+  <div class="plq" style="height:28px;font-size:19px">Next game in&nbsp;<span style="color:#F3D27A">0:18</span></div>
+  <div class="plq" style="height:28px;font-size:19px"><span style="color:#F3D27A">★</span>&nbsp;Host pick</div>
+</div>
+<div class="hud" aria-live="polite" style="right:14px;bottom:12px;display:flex;flex-direction:column;gap:4px;width:250px">
+  <div class="plq" style="height:22px;font-size:16px">Lea is riding a scooter</div>
+  <div class="plq" style="height:22px;font-size:16px">Faye scored on Kai</div>
+</div>'''
+
+SCENE = f'<div class="world">{G}{R}{B}{P}{SMOKE}{RIB}{HINTS}</div>'
+
+
+PHONE_CAM = 'transform:translate(0px,-188px) scale(1.3);animation:swoop 2.8s cubic-bezier(.6,0,.2,1) 2.2s both'
+PHONE_CSS = f'''
+@keyframes swoop{{from{{transform:translate(0px,250px) scale(.2)}}to{{transform:translate(0px,-188px) scale(1.3)}}}}
+.ui{{position:absolute;z-index:6;color:#FBEFD2;font-family:{SERIF}}}
+.ui.in{{animation:uiin .5s ease-out 4.8s both}}
+@keyframes uiin{{from{{opacity:0;transform:translateY(10px)}}to{{opacity:1;transform:none}}}}
+.btn{{border-radius:999px;border:3px solid #3E2414;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35),0 4px 0 #3E2414;color:#fff;font:400 15px/1.05 {SERIF};display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}}
+
+.plq.s{{border-width:12px;border-image-width:12px 14px;padding:0 6px}}
+.btn b{{font:400 26px/1 {SERIF}}}
+'''
+PHONE_HUD = f'''
+<div class="ui in" style="left:12px;right:12px;top:44px;display:flex;gap:8px">
+  <div class="plq s" style="flex:1;height:46px;flex-direction:column;align-items:flex-start;justify-content:center"><div style="font-size:20px">Toast Town</div><div style="font-size:14px;color:#F3DDB0">Next game in <span style="color:#F3D27A">0:18</span></div></div>
+  <button aria-label="Open the full map" style="width:110px;height:70px;padding:0;cursor:pointer;border:3px solid #3E2414;border-radius:10px;box-shadow:inset 0 0 0 2px #D9B25C,0 3px 0 #3E2414;overflow:hidden;background:#8EB656"><img src="{U("minimap")}" alt="" style="width:104px;height:64px;object-fit:cover;display:block;margin:0"></button>
+</div>
+<div class="ui in plq s" style="left:12px;right:12px;top:124px;height:40px;font-size:14.5px;gap:8px">
+  <span style="color:#F3D27A;font-size:20px">&#8592;</span><span><span style="color:#F3D27A">The Oven</span> leads, 5 of 12. Walk into its circle to join.</span>
+</div>
+<div class="ui in" style="left:0;right:0;bottom:0;height:270px;background:linear-gradient(180deg,rgba(62,36,20,0),rgba(62,36,20,.5) 40%);z-index:5"></div>
+<div class="ui in" role="application" aria-label="Joystick: drag to walk, or use the arrow keys" style="left:16px;bottom:92px;width:150px;height:150px">
+  <img src="{U("badge")}" alt="" style="width:150px;height:150px;display:block">
+  <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" style="position:absolute;inset:0"><path d="M75 26 l-8 10 h16z M75 124 l-8 -10 h16z M26 75 l10 -8 v16z M124 75 l-10 -8 v16z" fill="#F3DDB0"/></svg>
+  <div style="position:absolute;left:52px;top:40px;width:56px;height:56px;border-radius:28px;background:radial-gradient(circle at 40% 35%,#FFE7A0,#D9B25C 70%);border:3px solid #3E2414;box-shadow:0 4px 0 #3E2414"></div>
+</div>
+<div class="ui in plq s" style="right:20px;bottom:258px;height:20px;font-size:14px">By the fountain</div>
+<div class="ui in" style="right:20px;bottom:100px;width:178px;height:150px">
+  <button class="btn" style="position:absolute;right:0;top:20px;width:100px;height:100px;background:#5BAA4A"><b>A</b>Wish</button>
+  <button class="btn" style="position:absolute;left:0;top:0;width:64px;height:64px;background:#D9534F;font-size:12.5px"><b style="font-size:19px">B</b>Wave</button>
+  <button class="btn" style="position:absolute;left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:#3B2414;font-size:12.5px"><b style="font-size:19px">Y</b>Emote</button>
+</div>
+<div class="ui in" style="left:12px;right:12px;bottom:24px;display:flex;gap:8px">
+  <button class="plq s" style="flex:1;height:30px;font:400 16px {SERIF};color:#FBEFD2;background:none;justify-content:center;cursor:pointer">Jump to a building</button>
+  <button class="plq s" style="width:84px;height:30px;font:400 16px {SERIF};color:#FBEFD2;background:none;justify-content:center;cursor:pointer">Chat</button>
+</div>'''
+
+LOADER_CSS = f'''
+.loader{{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 45%,#A6CB6E,#7AA246 75%);font-family:{SERIF};color:#FBEFD2;animation:loaderout .45s ease-in 1.9s forwards}}
+.js .loader{{animation:none}}
+.loader.done{{animation:loaderout .45s ease-in forwards}}
+@keyframes loaderout{{to{{opacity:0;visibility:hidden}}}}
+.loader .bread{{width:92px;height:auto;animation:hop 1s ease-in-out infinite;filter:drop-shadow(0 10px 0 rgba(40,60,20,.25))}}
+.loader .word{{font:400 46px {ACC};color:#F3D27A;text-shadow:0 3px 0 #3E2414;letter-spacing:2px}}
+.loader .bar{{width:min(320px,70%);height:18px}}
+.loader .fill{{height:100%;width:0;border-radius:8px;background:linear-gradient(#F6D36B,#D9A83A);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);animation:fill 1.8s cubic-bezier(.3,.6,.3,1) forwards}}
+.js .loader .fill{{animation:none;transition:width .2s}}
+@keyframes fill{{to{{width:100%}}}}
+.loader .tip{{font-size:17px;color:#FBEFD2;text-shadow:0 1px 0 #3E2414}}
+'''
+LOADER_HTML = f'''<div class="loader" role="status" aria-live="polite"><img class="bread" src="{U("toast-headphones-body")}" alt=""><div class="word">TOAST</div><div class="plq bar"><div class="fill"></div></div><div class="tip">Toasting the town…</div></div>'''
+PRELOAD_JS = """<script>
+(() => {
+  const stage = document.querySelector('.stage'); document.documentElement.classList.add('js');
+  const loader = stage.querySelector('.loader'), fill = loader.querySelector('.fill');
+  const urls = new Set([...stage.querySelectorAll('img')].map(i => i.currentSrc || i.src));
+  for (const el of stage.querySelectorAll('.plq')) { const m = getComputedStyle(el).borderImageSource.match(/url\\("?(.*?)"?\\)/); if (m) urls.add(m[1]); }
+  let done = 0; const total = urls.size;
+  const tick = () => { fill.style.width = (++done / total * 100) + '%'; };
+  Promise.all([...urls].map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}).then(tick); }))
+    .then(() => { stage.classList.add('ready'); loader.classList.add('done'); });
+})();
+</script>"""
+
+def stage(w, h, cam, extra_css='', hud='', label='Toast Town'):
+    css = CSS.replace('width:1440px;height:810px;overflow', f'width:{w}px;height:{h}px;overflow').replace('.cam{{', '.cam{{').replace(f'left:{(1440 - WW) / 2}px;top:-150px', f'left:{(w - WW) / 2}px;top:-150px')
+    css = css.replace('.cam{position:absolute;left:0;top:0;width:1440px;height:810px', f'.cam{{position:absolute;left:0;top:0;width:{w}px;height:{h}px')
+    return css + LOADER_CSS + extra_css, f'<div class="stage" role="img" aria-label="{label}"><div class="cam" style="{cam}">{SCENE}</div>{hud}{LOADER_HTML}</div>'
+
+if MODE == 'local':
+    css, body = stage(1440, 810, '', hud=HUD)
+    open(os.path.join(ROOT, 'public', 'town', 'host.html'), 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}{PRELOAD_JS}</body></html>')
+    import os
+    css, body = stage(390, 844, PHONE_CAM, PHONE_CSS, PHONE_HUD, 'Toast Town on a phone: the camera swoops down from the whole town to your character by the fountain.')
+    open(os.path.join(ROOT, 'public', 'town', 'phone.html'), 'w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>body{{margin:0}}{css}</style></head><body>{body}{PRELOAD_JS}</body></html>')
+    print('ok')
+json.dump(sorted(USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
+
+if MODE == 'canvas':
+    F400 = '/_blob/251be6093c79f8c8fbcaeb3d881e3e47'; F70 = '/_blob/c91938f1bf2f629b0efbfc4f3aff3a12'
+    FONTS = (f"@font-face{{font-family:'Redaction';src:url({F400}) format('woff2');font-weight:400;font-display:swap}}\n"
+             f"@font-face{{font-family:'Redaction 70';src:url({F70}) format('woff2');font-weight:400;font-display:swap}}\n")
+    def dc(title, w, h, css, body):
+        return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{title}</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{{margin:0}}
+{FONTS}{css}
+</style>
+</helmet>
+{body}
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{{"$preview":{{"width":{w},"height":{h}}}}}'>
+class Component extends DCLogic {{
+  renderVals() {{ return {{}}; }}
+}}
+</script>
+</body>
+</html>
+'''
+    P = os.path.join(ROOT, 'design', 'mockups')
+    css, body = stage(1440, 810, '', hud=HUD, label='Toast Town in 2.5D: a painted bakery town seen at a tilt. Bread characters walk the street, kick a ball on the field, ride a scooter around the fountain and gather in glowing circles to vote for the next game.')
+    open(f'{P}/Host-Town.dc.html', 'w').write(dc('Toast Town, host screen', 1440, 810, css, body))
+    css, body = stage(390, 844, PHONE_CAM, PHONE_CSS, PHONE_HUD, 'Toast Town on a phone: the camera swoops down from the whole town to your character by the fountain.')
+    open(f'{P}/Phone-Town.dc.html', 'w').write(dc('Toast Town, phone', 390, 844, css, body))
+    print('canvas ok')

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Name That Stack Trace reveal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@font-face{font-family:'Redaction';src:url(/_blob/251be6093c79f8c8fbcaeb3d881e3e47) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Redaction 70';src:url(/_blob/c91938f1bf2f629b0efbfc4f3aff3a12) format('woff2');font-weight:400;font-display:swap}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/_blob/2b11bb7378c3e22d41afdf3e266cd504);opacity:.35;mix-blend-mode:soft-light}
+strong,b{font-weight:400}
+.sb{box-sizing:border-box !important;border:16px solid #8DB255 !important;background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 70px, rgba(40,20,8,.45) 70px 72px, rgba(255,230,180,.06) 72px 73px),repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 3px, rgba(0,0,0,.035) 3px 8px, rgba(255,255,255,0) 8px 13px),linear-gradient(180deg, #6E4529, #55331C) !important;box-shadow:inset 0 0 0 3px #D9B25C,inset 0 0 0 6px #3E2414,inset 0 0 40px rgba(20,10,4,.45);outline:2px solid #6F9A3F;outline-offset:-2px}
+.sb::before{content:'';position:absolute;left:-16px;right:-16px;top:-15px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cpath d='M0 3 Q75 12 150 3' fill='none' stroke='%234A2C17' stroke-width='1.6'/%3E%3Cpath d='M7 5.4399999999999995 L23 5.4399999999999995 L15 21.439999999999998 Z' fill='%23E0566B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M37 7.359999999999999 L53 7.359999999999999 L45 23.36 Z' fill='%23F6D36B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M67 8.0 L83 8.0 L75 24.0 Z' fill='%236FB7E0' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M97 7.359999999999999 L113 7.359999999999999 L105 23.36 Z' fill='%238CC66A' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M127 5.4399999999999995 L143 5.4399999999999995 L135 21.439999999999998 Z' fill='%23B9A7E8' stroke='%234A2C17' stroke-width='1'/%3E%3C/svg%3E") repeat-x;background-size:150px 26px;z-index:3;pointer-events:none}
+.sb-phone{border-width:10px !important}
+.sb-phone::before{left:-10px;right:-10px;top:-9px}
+.sb-easter{border-color:#B9E3A0 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(150,110,70,.25) 70px 72px),linear-gradient(180deg,#FBF1DE,#F2E2C4) !important;box-shadow:inset 0 0 0 3px #E7B8CF,inset 0 0 0 6px #B48A62 !important}
+.sb-halloween{border-color:#2B1F3A !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.45) 70px 72px),linear-gradient(180deg,#3A2433,#241722) !important;box-shadow:inset 0 0 0 3px #FF8A1F,inset 0 0 0 6px #140E1C,inset 0 0 50px rgba(255,138,31,.15) !important}
+.sb-christmas{border-color:#EEF4F2 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.4) 70px 72px),linear-gradient(180deg,#2E4A33,#1E3424) !important;box-shadow:inset 0 0 0 3px #F2C14E,inset 0 0 0 6px #0F2A1E !important}
+.pl{box-shadow:inset 0 0 0 1.5px rgba(217,178,92,.75),0 3px 0 #2E1A0C}
+</style>
+</helmet>
+<div class="grain sb" style="position: relative; width: 1440px; height: 810px; box-sizing: border-box; background: #3E2414; color: #FBEFD2; font-family: Redaction, 'Times New Roman', Georgia, serif; padding: 28px 48px; display: flex; flex-direction: column; gap: 28px">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <div style="font: 400 28px 'Redaction 70', Redaction, 'Times New Roman', Georgia, serif; letter-spacing: 2px; color: #F0BE4C">TOAST</div>
+      <div style="font-size: 18px; color: #E7CFA0">Name That Stack Trace · 3 of 8</div>
+    </div>
+    <div class="pl" style="background: #4A2C17; border-radius: 10px; padding: 10px 18px; font-size: 16px; color: #F0DDB6">Pack: Classic crashes</div>
+  </header>
+  <h1 style="margin: 0; font: 400 40px Redaction, 'Times New Roman', Georgia, serif">What threw this?</h1>
+  <pre style="margin: 0; background: #2E1A0C; border: 1px solid #3E2414; border-radius: 10px; padding: 32px 36px; font: 400 24px/1.6 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: #FBEFD2; white-space: pre-wrap">Traceback (most recent call last):
+  File "billing/invoice.py", line 42, in build_invoice
+    first, last = customer.name.split(" ", 1)
+AttributeError: 'NoneType' object has no attribute 'split'</pre>
+  <div style="display: flex; gap: 16px; margin-top: auto"><div class="pl" style="flex: 1; border-radius: 10px; border: 3px solid #8CC66A; background: #4A2C17; opacity: 1; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center"><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif">Python</span><span style="font-size: 17px; color: #E7CFA0">9</span></div><div class="pl" style="flex: 1; border-radius: 10px; border: 1px solid #3E2414; background: #4A2C17; opacity: 0.55; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center"><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif">JavaScript</span><span style="font-size: 17px; color: #E7CFA0">1</span></div><div class="pl" style="flex: 1; border-radius: 10px; border: 1px solid #3E2414; background: #4A2C17; opacity: 0.55; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center"><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif">Ruby</span><span style="font-size: 17px; color: #E7CFA0">2</span></div><div class="pl" style="flex: 1; border-radius: 10px; border: 1px solid #3E2414; background: #4A2C17; opacity: 0.55; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center"><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif">Go</span><span style="font-size: 17px; color: #E7CFA0">0</span></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

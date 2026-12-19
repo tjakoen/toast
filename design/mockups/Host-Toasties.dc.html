@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Toasties award reveal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@font-face{font-family:'Redaction';src:url(/_blob/251be6093c79f8c8fbcaeb3d881e3e47) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Redaction 70';src:url(/_blob/c91938f1bf2f629b0efbfc4f3aff3a12) format('woff2');font-weight:400;font-display:swap}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/_blob/2b11bb7378c3e22d41afdf3e266cd504);opacity:.35;mix-blend-mode:soft-light}
+strong,b{font-weight:400}
+@keyframes t-pop{from{transform:scale(0.4);opacity:0}60%{transform:scale(1.08);opacity:1}to{transform:scale(1);opacity:1}}
+@keyframes t-drop{from{transform:translateY(-60px);opacity:0}70%{transform:translateY(6px);opacity:1}to{transform:none;opacity:1}}
+@keyframes t-rise{from{transform:translateY(28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes t-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes t-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes t-dim{from{opacity:1}}
+@keyframes t-fall{from{transform:translateY(0) rotate(0deg)}to{transform:translateY(900px) rotate(600deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+.sb{box-sizing:border-box !important;border:16px solid #8DB255 !important;background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 70px, rgba(40,20,8,.45) 70px 72px, rgba(255,230,180,.06) 72px 73px),repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 3px, rgba(0,0,0,.035) 3px 8px, rgba(255,255,255,0) 8px 13px),linear-gradient(180deg, #6E4529, #55331C) !important;box-shadow:inset 0 0 0 3px #D9B25C,inset 0 0 0 6px #3E2414,inset 0 0 40px rgba(20,10,4,.45);outline:2px solid #6F9A3F;outline-offset:-2px}
+.sb::before{content:'';position:absolute;left:-16px;right:-16px;top:-15px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cpath d='M0 3 Q75 12 150 3' fill='none' stroke='%234A2C17' stroke-width='1.6'/%3E%3Cpath d='M7 5.4399999999999995 L23 5.4399999999999995 L15 21.439999999999998 Z' fill='%23E0566B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M37 7.359999999999999 L53 7.359999999999999 L45 23.36 Z' fill='%23F6D36B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M67 8.0 L83 8.0 L75 24.0 Z' fill='%236FB7E0' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M97 7.359999999999999 L113 7.359999999999999 L105 23.36 Z' fill='%238CC66A' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M127 5.4399999999999995 L143 5.4399999999999995 L135 21.439999999999998 Z' fill='%23B9A7E8' stroke='%234A2C17' stroke-width='1'/%3E%3C/svg%3E") repeat-x;background-size:150px 26px;z-index:3;pointer-events:none}
+.sb-phone{border-width:10px !important}
+.sb-phone::before{left:-10px;right:-10px;top:-9px}
+.sb-easter{border-color:#B9E3A0 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(150,110,70,.25) 70px 72px),linear-gradient(180deg,#FBF1DE,#F2E2C4) !important;box-shadow:inset 0 0 0 3px #E7B8CF,inset 0 0 0 6px #B48A62 !important}
+.sb-halloween{border-color:#2B1F3A !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.45) 70px 72px),linear-gradient(180deg,#3A2433,#241722) !important;box-shadow:inset 0 0 0 3px #FF8A1F,inset 0 0 0 6px #140E1C,inset 0 0 50px rgba(255,138,31,.15) !important}
+.sb-christmas{border-color:#EEF4F2 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.4) 70px 72px),linear-gradient(180deg,#2E4A33,#1E3424) !important;box-shadow:inset 0 0 0 3px #F2C14E,inset 0 0 0 6px #0F2A1E !important}
+.pl{box-shadow:inset 0 0 0 1.5px rgba(217,178,92,.75),0 3px 0 #2E1A0C}
+</style>
+</helmet>
+<div class="grain sb" style="position: relative; overflow: hidden; width: 1440px; height: 810px; box-sizing: border-box; background: #3E2414; color: #FBEFD2; font-family: Redaction, 'Times New Roman', Georgia, serif; padding: 28px 48px; display: flex; flex-direction: column; gap: 24px">
+  <div aria-hidden="true"><span style="position: absolute; left: 17px; top: -40px; width: 10px; height: 14px; border-radius: 2px; background: #F0BE4C; animation: t-fall 2200ms linear 1500ms both"></span><span style="position: absolute; left: 70px; top: -40px; width: 14px; height: 17px; border-radius: 2px; background: #E8795F; animation: t-fall 2331ms linear 1597ms both"></span><span style="position: absolute; left: 123px; top: -40px; width: 18px; height: 20px; border-radius: 2px; background: #6FB7E0; animation: t-fall 2462ms linear 1694ms both"></span><span style="position: absolute; left: 176px; top: -40px; width: 10px; height: 23px; border-radius: 2px; background: #8CC66A; animation: t-fall 2593ms linear 1791ms both"></span><span style="position: absolute; left: 229px; top: -40px; width: 14px; height: 14px; border-radius: 2px; background: #B9A7E8; animation: t-fall 2724ms linear 1888ms both"></span><span style="position: absolute; left: 282px; top: -40px; width: 18px; height: 17px; border-radius: 2px; background: #F6D36B; animation: t-fall 2855ms linear 1985ms both"></span><span style="position: absolute; left: 335px; top: -40px; width: 10px; height: 20px; border-radius: 2px; background: #F0BE4C; animation: t-fall 2986ms linear 2082ms both"></span><span style="position: absolute; left: 388px; top: -40px; width: 14px; height: 23px; border-radius: 2px; background: #E8795F; animation: t-fall 3117ms linear 2179ms both"></span><span style="position: absolute; left: 441px; top: -40px; width: 18px; height: 14px; border-radius: 2px; background: #6FB7E0; animation: t-fall 3248ms linear 2276ms both"></span><span style="position: absolute; left: 494px; top: -40px; width: 10px; height: 17px; border-radius: 2px; background: #8CC66A; animation: t-fall 3379ms linear 2373ms both"></span><span style="position: absolute; left: 547px; top: -40px; width: 14px; height: 20px; border-radius: 2px; background: #B9A7E8; animation: t-fall 2310ms linear 1570ms both"></span><span style="position: absolute; left: 600px; top: -40px; width: 18px; height: 23px; border-radius: 2px; background: #F6D36B; animation: t-fall 2441ms linear 1667ms both"></span><span style="position: absolute; left: 653px; top: -40px; width: 10px; height: 14px; border-radius: 2px; background: #F0BE4C; animation: t-fall 2572ms linear 1764ms both"></span><span style="position: absolute; left: 706px; top: -40px; width: 14px; height: 17px; border-radius: 2px; background: #E8795F; animation: t-fall 2703ms linear 1861ms both"></span><span style="position: absolute; left: 759px; top: -40px; width: 18px; height: 20px; border-radius: 2px; background: #6FB7E0; animation: t-fall 2834ms linear 1958ms both"></span><span style="position: absolute; left: 812px; top: -40px; width: 10px; height: 23px; border-radius: 2px; background: #8CC66A; animation: t-fall 2965ms linear 2055ms both"></span><span style="position: absolute; left: 865px; top: -40px; width: 14px; height: 14px; border-radius: 2px; background: #B9A7E8; animation: t-fall 3096ms linear 2152ms both"></span><span style="position: absolute; left: 918px; top: -40px; width: 18px; height: 17px; border-radius: 2px; background: #F6D36B; animation: t-fall 3227ms linear 2249ms both"></span><span style="position: absolute; left: 971px; top: -40px; width: 10px; height: 20px; border-radius: 2px; background: #F0BE4C; animation: t-fall 3358ms linear 2346ms both"></span><span style="position: absolute; left: 1024px; top: -40px; width: 14px; height: 23px; border-radius: 2px; background: #E8795F; animation: t-fall 2289ms linear 1543ms both"></span><span style="position: absolute; left: 1077px; top: -40px; width: 18px; height: 14px; border-radius: 2px; background: #6FB7E0; animation: t-fall 2420ms linear 1640ms both"></span><span style="position: absolute; left: 1130px; top: -40px; width: 10px; height: 17px; border-radius: 2px; background: #8CC66A; animation: t-fall 2551ms linear 1737ms both"></span><span style="position: absolute; left: 1183px; top: -40px; width: 14px; height: 20px; border-radius: 2px; background: #B9A7E8; animation: t-fall 2682ms linear 1834ms both"></span><span style="position: absolute; left: 1236px; top: -40px; width: 18px; height: 23px; border-radius: 2px; background: #F6D36B; animation: t-fall 2813ms linear 1931ms both"></span><span style="position: absolute; left: 1289px; top: -40px; width: 10px; height: 14px; border-radius: 2px; background: #F0BE4C; animation: t-fall 2944ms linear 2028ms both"></span><span style="position: absolute; left: 1342px; top: -40px; width: 14px; height: 17px; border-radius: 2px; background: #E8795F; animation: t-fall 3075ms linear 2125ms both"></span><span style="position: absolute; left: 1395px; top: -40px; width: 18px; height: 20px; border-radius: 2px; background: #6FB7E0; animation: t-fall 3206ms linear 2222ms both"></span><span style="position: absolute; left: 48px; top: -40px; width: 10px; height: 23px; border-radius: 2px; background: #8CC66A; animation: t-fall 3337ms linear 2319ms both"></span></div>
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <div style="font-family: 'Redaction 70', Redaction, 'Times New Roman', Georgia, serif; font-weight: 400; font-size: 28px; letter-spacing: 2px; color: #F0BE4C">TOAST</div>
+      <div style="font-size: 18px; color: #E7CFA0">The Toasties · Award 3 of 8</div>
+    </div>
+    <div style="font-size: 16px; color: #E7CFA0">11 of 12 voted</div>
+  </header>
+
+  <div style="flex-grow: 1; display: flex; align-items: center; gap: 64px">
+    <svg width="300" height="360" viewBox="0 0 300 360" aria-hidden="true" style="flex-shrink: 0; animation: t-drop 800ms cubic-bezier(.2,.9,.3,1.3) 200ms both">
+      <path d="M80 30h140v90c0 50-30 90-70 90s-70-40-70-90z" fill="#F0BE4C"/>
+      <path d="M80 50H40c0 50 20 80 50 84M220 50h40c0 50-20 80-50 84" fill="none" stroke="#F0BE4C" stroke-width="14" stroke-linecap="round"/>
+      <rect x="132" y="206" width="36" height="60" fill="#C9922E"/>
+      <rect x="90" y="262" width="120" height="28" rx="6" fill="#F0BE4C"/>
+      <rect x="70" y="290" width="160" height="40" rx="8" fill="#3E2414"/>
+      <text x="150" y="317" text-anchor="middle" font-family="Redaction, serif" font-size="16" font-weight="400" fill="#F0BE4C" letter-spacing="2">TOASTIE</text>
+      <path d="M118 70l8 18 20 2-15 13 5 20-18-11-18 11 5-20-15-13 20-2z" fill="#F6E3B4"/>
+    </svg>
+
+    <div style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <div style="font-size: 16px; color: #E7CFA0; text-transform: uppercase; letter-spacing: 3px">And the Toastie for</div>
+      <h1 style="margin: -8px 0 0; font: 400 56px/1.1 Redaction, 'Times New Roman', Georgia, serif">Most likely to fix prod at 2am</h1>
+      <div style="font-size: 16px; color: #E7CFA0; text-transform: uppercase; letter-spacing: 3px">goes to</div>
+      <div style="display: flex; align-items: center; gap: 24px">
+        <div style="animation: t-pop 600ms cubic-bezier(.2,.9,.3,1.3) 1400ms both; width: 112px; height: 112px; border-radius: 56px; background: #E8795F; color: #3E2414; display: flex; align-items: center; justify-content: center; font: 400 52px Redaction, 'Times New Roman', Georgia, serif">H</div>
+        <div>
+          <div style="animation: t-pop 600ms cubic-bezier(.2,.9,.3,1.3) 1550ms both; font: 400 64px Redaction, 'Times New Roman', Georgia, serif; color: #F0BE4C">Hana</div>
+          <div style="font-size: 20px; color: #F0DDB6">7 of 11 votes</div>
+        </div>
+      </div>
+      <div style="font-size: 18px; color: #E7CFA0">Runner-up: Dev, 3 votes</div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 12px; align-items: center">
+    <div style="font-size: 14px; color: #E7CFA0; text-transform: uppercase; letter-spacing: 2px; margin-right: 8px">Given so far</div>
+    <div class="pl" style="background: #4A2C17; border-radius: 10px; padding: 10px 18px; font-size: 15px">Best commit messages · <strong>Kai</strong></div>
+    <div class="pl" style="background: #4A2C17; border-radius: 10px; padding: 10px 18px; font-size: 15px">Always has a meme ready · <strong>Faye</strong></div>
+    <div style="border: 1px dashed #B98A3E; border-radius: 10px; padding: 10px 18px; font-size: 15px; color: #E7CFA0">5 more to go</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

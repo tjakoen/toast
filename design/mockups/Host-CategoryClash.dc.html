@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Category Clash board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+@font-face{font-family:'Redaction';src:url(/_blob/251be6093c79f8c8fbcaeb3d881e3e47) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Redaction 70';src:url(/_blob/c91938f1bf2f629b0efbfc4f3aff3a12) format('woff2');font-weight:400;font-display:swap}
+.grain::after{content:'';position:absolute;inset:0;pointer-events:none;background:url(/_blob/2b11bb7378c3e22d41afdf3e266cd504);opacity:.35;mix-blend-mode:soft-light}
+strong,b{font-weight:400}
+a{color:#F6D36B}a:hover{color:#FFE39A}
+.sb{box-sizing:border-box !important;border:16px solid #8DB255 !important;background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 70px, rgba(40,20,8,.45) 70px 72px, rgba(255,230,180,.06) 72px 73px),repeating-linear-gradient(90deg, rgba(255,255,255,.022) 0 3px, rgba(0,0,0,.035) 3px 8px, rgba(255,255,255,0) 8px 13px),linear-gradient(180deg, #6E4529, #55331C) !important;box-shadow:inset 0 0 0 3px #D9B25C,inset 0 0 0 6px #3E2414,inset 0 0 40px rgba(20,10,4,.45);outline:2px solid #6F9A3F;outline-offset:-2px}
+.sb::before{content:'';position:absolute;left:-16px;right:-16px;top:-15px;height:26px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='26' viewBox='0 0 150 26'%3E%3Cpath d='M0 3 Q75 12 150 3' fill='none' stroke='%234A2C17' stroke-width='1.6'/%3E%3Cpath d='M7 5.4399999999999995 L23 5.4399999999999995 L15 21.439999999999998 Z' fill='%23E0566B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M37 7.359999999999999 L53 7.359999999999999 L45 23.36 Z' fill='%23F6D36B' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M67 8.0 L83 8.0 L75 24.0 Z' fill='%236FB7E0' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M97 7.359999999999999 L113 7.359999999999999 L105 23.36 Z' fill='%238CC66A' stroke='%234A2C17' stroke-width='1'/%3E%3Cpath d='M127 5.4399999999999995 L143 5.4399999999999995 L135 21.439999999999998 Z' fill='%23B9A7E8' stroke='%234A2C17' stroke-width='1'/%3E%3C/svg%3E") repeat-x;background-size:150px 26px;z-index:3;pointer-events:none}
+.sb-phone{border-width:10px !important}
+.sb-phone::before{left:-10px;right:-10px;top:-9px}
+.sb-easter{border-color:#B9E3A0 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(150,110,70,.25) 70px 72px),linear-gradient(180deg,#FBF1DE,#F2E2C4) !important;box-shadow:inset 0 0 0 3px #E7B8CF,inset 0 0 0 6px #B48A62 !important}
+.sb-halloween{border-color:#2B1F3A !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.45) 70px 72px),linear-gradient(180deg,#3A2433,#241722) !important;box-shadow:inset 0 0 0 3px #FF8A1F,inset 0 0 0 6px #140E1C,inset 0 0 50px rgba(255,138,31,.15) !important}
+.sb-christmas{border-color:#EEF4F2 !important;background:repeating-linear-gradient(180deg,rgba(0,0,0,0) 0 70px,rgba(0,0,0,.4) 70px 72px),linear-gradient(180deg,#2E4A33,#1E3424) !important;box-shadow:inset 0 0 0 3px #F2C14E,inset 0 0 0 6px #0F2A1E !important}
+.pl{box-shadow:inset 0 0 0 1.5px rgba(217,178,92,.75),0 3px 0 #2E1A0C}
+</style>
+</helmet>
+<div class="grain sb" style="position: relative; width: 1440px; height: 810px; box-sizing: border-box; background: #3E2414; color: #FBEFD2; font-family: Redaction, 'Times New Roman', Georgia, serif; padding: 24px 48px; display: flex; flex-direction: column; gap: 22px">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <div style="font-family: 'Redaction 70', Redaction, 'Times New Roman', Georgia, serif; font-weight: 400; font-size: 28px; letter-spacing: 2px; color: #F0BE4C">TOAST</div>
+      <h1 style="margin: 0; font: 400 22px Redaction, 'Times New Roman', Georgia, serif">Category Clash</h1>
+      <div style="font-size: 16px; color: #E7CFA0">Everyone answers · fastest correct scores most</div>
+    </div>
+    <div style="background: #E8795F; color: #3E2414; border-radius: 10px; padding: 10px 20px; font: 400 17px Redaction, 'Times New Roman', Georgia, serif">Team Jam is picking</div>
+  </header>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px">
+    <sc-for list="{{categories}}" as="c" hint-placeholder-count="5">
+      <div class="pl" style="height: 72px; border-radius: 10px; background: #4A2C17; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 12px; font: 400 20px Redaction, 'Times New Roman', Georgia, serif; text-transform: uppercase; letter-spacing: 1px">{{c}}</div>
+    </sc-for>
+    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="25">
+      <button style="height: 78px; border-radius: 10px; border: {{t.border}}; background: {{t.bg}}; color: {{t.fg}}; font: 400 34px Redaction, 'Times New Roman', Georgia, serif" aria-label="{{t.aria}}">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; gap: 14px; margin-top: auto">
+    <div class="pl" style="flex: 1; background: #4A2C17; border-radius: 10px; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center">
+      <span style="font: 400 20px Redaction, 'Times New Roman', Georgia, serif">Team Toast</span><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif; color: #F0BE4C">1,200</span>
+    </div>
+    <div class="pl" style="flex: 1; background: #4A2C17; border: 2px solid #E8795F; border-radius: 10px; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center">
+      <span style="font: 400 20px Redaction, 'Times New Roman', Georgia, serif">Team Jam</span><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif; color: #FFB4A0">900</span>
+    </div>
+    <div class="pl" style="flex: 1; background: #4A2C17; border-radius: 10px; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center">
+      <span style="font: 400 20px Redaction, 'Times New Roman', Georgia, serif">Team Butter</span><span style="font: 400 28px Redaction, 'Times New Roman', Georgia, serif; color: #6FB7E0">700</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":810}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const categories = ['Git blame', 'Ship it', 'Stack traces', 'Office lore', 'Acronyms'];
+    const used = { '0-0': 1, '1-0': 1, '1-1': 1, '2-0': 1, '3-0': 1, '3-2': 1, '4-1': 1 };
+    const dd = '2-3';
+    const tiles = [];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const key = c + '-' + r;
+        const isUsed = !!used[key];
+        const value = (r + 1) * 100;
+        tiles.push({
+          label: isUsed ? '' : String(value),
+          aria: categories[c] + ' for ' + value + (isUsed ? ', already played' : ''),
+          bg: isUsed ? '#1A150D' : '#2E2617',
+          fg: '#F0BE4C',
+          border: isUsed ? '1px dashed #3E2414' : (key === dd ? '1px solid #2E2617' : '1px solid #3E2414')
+        });
+      }
+    }
+    return { categories, tiles };
+  }
+}
+</script>
+</body>
+</html>

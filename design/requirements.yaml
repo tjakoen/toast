@@ -30,15 +30,15 @@ requirements:
     artifacts: [architecture#room]
     tests: ["src/room-state.test.ts::Split Decision author scores 300 at a tie, 240 at 60/40 and 0 unanimous"]
   - id: host-controls
-    text: Only the host screen that claimed the room key advances phases; Split Decision's author opens voting by submitting a take.
+    text: Only the host screen holding the key minted with the room advances phases; Split Decision's author opens voting by submitting a take.
     plan: m1-rooms
     artifacts: [architecture#room, decisions/0006-host-screen-key]
     tests: ["src/room-state.test.ts::only the host starts a game and it opens in the lobby"]
   - id: host-screen-key
-    text: A second host screen opened with the room code cannot take over host controls.
+    text: A room reserves its host key at creation, and another browser with the room code cannot open or take over host controls.
     plan: m1-rooms
-    artifacts: [decisions/0006-host-screen-key]
-    tests: ["src/room-state.test.ts::the host screen claims a key and another browser cannot take the room"]
+    artifacts: [architecture#room, decisions/0006-host-screen-key]
+    tests: ["src/room-state.test.ts::only the key minted with the room controls the host screen"]
   - id: private-views
     text: A phone never sees the vote tally or other players' votes before reveal.
     plan: m1-rooms

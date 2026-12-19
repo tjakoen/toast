@@ -10,7 +10,6 @@ import { chromium, type Page } from 'playwright';
 
 const PORT = Number(process.env.PORT ?? 8791);
 const BASE = `http://127.0.0.1:${PORT}`;
-const code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 const names = ['Ana', 'Ben', 'Carla'];
 
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
@@ -66,7 +65,10 @@ try {
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
   watch(host, 'host');
-  await host.goto(`${BASE}/host.html?code=${code}`, { waitUntil: 'load' });
+  await host.goto(`${BASE}/host.html`, { waitUntil: 'load' });
+  await host.locator('#create-room').click();
+  await host.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
+  const code = new URL(host.url()).searchParams.get('code')!;
   await waitText(host, 'Start a game');
 
   const phones: Page[] = [];
@@ -94,16 +96,37 @@ try {
   check(await dup.locator('#join-form').isVisible(), 'a failed join explains why and brings the form back');
   await dupCtx.close();
 
-  // Another browser with the room code cannot claim the host screen.
+  // A rejected action after joining (here a vote while no game runs) shows the error
+  // without bringing the join form back over the game screen.
+  await phones[0]!.evaluate(() => {
+    const form = document.createElement('form');
+    form.setAttribute('ws-send', '');
+    form.innerHTML = '<input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="1"><input type="hidden" name="game" value="1"><input type="hidden" name="choice" value="agree">';
+    document.getElementById('room')!.appendChild(form);
+    (window as unknown as { htmx: { process: (el: Element) => void } }).htmx.process(form);
+    form.requestSubmit();
+    setTimeout(() => form.remove(), 500);
+  });
+  await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('No Hot Takes game'));
+  check(
+    !(await phones[0]!.locator('#join-form').isVisible()),
+    'a rejected action after joining shows the error and keeps the game screen',
+  );
+
+  // Another browser with the room code cannot open or claim the host screen.
   const strangerCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const stranger = await strangerCtx.newPage();
   watch(stranger, 'stranger');
   await stranger.goto(`${BASE}/host.html?code=${code}`, { waitUntil: 'load' });
+  await stranger.waitForFunction(() => (document.querySelector('#start-error')?.textContent ?? '').includes('another browser'));
+  check(!(await stranger.locator('#room').isVisible()), 'a second browser without the room key cannot open the host screen');
+  await stranger.evaluate((c) => localStorage.setItem('toast:host:' + c, 'bogus-key-0123456789'), code);
+  await stranger.reload({ waitUntil: 'load' });
   await stranger.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('does not control this room'));
   const leaked = await stranger.locator('#stage').textContent();
   check(
     !(leaked ?? '').includes('Start a game') && !(leaked ?? '').includes('Start round'),
-    'a second host screen with the code is refused the host controls',
+    'a second host screen with a wrong key is refused the host controls',
   );
   await strangerCtx.close();
 

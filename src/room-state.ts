@@ -70,6 +70,8 @@ export interface HotTakesResult {
 }
 
 export interface HotTakesGame {
+  /** Monotonic per-room game serial, so stale actions cannot match a later game's round. */
+  serial: number;
   mode: HotTakesMode;
   round: number;
   totalRounds: number;
@@ -83,8 +85,10 @@ export interface HotTakesGame {
 export interface RoomState {
   code: string;
   hostId: string | null;
-  /** The host screen's secret key, claimed on first open and kept in that browser. */
+  /** The host screen's secret key, reserved when the room is created and kept in that browser. */
   hostKey: string | null;
+  /** How many Hot Takes games this room has started; the next game gets this plus one. */
+  gameCount: number;
   players: Record<string, Player>;
   phase: Phase;
   game: GameId | null;
@@ -105,44 +109,56 @@ export class RoomError extends Error {
   }
 }
 
-export function createRoom(code: string): RoomState {
+export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
-    code, hostId: null, hostKey: null, players: {}, phase: 'town', game: null,
+    code, hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     counter: 0, lastBump: null, hotTakes: null,
   };
 }
 
 /** A room stored by an older build can lack fields added since; fill them before the rules run. */
 export type StoredPlayer = Omit<Player, 'score' | 'online'> & Partial<Pick<Player, 'score' | 'online'>>;
-export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey'> & {
+type StoredHotTakes = Omit<HotTakesGame, 'serial'> & { serial?: number };
+
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount'> & {
   counter?: number;
   lastBump?: Bump | null;
   phase?: Phase | 'playing';
-  hotTakes?: HotTakesGame | null;
+  hotTakes?: StoredHotTakes | null;
   hostKey?: string | null;
+  gameCount?: number;
   players: Record<string, StoredPlayer>;
 };
 
 export function hydrate(stored: StoredRoom): RoomState {
-  const players: Record<string, Player> = {};
-  for (const [id, p] of Object.entries(stored.players)) {
-    players[id] = { ...p, score: p.score ?? 0, online: p.online ?? true };
-  }
+  const players: Record<string, Player> = Object.fromEntries(
+    Object.entries(stored.players).map(([id, p]) => [id, { ...p, score: p.score ?? 0, online: p.online ?? true }]),
+  );
   const phase: Phase = stored.phase === 'playing' ? 'lobby' : (stored.phase ?? 'town');
+  const gameCount = stored.gameCount ?? 0;
+  const hotTakes = stored.hotTakes
+    ? { ...stored.hotTakes, serial: stored.hotTakes.serial ?? Math.max(gameCount, 1) }
+    : null;
   return {
     ...stored,
     hostKey: stored.hostKey ?? null,
+    gameCount: Math.max(gameCount, hotTakes?.serial ?? 0),
     players,
     phase,
     counter: stored.counter ?? 0,
     lastBump: stored.lastBump ?? null,
-    hotTakes: stored.hotTakes ?? null,
+    hotTakes,
   };
 }
 
 /** Own-property lookup only: ids like constructor or toString are never players. */
 export function playerOf(state: RoomState, id: string): Player | undefined {
   return Object.hasOwn(state.players, id) ? state.players[id] : undefined;
+}
+
+/** Own-property lookup for keyed maps such as votes and round points. */
+export function ownValue<T>(map: Record<string, T>, key: string): T | undefined {
+  return Object.hasOwn(map, key) ? map[key] : undefined;
 }
 
 /** The M0 spike counter: any joined player raises it by one per request. */
@@ -238,16 +254,16 @@ const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 /** The host screen claims the room's key once; a second browser with the code cannot take over. */
 export function claimHost(state: RoomState, key: string): RoomState {
   if (!VALID_HOST_KEY.test(key)) throw new RoomError('not-host', 'That host key is not valid.');
-  if (state.hostKey === null) return { ...state, hostKey: key };
-  if (state.hostKey !== key) throw new RoomError('not-host', 'This host screen does not control this room.');
+  if (state.hostKey === null || state.hostKey !== key) {
+    throw new RoomError('not-host', 'This host screen does not control this room.');
+  }
   return state;
 }
 
-/** A player who holds the host role, or the host screen holding the room's host key. */
-export type HostActor = string | { hostKey: string };
+/** The host screen holding the room key. A player's host label never grants host controls. */
+export type HostActor = { hostKey: string };
 
 export function isHost(state: RoomState, actor: HostActor): boolean {
-  if (typeof actor === 'string') return state.hostId === actor;
   return VALID_HOST_KEY.test(actor.hostKey) && state.hostKey === actor.hostKey;
 }
 
@@ -262,9 +278,7 @@ function playerOrder(state: RoomState): string[] {
 }
 
 function onlineAuthorOrder(state: RoomState): string[] {
-  const all = playerOrder(state);
-  const online = all.filter((id) => playerOf(state, id)?.online);
-  return online.length > 0 ? online : all;
+  return playerOrder(state).filter((id) => playerOf(state, id)?.online);
 }
 
 function classicTake(round: number): HotTakesTake {
@@ -287,12 +301,14 @@ export function startHotTakes(
   }
   const totalRounds = options.rounds ?? (mode === 'split' ? Math.min(order.length * 2, 12) : CLASSIC_ROUNDS);
   if (!Number.isInteger(totalRounds) || totalRounds < 1) throw new RoomError('wrong-phase', 'Rounds must be a positive number.');
+  const serial = state.gameCount + 1;
   return {
     ...state,
+    gameCount: serial,
     phase: 'lobby',
     game: 'hot-takes',
     hotTakes: {
-      mode, round: 1, totalRounds, take: null,
+      serial, mode, round: 1, totalRounds, take: null,
       authorId: mode === 'split' ? order[0]! : null,
       votes: {}, result: null,
     },
@@ -308,7 +324,7 @@ function beginRound(state: RoomState, game: HotTakesGame): RoomState {
     };
   }
   const order = onlineAuthorOrder(state);
-  const authorId = order[(game.round - 1) % order.length] ?? null;
+  const authorId = order.length > 0 ? order[(game.round - 1) % order.length]! : null;
   return {
     ...state,
     phase: 'prompt',
@@ -328,10 +344,9 @@ export function scoreHotTakes(
   const disagree = entries.length - agree;
   const total = entries.length;
   const majority: Vote | null = total === 0 || agree === disagree ? null : agree > disagree ? 'agree' : 'disagree';
-  const voterPoints: Record<string, number> = {};
-  for (const [id, vote] of entries) {
-    voterPoints[id] = majority === null ? 100 : vote === majority ? 100 : 150;
-  }
+  const voterPoints: Record<string, number> = Object.fromEntries(
+    entries.map(([id, vote]) => [id, majority === null ? 100 : vote === majority ? 100 : 150]),
+  );
   const authorId = mode === 'split' ? take.authorId : null;
   const authorPoints = authorId && total > 0
     ? 300 * (1 - Math.abs(agree - disagree) / total)
@@ -340,11 +355,12 @@ export function scoreHotTakes(
 }
 
 function applyRoundPoints(state: RoomState, result: HotTakesResult): RoomState {
-  const players: Record<string, Player> = {};
-  for (const [id, p] of Object.entries(state.players)) {
-    const points = (result.voterPoints[id] ?? 0) + (id === result.authorId ? result.authorPoints : 0);
-    players[id] = points === 0 ? p : { ...p, score: p.score + points };
-  }
+  const players: Record<string, Player> = Object.fromEntries(
+    Object.entries(state.players).map(([id, p]) => {
+      const points = (ownValue(result.voterPoints, id) ?? 0) + (id === result.authorId ? result.authorPoints : 0);
+      return [id, points === 0 ? p : { ...p, score: p.score + points }];
+    }),
+  );
   return { ...state, players };
 }
 
@@ -352,12 +368,13 @@ function applyRoundPoints(state: RoomState, result: HotTakesResult): RoomState {
 export function advanceHotTakes(
   state: RoomState,
   actor: HostActor,
-  expect?: { phase: Phase; round: number },
+  expect?: { phase: Phase; round: number; serial?: number },
 ): RoomState {
   requireHost(state, actor);
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
-  if (expect && (expect.phase !== state.phase || expect.round !== game.round)) {
+  if (expect && (expect.phase !== state.phase || expect.round !== game.round
+    || (expect.serial !== undefined && expect.serial !== game.serial))) {
     throw new RoomError('stale', 'That move was for an earlier phase.');
   }
   switch (state.phase) {
@@ -368,8 +385,8 @@ export function advanceHotTakes(
         const author = game.authorId ? playerOf(state, game.authorId) : undefined;
         if (author?.online) throw new RoomError('wrong-phase', 'Waiting for the author to write a take.');
         // The author dropped before writing: give the round to the next online player.
-        const order = playerOrder(state).filter((id) => playerOf(state, id)?.online);
-        if (order.length === 0) return { ...state, phase: 'town', game: null, hotTakes: null };
+        const order = onlineAuthorOrder(state);
+        if (order.length === 0) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
         const at = game.authorId ? order.indexOf(game.authorId) : -1;
         const authorId = order[(at + 1) % order.length]!;
         return {
@@ -404,11 +421,13 @@ export function submitTake(
   state: RoomState,
   id: string,
   text: string,
-  expect?: { round: number },
+  expect?: { round: number; serial?: number },
 ): RoomState {
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
-  if (expect && expect.round !== game.round) throw new RoomError('stale', 'That take was for an earlier round.');
+  if (expect && (expect.round !== game.round || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That take was for an earlier round.');
+  }
   if (game.mode !== 'split') throw new RoomError('wrong-phase', 'Classic Hot Takes uses bundled takes.');
   if (state.phase !== 'prompt') throw new RoomError('wrong-phase', 'The take is already in.');
   if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before writing a take.');
@@ -432,11 +451,13 @@ export function voteHotTakes(
   state: RoomState,
   id: string,
   choice: Vote,
-  expect?: { round: number },
+  expect?: { round: number; serial?: number },
 ): RoomState {
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
-  if (expect && expect.round !== game.round) throw new RoomError('stale', 'That vote was for an earlier take.');
+  if (expect && (expect.round !== game.round || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That vote was for an earlier take.');
+  }
   if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Voting is not open right now.');
   if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before voting.');
   if (choice !== 'agree' && choice !== 'disagree') throw new RoomError('bad-vote', 'Vote agree or disagree.');

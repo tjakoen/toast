@@ -20,14 +20,15 @@ type Msg =
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
   | { t: 'start_hot_takes'; mode: HotTakesMode }
-  | { t: 'advance'; phase: Phase; round: number }
-  | { t: 'submit_take'; text: string; round: number }
-  | { t: 'vote'; choice: Vote; round: number };
+  | { t: 'advance'; phase: Phase; round: number; serial: number }
+  | { t: 'submit_take'; text: string; round: number; serial: number }
+  | { t: 'vote'; choice: Vote; round: number; serial: number };
 
 interface Attachment {
   playerId: string | null;
   surface: 'counter' | 'host' | 'play';
   hostKey: string | null;
+  revoked: boolean;
 }
 
 const VALID_PID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -41,6 +42,7 @@ function attachment(ws: WebSocket): Attachment {
     playerId: typeof a?.playerId === 'string' ? a.playerId : null,
     surface,
     hostKey: typeof a?.hostKey === 'string' ? a.hostKey : null,
+    revoked: a?.revoked === true,
   };
 }
 
@@ -75,15 +77,18 @@ function parse(raw: string): Msg {
   }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
-    if (round !== null) return { t: 'advance', phase: m.phase as Phase, round };
+    const serial = wholeNumber(m.game);
+    if (round !== null && serial !== null) return { t: 'advance', phase: m.phase as Phase, round, serial };
   }
   if (m.t === 'submit_take' && typeof m.text === 'string') {
     const round = wholeNumber(m.round);
-    if (round !== null) return { t: 'submit_take', text: m.text, round };
+    const serial = wholeNumber(m.game);
+    if (round !== null && serial !== null) return { t: 'submit_take', text: m.text, round, serial };
   }
   if (m.t === 'vote' && (m.choice === 'agree' || m.choice === 'disagree')) {
     const round = wholeNumber(m.round);
-    if (round !== null) return { t: 'vote', choice: m.choice, round };
+    const serial = wholeNumber(m.game);
+    if (round !== null && serial !== null) return { t: 'vote', choice: m.choice, round, serial };
   }
   throw new Error(`Unknown message: ${raw.slice(0, 80)}`);
 }
@@ -101,6 +106,7 @@ export class RoomDO extends DurableObject<Env> {
 
   private async push(ws: WebSocket, state: RoomState) {
     const a = attachment(ws);
+    if (a.revoked) return;
     // An unproven host screen never sees the host view.
     if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) return;
     try {
@@ -118,7 +124,27 @@ export class RoomDO extends DurableObject<Env> {
 
   override async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    const code = url.pathname.split('/')[2] ?? '';
+    const parts = url.pathname.split('/');
+    const code = parts[2] ?? '';
+    if (parts[1] === 'init') {
+      if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+      let body: unknown;
+      try {
+        body = await req.json();
+      } catch {
+        return new Response('Bad request', { status: 400 });
+      }
+      const hostKey = (body as { hostKey?: unknown } | null)?.hostKey;
+      if (typeof hostKey !== 'string' || !VALID_HOST_KEY.test(hostKey)) {
+        return new Response('Bad host key', { status: 400 });
+      }
+      const existing = this.state ?? await this.ctx.storage.get<RoomState>('state');
+      if (existing) return new Response('Room already exists', { status: 409 });
+      const initial = createRoom(code, hostKey);
+      this.state = initial;
+      await this.ctx.storage.put('state', initial);
+      return new Response(null, { status: 204 });
+    }
     const surfaceParam = url.searchParams.get('surface');
     const surface = surfaceParam === 'host' || surfaceParam === 'play' ? surfaceParam : 'counter';
     const state = await this.load(code);
@@ -126,7 +152,7 @@ export class RoomDO extends DurableObject<Env> {
     const pair = new WebSocketPair();
     const id = crypto.randomUUID();
     this.ctx.acceptWebSocket(pair[1], [id]);
-    pair[1].serializeAttachment({ playerId: null, surface, hostKey: null } satisfies Attachment);
+    pair[1].serializeAttachment({ playerId: null, surface, hostKey: null, revoked: false } satisfies Attachment);
     // A screen that just connected sees the room as it stands; the host screen waits to
     // claim the host key before it receives the host view.
     if (surface !== 'host') pair[1].send(await viewFor(state, surface, null));
@@ -136,6 +162,14 @@ export class RoomDO extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
     const socketId = this.ctx.getTags(ws)[0]!;
     const att = attachment(ws);
+    if (att.revoked) {
+      try {
+        ws.send(errorUpdate('This screen was replaced.'));
+      } catch {
+        // Already closed.
+      }
+      return;
+    }
     const s = await this.load('');
     try {
       const msg = parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
@@ -156,7 +190,7 @@ export class RoomDO extends DurableObject<Env> {
           if (other === ws) continue;
           const oa = attachment(other);
           if (oa.playerId !== pid) continue;
-          other.serializeAttachment({ ...oa, playerId: null } satisfies Attachment);
+          other.serializeAttachment({ ...oa, playerId: null, revoked: true } satisfies Attachment);
           try {
             other.close(4001, 'replaced');
           } catch {
@@ -167,16 +201,16 @@ export class RoomDO extends DurableObject<Env> {
         return;
       }
       const pid = att.playerId ?? socketId;
-      const hostActor = att.surface === 'host' ? { hostKey: att.hostKey ?? '' } : pid;
+      const hostActor = { hostKey: att.surface === 'host' ? att.hostKey ?? '' : '' };
       if (msg.t === 'bump') await this.save(bump(s, pid, Date.now()));
       else if (msg.t === 'move') await this.save(move(s, pid, msg.x, msg.y));
       else if (msg.t === 'start_hot_takes') await this.save(startHotTakes(s, hostActor, msg.mode));
       else if (msg.t === 'advance') {
-        await this.save(advanceHotTakes(s, hostActor, { phase: msg.phase, round: msg.round }));
+        await this.save(advanceHotTakes(s, hostActor, { phase: msg.phase, round: msg.round, serial: msg.serial }));
       } else if (msg.t === 'submit_take') {
-        await this.save(submitTake(s, pid, msg.text, { round: msg.round }));
+        await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }));
       } else if (msg.t === 'vote') {
-        await this.save(voteHotTakes(s, pid, msg.choice, { round: msg.round }));
+        await this.save(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }));
       }
     } catch (e) {
       // The player sees why; the room carries on.
@@ -186,8 +220,9 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   override async webSocketClose(ws: WebSocket) {
-    const pid = attachment(ws).playerId;
-    if (!pid) return;
+    const att = attachment(ws);
+    if (!att.playerId || att.revoked) return;
+    const pid = att.playerId;
     // A refreshed page opens its new socket before the old one closes: stay online if any
     // other socket still carries this player id.
     const stillHere = this.ctx.getWebSockets().some((other) => other !== ws && attachment(other).playerId === pid);

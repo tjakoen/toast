@@ -76,16 +76,18 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 
 // Hot Takes host and phone fragments.
 import { advanceHotTakes, disconnect, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
+const HOST_KEY = 'host-key-0123456789';
+const HOST = { hostKey: HOST_KEY };
 import { errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, viewFor } from './fragments.ts';
 
 function hotTakesRoom(...names: string[]) {
-  let s = createRoom('PRDK');
+  let s = createRoom('PRDK', HOST_KEY);
   names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam' }, i); });
   return s;
 }
 
 test('host lobby offers both Hot Takes modes and a phone gets the ready screen', async () => {
-  const s = startHotTakes(hotTakesRoom('Ana', 'Ben'), 'ana', 'classic');
+  const s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
   const host = hostUpdate(s);
   expect(host).toContain('id="stage" hx-swap-oob="true"');
   expect(host).toContain('Lobby');
@@ -98,8 +100,8 @@ test('host lobby offers both Hot Takes modes and a phone gets the ready screen',
 });
 
 test('host prompt and phone prompt show the take escaped', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Bo'), 'ana', 'split');
-  s = advanceHotTakes(s, 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Bo'), HOST, 'split');
+  s = advanceHotTakes(s, HOST);
   s = submitTake(s, 'ana', 'Ship on Fridays & <script>alert(1)</script>');
   const host = hostStage(s);
   expect(host).toContain('Ship on Fridays &amp; &lt;script&gt;');
@@ -113,8 +115,8 @@ test('host prompt and phone prompt show the take escaped', async () => {
 });
 
 test('the phone answer view hides the tally until reveal', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'classic');
-  s = advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   s = voteHotTakes(voteHotTakes(voteHotTakes(s, 'ana', 'agree'), 'ben', 'agree'), 'carla', 'disagree');
   const phone = playerStage(s, 'ana');
   expect(phone).toContain('You voted Agree');
@@ -124,10 +126,10 @@ test('the phone answer view hides the tally until reveal', async () => {
 });
 
 test('the reveal shows points on host and phone, including the minority bonus', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'classic');
-  s = advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   s = voteHotTakes(voteHotTakes(voteHotTakes(s, 'ana', 'agree'), 'ben', 'agree'), 'carla', 'disagree');
-  s = advanceHotTakes(s, 'ana');
+  s = advanceHotTakes(s, HOST);
   const host = hostStage(s);
   expect(host).toContain('Agree</span> <strong>2</strong>');
   expect(host).toContain('Disagree</span> <strong>1</strong>');
@@ -139,8 +141,8 @@ test('the reveal shows points on host and phone, including the minority bonus', 
 });
 
 test('Split Decision author writes on their phone and sits out the vote', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'split');
-  s = advanceHotTakes(s, 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'split');
+  s = advanceHotTakes(s, HOST);
   const author = playerStage(s, 'ana');
   expect(author).toContain('Write a take that splits the room');
   expect(author).toContain('name="t" value="submit_take"');
@@ -153,11 +155,11 @@ test('Split Decision author writes on their phone and sits out the vote', async 
 });
 
 test('a Split Decision tie shows DEAD EVEN and the author 300 points', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'split');
-  s = advanceHotTakes(s, 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'split');
+  s = advanceHotTakes(s, HOST);
   s = submitTake(s, 'ana', 'Tabs over spaces.');
   s = voteHotTakes(voteHotTakes(s, 'ben', 'agree'), 'carla', 'disagree');
-  s = advanceHotTakes(s, 'ana');
+  s = advanceHotTakes(s, HOST);
   expect(hostStage(s)).toContain('DEAD EVEN');
   expect(hostStage(s)).toContain('Ana scores <strong>+300</strong>');
   expect(playerStage(s, 'ana')).toContain('Your take scored <strong>+300</strong>');
@@ -165,10 +167,10 @@ test('a Split Decision tie shows DEAD EVEN and the author 300 points', async () 
 });
 
 test('the score view sorts the session leaderboard and highlights you', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'classic');
-  s = advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   s = voteHotTakes(voteHotTakes(voteHotTakes(s, 'ana', 'agree'), 'ben', 'agree'), 'carla', 'disagree');
-  s = advanceHotTakes(advanceHotTakes(s, 'ana'), 'ana');
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   const host = hostStage(s);
   expect(host.indexOf('Carla')).toBeLessThan(host.indexOf('Ana'));
   expect(host).not.toContain('you</span>');
@@ -180,13 +182,15 @@ test('the score view sorts the session leaderboard and highlights you', async ()
 test('an unjoined phone view asks for a name and never throws', () => {
   expect(playerStage(createRoom('X'), null)).toContain('Join the room');
   expect(playerStage(createRoom('X'), 'ghost')).toContain('Join the room');
+  expect(playerStage(createRoom('X'), null)).not.toContain('data-joined');
+  expect(playerStage(hotTakesRoom('Ana'), 'ana')).toContain('data-joined="true"');
 });
 
 test('the player view escapes a hostile player name in the waiting line', () => {
-  let s = join(createRoom('X'), { id: 'bo', name: '<img src=x onerror=alert(1)>', avatar: '' }, 0);
+  let s = join(createRoom('X', HOST_KEY), { id: 'bo', name: '<img src=x onerror=alert(1)>', avatar: '' }, 0);
   s = join(s, { id: 'ana', name: 'Ana', avatar: '' }, 1);
-  s = startHotTakes(s, 'bo', 'split');
-  s = advanceHotTakes(s, 'bo');
+  s = startHotTakes(s, HOST, 'split');
+  s = advanceHotTakes(s, HOST);
   const phone = playerStage(s, 'ana');
   expect(phone).not.toContain('<img');
   expect(phone).toContain('&lt;img src=x onerror=alert is writing a take');
@@ -194,12 +198,12 @@ test('the player view escapes a hostile player name in the waiting line', () => 
 
 
 test('the host sees a dropped Split Decision author and can pass the round on', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), 'ana', 'split');
-  s = advanceHotTakes(s, 'ana');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'split');
+  s = advanceHotTakes(s, HOST);
   s = disconnect(s, 'ana');
   expect(hostStage(s)).toContain('Ana dropped out');
   expect(hostStage(s)).toContain('Pick an online writer');
-  const passed = advanceHotTakes(s, 'ana');
+  const passed = advanceHotTakes(s, HOST);
   expect(passed.hotTakes!.authorId).toBe('ben');
   expect(playerStage(passed, 'ben')).toContain('Write a take that splits the room');
 });
@@ -215,4 +219,37 @@ test('errors swap inside the existing alert so the join form can return', () => 
   expect(html).toContain('hx-swap-oob="innerHTML"');
   expect(html).toContain('&lt;bad&gt;');
   expect(html).not.toContain('<bad>');
+});
+
+
+test('the host waits instead of showing a writer button when nobody is online', () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'split');
+  s = disconnect(disconnect(s, 'ana'), 'ben');
+  s = advanceHotTakes(s, HOST);
+  const host = hostStage(s);
+  expect(host).toContain('Waiting for a writer');
+  expect(host).toContain('Nobody is online right now');
+  expect(host).not.toContain('Pick an online writer');
+  expect(host).not.toContain('Finish game');
+});
+
+test('a reconnected player sees waiting and the host can pick an online writer', () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'split');
+  s = disconnect(disconnect(s, 'ana'), 'ben');
+  s = advanceHotTakes(s, HOST);
+  expect(s.hotTakes!.authorId).toBeNull();
+  s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam' }, 5);
+  expect(playerStage(s, 'ben')).toContain('Waiting for a writer');
+  expect(hostStage(s)).toContain('Pick an online writer');
+  s = advanceHotTakes(s, HOST);
+  expect(playerStage(s, 'ben')).toContain('Write a take that splits the room');
+});
+
+test('a player named constructor does not look like they already voted', () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'constructor'), HOST, 'classic', { rounds: 1 });
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
+  const phone = playerStage(s, 'constructor');
+  expect(phone).toContain('Pick agree or disagree');
+  expect(phone).not.toContain('You voted');
+  expect(phone).not.toContain('&#39;constructor&#39;');
 });

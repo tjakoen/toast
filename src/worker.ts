@@ -13,8 +13,18 @@ export default {
     const url = new URL(req.url);
 
     if (req.method === 'POST' && url.pathname === '/api/rooms') {
-      const code = makeRoomCode(Math.random);
-      return Response.json({ code });
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = makeRoomCode(Math.random);
+        const hostKey = crypto.randomUUID();
+        const room = env.ROOMS.get(env.ROOMS.idFromName(code));
+        const res = await room.fetch(new Request(`https://room/init/${code}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ hostKey }),
+        }));
+        if (res.ok) return Response.json({ code, hostKey });
+      }
+      return Response.json({ error: 'Could not create a room. Try again.' }, { status: 503 });
     }
 
     const m = url.pathname.match(ROOM_PATH);

@@ -2,7 +2,7 @@
 // the browser never holds game state: it shows whatever the server sent last.
 
 import { createRenderer } from './render.ts';
-import { RINGS, leader, playerOf, type RoomState } from './room-state.ts';
+import { RINGS, leader, ownValue, playerOf, type RoomState } from './room-state.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -94,7 +94,8 @@ function takeBlock(take: { text: string; authorId: string | null } | null, state
 
 function advanceForm(state: RoomState, label: string): string {
   const round = state.hotTakes?.round ?? 0;
-  return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><button type="submit">${label}</button></form>`;
+  const game = state.hotTakes?.serial ?? 0;
+  return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><input type="hidden" name="game" value="${game}"><button type="submit">${label}</button></form>`;
 }
 
 /** The host screen's stage panel: lobby, prompt, counts, reveal and scores. */
@@ -126,13 +127,16 @@ export function hostStage(state: RoomState): string {
     if (game.mode === 'split') {
       const player = game.authorId ? playerOf(state, game.authorId) : undefined;
       const author = player?.name ?? 'The author';
-      if (player && !player.online) {
+      if (!player || !player.online) {
+        const online = Object.values(state.players).filter((p) => p.online).length;
         return `${open}
           ${head}
           <p class="eyebrow">Split Decision · Aim for a tie</p>
-          <h2>${esc(author)} dropped out</h2>
-          <p class="muted">The round can pass to the next player who is still here.</p>
-          ${advanceForm(state, 'Pick an online writer')}
+          <h2>${player ? `${esc(author)} dropped out` : 'Waiting for a writer'}</h2>
+          <p class="muted">${online > 0
+            ? 'The round can pass to the next player who is still here.'
+            : 'Nobody is online right now. A player can reconnect to pick this round up.'}</p>
+          ${online > 0 ? advanceForm(state, 'Pick an online writer') : ''}
         </div>`;
       }
       return `${open}
@@ -200,15 +204,15 @@ export function hostStage(state: RoomState): string {
   </div>`;
 }
 
-function voteForm(round: number, choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
+function voteForm(game: NonNullable<RoomState['hotTakes']>, choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
   const selected = current === choice ? ' selected' : '';
-  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="${round}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
+  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
 }
 
 /** A player's private stage panel: their controls, their vote, their points. */
 export function playerStage(state: RoomState, pid: string | null): string {
-  const open = `<div id="stage" hx-swap-oob="true" class="stage">`;
   const me = pid ? playerOf(state, pid) : undefined;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage"${me ? ' data-joined="true"' : ''}>`;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }
@@ -232,7 +236,8 @@ export function playerStage(state: RoomState, pid: string | null): string {
   }
   if (state.phase === 'prompt') {
     if (game.mode === 'split') {
-      const author = playerOf(state, game.authorId ?? '')?.name ?? 'someone';
+      const authorPlayer = playerOf(state, game.authorId ?? '');
+      const author = authorPlayer?.name ?? 'someone';
       if (me.id === game.authorId) {
         return `${open}
           ${head}
@@ -241,10 +246,19 @@ export function playerStage(state: RoomState, pid: string | null): string {
           <form ws-send class="take-form">
             <input type="hidden" name="t" value="submit_take">
             <input type="hidden" name="round" value="${game.round}">
+            <input type="hidden" name="game" value="${game.serial}">
             <label>Your take <textarea name="text" maxlength="160" required rows="3"></textarea></label>
             <button type="submit">Submit take</button>
           </form>
           <p class="muted">You won't vote on your own take. A 50/50 split scores 300, 60/40 scores 240, unanimous scores 0.</p>
+        </div>`;
+      }
+      if (!game.authorId || !authorPlayer || !authorPlayer.online) {
+        return `${open}
+          ${head}
+          <h2>Waiting for a writer</h2>
+          <p class="muted">The host will pick a player who is online.</p>
+          <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
         </div>`;
       }
       return `${open}
@@ -264,10 +278,10 @@ export function playerStage(state: RoomState, pid: string | null): string {
   }
   if (state.phase === 'answer') {
     const isAuthor = game.mode === 'split' && me.id === game.authorId;
-    const current = game.votes[me.id];
+    const current = ownValue(game.votes, me.id);
     const controls = isAuthor
       ? `<p class="muted">You wrote this take, so you sit this vote out. Sit tight.</p>`
-      : `<div class="votes">${voteForm(game.round, 'agree', current, 'Agree')}${voteForm(game.round, 'disagree', current, 'Disagree')}</div>
+      : `<div class="votes">${voteForm(game, 'agree', current, 'Agree')}${voteForm(game, 'disagree', current, 'Disagree')}</div>
          <p class="vote-status">${current ? `You voted ${current === 'agree' ? 'Agree' : 'Disagree'}. You can change it until the host reveals.` : 'Pick agree or disagree. You can change your vote until the host reveals.'}</p>
          <p class="muted">Agree with the room for +100, stand in the brave minority for +150.</p>`;
     return `${open}
@@ -280,11 +294,11 @@ export function playerStage(state: RoomState, pid: string | null): string {
   }
   if (state.phase === 'reveal') {
     const r = game.result!;
-    const mine = r.voterPoints[me.id];
+    const mine = ownValue(r.voterPoints, me.id);
     let earned: string;
     if (mine != null) {
       const total = r.agree + r.disagree;
-      const why = r.majority === null ? 'a tie reads the room both ways' : game.votes[me.id] === r.majority ? 'you read the room' : 'brave minority bonus';
+      const why = r.majority === null ? 'a tie reads the room both ways' : ownValue(game.votes, me.id) === r.majority ? 'you read the room' : 'brave minority bonus';
       earned = `You earned <strong>+${fmtPoints(mine)}</strong> this round (${total === 0 ? 'no votes' : why}).`;
     } else if (r.mode === 'split' && me.id === r.authorId) {
       earned = `Your take scored <strong>+${fmtPoints(r.authorPoints)}</strong>${r.agree === r.disagree && r.votes > 0 ? ' for a DEAD EVEN split' : ''}.`;

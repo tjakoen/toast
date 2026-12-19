@@ -32,7 +32,7 @@ containers:
       kind: container
       label: Worker
       tech: Cloudflare Worker (src/worker.ts)
-      description: Mints room codes and routes each room's WebSocket to its Durable Object.
+      description: Mints room codes and host keys and routes each room's WebSocket to its Durable Object.
     - id: room
       kind: container
       label: Room

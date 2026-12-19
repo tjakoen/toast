@@ -37,24 +37,34 @@
   .bar.agree::before { background: var(--toast-matcha); }
   .bar.disagree::before { background: var(--toast-jam); }
   .bar span, .bar strong { position: relative; }
-  .leaderboard { margin: 0; padding-left: 22px; display: grid; gap: 6px; font-size: 20px; width: 100%; }
+  .leaderboard { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 20px; width: 100%; }
   .leaderboard li.you, .you { color: var(--color-accent); }
   .status { font-size: 20px; color: var(--ink); }
   #toast-error { color: var(--toast-jam); font-weight: 700; }
   #toast-error:empty { display: none; }
-  #code-form { display: flex; gap: 10px; align-items: end; background: var(--paper); border: 4px solid var(--toast-wood-edge); border-radius: 16px; padding: 20px; max-width: 420px; }
+  #start { display: grid; gap: 12px; max-width: 420px; }
+  #start > button { justify-self: start; }
+  #start[hidden] { display: none; }
+  #start-error { color: var(--toast-jam); font-weight: 700; }
+  #start-error:empty { display: none; }
+  #code-form { display: grid; gap: 10px; background: var(--paper); border: 4px solid var(--toast-wood-edge); border-radius: 16px; padding: 20px; max-width: 420px; }
   #code-form label { display: grid; gap: 6px; color: var(--ink-muted); }
   #code-form input { font: inherit; padding: 10px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); width: 120px; text-transform: uppercase; }
+  #code-form button { justify-self: start; }
   #room[hidden], #code-form[hidden] { display: none; }
 </style>
 </head>
 <body hx-ext="ws">
 <main>
   <h1>TOAST: host screen</h1>
-  <form id="code-form" method="get" action="host.html">
-    <label>Room code <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" required value="QWXZ"></label>
-    <button type="submit">Open host screen</button>
-  </form>
+  <div id="start">
+    <button id="create-room" type="button">Create a room</button>
+    <form id="code-form" method="get" action="host.html">
+      <label>Reopen a room made in this browser <input name="code" maxlength="4" minlength="4" pattern="[A-Za-z]{4}" required value="QWXZ"></label>
+      <button type="submit">Open host screen</button>
+    </form>
+    <p id="start-error" role="alert"></p>
+  </div>
   <section id="room" hidden>
     <header>
       <p class="muted">Join on your phone at <strong>play.html?code=<span id="room-code"></span></strong></p>
@@ -70,24 +80,52 @@
 </main>
 <script>
   (() => {
+    const start = document.getElementById('start');
+    const startError = document.getElementById('start-error');
+    const codeForm = document.getElementById('code-form');
+    const codeInput = codeForm.querySelector('input[name="code"]');
     const code = (new URLSearchParams(location.search).get('code') || '').trim().toUpperCase();
-    if (!/^[A-Z]{4}$/.test(code)) return;
-    document.getElementById('code-form').hidden = true;
+
+    if (!/^[A-Z]{4}$/.test(code)) {
+      document.getElementById('create-room').addEventListener('click', async () => {
+        startError.textContent = '';
+        try {
+          const res = await fetch('/api/rooms', { method: 'POST' });
+          if (!res.ok) throw new Error('Could not create a room. Try again.');
+          const data = await res.json();
+          localStorage.setItem('toast:host:' + data.code, data.hostKey);
+          location.href = 'host.html?code=' + data.code;
+        } catch (e) {
+          startError.textContent = e instanceof Error ? e.message : 'Could not create a room.';
+        }
+      });
+      codeForm.addEventListener('submit', (e) => {
+        const typed = (codeInput.value || '').trim().toUpperCase();
+        if (!/^[A-Z]{4}$/.test(typed) || !localStorage.getItem('toast:host:' + typed)) {
+          e.preventDefault();
+          startError.textContent = 'Room ' + typed + ' was created in another browser.';
+          return;
+        }
+        codeInput.value = typed;
+      });
+      return;
+    }
+
+    // The host screen proves it holds the key minted when the room was created, so a player
+    // with the room code cannot open the host screen and take over.
+    const storageKey = 'toast:host:' + code;
+    const hostKey = localStorage.getItem(storageKey);
+    if (!hostKey) {
+      startError.textContent = 'Room ' + code + ' was created in another browser. Open the host screen there.';
+      return;
+    }
+    start.hidden = true;
     document.getElementById('room-code').textContent = code;
     document.getElementById('room-code-big').textContent = code;
+    document.getElementById('host-key').value = hostKey;
     const room = document.getElementById('room');
     room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=host');
     room.hidden = false;
-
-    // The host screen claims the room with a key kept in this browser, so a player with the
-    // room code cannot open the host screen and take over.
-    const storageKey = 'toast:host:' + code;
-    let hostKey = localStorage.getItem(storageKey);
-    if (!hostKey) {
-      hostKey = crypto.randomUUID();
-      localStorage.setItem(storageKey, hostKey);
-    }
-    document.getElementById('host-key').value = hostKey;
     const claim = document.getElementById('claim-host');
     document.body.addEventListener('htmx:wsOpen', () => claim.requestSubmit());
   })();

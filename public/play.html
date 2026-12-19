@@ -37,12 +37,13 @@
   .vote-status { font-weight: 600; }
   .points { font-size: 20px; color: var(--ink); }
   .your-score { color: var(--ink-muted); }
-  .leaderboard { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+  .leaderboard { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
   .leaderboard li.you { color: var(--color-accent); font-weight: 700; }
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-jam); font-weight: 700; }
   #toast-error:empty { display: none; }
   #joins { display: grid; gap: 12px; }
+  #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
   #code-form { display: grid; gap: 10px; max-width: 360px; }
   #room[hidden], #code-form[hidden] { display: none; }
@@ -92,6 +93,7 @@
     const nameInput = document.getElementById('player-name');
     nameInput.value = savedName;
     const joinForm = document.getElementById('join-form');
+    const joins = document.getElementById('joins');
     const autoName = document.getElementById('auto-name');
     const error = document.getElementById('toast-error');
 
@@ -102,17 +104,22 @@
       document.getElementById('auto-join').requestSubmit();
     };
     document.body.addEventListener('htmx:wsOpen', autoJoin);
-    if (savedName) joinForm.hidden = true;
+    if (savedName) { joinForm.hidden = true; joins.hidden = true; }
 
     joinForm.addEventListener('submit', () => {
       const name = nameInput.value.trim();
       if (name) { localStorage.setItem('toast:name', name); savedName = name; }
       joinForm.hidden = true;
+      joins.hidden = true;
     });
-    // A failed join (taken name, empty name) brings the form back so it can be fixed.
+    // A failed join (taken name, empty name) brings the form back; an error after joining
+    // (for example a rejected vote) only shows the message and keeps the game stage.
+    let joined = false;
     new MutationObserver(() => {
-      if (error.textContent.trim()) joinForm.hidden = false;
-    }).observe(error, { childList: true, subtree: true, characterData: true });
+      const stage = document.getElementById('stage');
+      if (stage && stage.dataset.joined === 'true') joined = true;
+      if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
+    }).observe(room, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-joined'] });
   })();
 </script>
 </body>

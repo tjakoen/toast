@@ -38,8 +38,9 @@ that is fully there.
 
 ## Waiting on art
 
-- The windmill sails: the painted windmill has them baked in. With windmill-body.webp and
-  windmill-sails.webp in public/art, gen.py swaps to a spinning version automatically. The hub
-  position lives in assets/art/windmill-hub.json.
-- Toastie Hall, so The Toasties has a building.
-- Hat and spread layers, so the avatar builder can mix and match.
+- Plain toast bases with no hat, one per spread. The eight hats are cut (public/art/hat-*.webp),
+  but every current toast has a hat painted on, so a hat can't be swapped yet. The prompt is in
+  art-prompts.md.
+
+The windmill spins: windmill-body and windmill-sails replaced the single sprite, with the hub
+position in assets/art/windmill-hub.json.

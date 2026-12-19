@@ -23,11 +23,11 @@ def bb(n, x, y, w, extra='', cls='', inner='', lift=0, style=''):
 
 PLQ = {  # cx, cy, width as fractions of the sprite
     'windmill': (.52, .94, .49), 'library': (.5, .31, .33), 'townhall': (.5, .43, .35), 'postoffice': (.43, .26, .47),
-    'icing': (.45, .33, .5), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
+    'icing': (.45, .33, .5), 'toastie-hall': (.49, .48, .30), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
 def building(n, x, y, w, label):
     inner = ''
     if n in PLQ:
-        cx, cy, pw = PLQ[n]; fs = max(13, pw * w / (len(label) * 0.5 + 1.2))
+        cx, cy, pw = PLQ[n]; fs = max(19 if n == 'toastie-hall' else 13, pw * w / (len(label) * 0.5 + 1.2))
         inner = f'<span class="sign" style="left:{cx*100}%;top:{cy*100}%;width:{pw*100}%;font-size:{min(fs, 30):.0f}px">{label}</span>'
     return bb(n, x, y, w, inner=inner)
 
@@ -116,7 +116,7 @@ if os.path.exists(os.path.join(ART, 'windmill-body.webp')) and os.path.exists(os
     # sails sit on the hub; HUB is the hub point as a fraction of the body sprite
     HUB = json.load(open(os.path.join(ROOT, 'assets', 'art', 'windmill-hub.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'windmill-hub.json')) else {'x': .5, 'y': .32, 'sails': 1.0}
     sw = 230 * HUB['sails']
-    B += bb('windmill-body', 290, 380, 230, inner=f'<img class="sails" src="{U("windmill-sails")}" alt="" style="left:{HUB["x"]*100}%;top:{HUB["y"]*100}%;width:{sw}px;height:{sw}px">' + '<span class="sign" style="left:52%;top:94%;width:49%;font-size:15px">Windmill</span>')
+    B += bb('windmill-body', 290, 380, 230, inner=f'<img class="sails" src="{U("windmill-sails")}" alt="" style="left:{HUB["x"]*100}%;top:{HUB["y"]*100}%;width:{sw}px;height:{sw}px">' + '<span class="sign" style="left:51%;top:92%;width:45%;font-size:24px">Windmill</span>')
 else:
     B += building('windmill', 290, 380, 230, 'Windmill')
 B += building('library', 545, 388, 270, 'Library')
@@ -150,12 +150,13 @@ B += bb('goal', 255, 1230, 120) + f'<div class="bb" style="left:700px;top:1230px
 B += building('crumbclub', 880, 1250, 270, 'Crumb Club')
 B += bb('cellar', 1100, 1320, 170)
 B += bb('swing', 1300, 1230, 170)
-B += bb('silo', 1560, 1250, 300)
-B += bb('sacks', 1720, 1260, 70) + bb('barrel', 1400, 1250, 44)
+B += building('toastie-hall', 1540, 1270, 270, 'Toastie Hall')
+B += bb('silo', 1850, 1200, 250)
+B += bb('sacks', 1990, 1215, 70) + bb('barrel', 1390, 1260, 44)
 B += bb('bush-flower', 770, 1290, 90) + bb('bush-big', 1020, 1190, 120) + bb('hedge', 2050, 1320, 120) + bb('tulip-bed', 1180, 1330, 110)
 B += bb('flowerpot', 650, 520, 48) + bb('flowerpot', 1630, 520, 48)
 
-R = ring(470, 880, True, 150, 110) + ring(1100, 470, False, 120, 60) + ring(1430, 870, False, 120, 90) + ring(545, 470, False, 110, 60)
+R = ring(1540, 1300, False, 100, 45) + ring(470, 880, True, 150, 110) + ring(1100, 470, False, 120, 60) + ring(1430, 870, False, 120, 90) + ring(545, 470, False, 110, 60)
 P = ''
 for i, (n, dx, dy) in enumerate([('Eli', -80, 0), ('Ben', -30, 30), ('Gus', 30, 10), ('Ivo', 80, 30), ('Carla', 0, 60)]):
     P += person(n, 470 + dx, 880 + dy, 'hop' if i % 2 == 0 else 'idle', tag=(n in ('Eli', 'Ivo')), delay=i * .3)

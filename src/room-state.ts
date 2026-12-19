@@ -12,7 +12,7 @@ export type GameId = (typeof GAMES)[number];
 /** A building's vote circle in town, in world units (the same 2200 x 1500 plane the town draws). */
 export interface VoteRing { game: GameId; building: string; x: number; y: number; rx: number; ry: number }
 
-// Each building is one game. The Toasties waits on Toastie Hall's art (see docs/art-prompts.md).
+// Each building is one game.
 export const RINGS: readonly VoteRing[] = [
   { game: 'hot-takes', building: 'The Oven', x: 470, y: 880, rx: 150, ry: 110 },
   { game: 'category-clash', building: 'Town Hall', x: 1100, y: 470, rx: 120, ry: 60 },
@@ -25,6 +25,7 @@ export const RINGS: readonly VoteRing[] = [
   { game: 'bad-answers', building: 'Crumb Club', x: 880, y: 1320, rx: 110, ry: 60 },
   { game: 'who-broke-prod', building: 'Cellar Door', x: 1100, y: 1400, rx: 100, ry: 50 },
   { game: 'estimate-it', building: 'Windmill', x: 290, y: 470, rx: 100, ry: 55 },
+  { game: 'the-toasties', building: 'Toastie Hall', x: 1540, y: 1300, rx: 100, ry: 45 },
 ];
 
 export const WORLD = { w: 2200, h: 1500 } as const;

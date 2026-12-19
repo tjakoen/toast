@@ -55,6 +55,7 @@
  "toast-sporty-body",
  "toast-sporty-legL",
  "toast-sporty-legR",
+ "toastie-hall",
  "townhall",
  "tree-oak",
  "tree-orange",
@@ -63,5 +64,6 @@
  "tree-young",
  "tulip-bed",
  "wheat-field",
- "windmill"
+ "windmill-body",
+ "windmill-sails"
 ]

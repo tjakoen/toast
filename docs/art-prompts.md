@@ -76,3 +76,9 @@ flat front-on game sprite of four windmill sails in a perfect plus-sign cross, c
 ```
 
 Send both back and they drop into the town: the sails spin around the hub, which is set in assets/art/windmill-hub.json.
+
+**Plain toast bases** (so the hats can go on any toast). Attach the character sheet as the reference.
+
+```
+2.5D top-down cozy indie party game sprite sheet of 6 neatly spaced cute anthropomorphic slice-of-toast characters arranged in a clean 3 by 2 grid, all exactly the same size, shape and pose as the toasts in the reference image, each with nothing on its head (no hat, no headphones, no headband, no accessories), rosy cheeks, glossy dot eyes, a small smile, simple dark-brown stick arms and legs, standing straight in front view, legs apart and parallel, arms held slightly away from the body; toppings: plain toast, melting butter pat, strawberry jam, chocolate spread, smashed avocado, peanut butter; hand-painted storybook vector illustration style, 3/4 elevated orthographic game camera angle, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, no ground shadow, at least 80px of empty space around every item, nothing touching or overlapping, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text, no letters, no logos. Match the art style, line weight and palette of the reference image exactly.
+```

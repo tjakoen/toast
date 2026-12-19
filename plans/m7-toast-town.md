@@ -20,9 +20,10 @@ The walkable lobby: painted sprites on a CSS 3D ground, voting by standing in a 
 - [x] Cut the first three sprite sheets into sprites (tools/art).
 - [x] Host and phone prototypes in public/town with a real preloader.
 - [x] Voting rules: circles, leader, tie order (room-state.ts).
-- [ ] Spinning windmill: needs windmill-body and windmill-sails art (docs/art-prompts.md).
-- [ ] Toastie Hall building for The Toasties.
-- [ ] Hat and spread layers for the avatar builder.
+- [x] Spinning windmill from split body and sails art.
+- [x] Toastie Hall building and circle for The Toasties.
+- [x] Eight hat layers cut (public/art/hat-*.webp).
+- [ ] Plain toast bases with no hat, one per spread, so hats can layer onto any toast.
 - [ ] Move the prototype's colors onto the toast.css tokens (it hardcodes them today).
 - [ ] Wire the prototype to the room socket.
 

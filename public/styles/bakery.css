@@ -1,0 +1,248 @@
+/* TOAST bakery components: the tactile storybook layer for the host screen, the phone and the
+   home hub. It reads the tokens in toast.css and nothing else, so the seasons re-skin it by
+   overriding tokens. Ideas taken from the seasonal showcase: a double-crust plaque, carved insets,
+   buttons with a thick base that press down, and light trim for Christmas and Halloween. */
+
+:root[data-theme="toast"] {
+  /* Derived from the accent, so a season that moves the accent moves the button base with it. */
+  --bakery-accent-base: color-mix(in srgb, var(--color-accent) 55%, #000);
+  --bakery-blue-base: color-mix(in srgb, var(--toast-blueberry) 55%, #000);
+  --bakery-matcha-base: color-mix(in srgb, var(--toast-matcha) 55%, #000);
+  --bakery-jam-base: color-mix(in srgb, var(--toast-jam) 55%, #000);
+  --bakery-inset: color-mix(in srgb, var(--panel) 72%, #000);
+  --bakery-radius: 20px;
+  --bakery-button-radius: 14px;
+}
+
+/* Light mode carves into a warmer, lighter wood so the dark ink stays readable. */
+:root[data-theme="toast"][data-color-scheme="light"] { --bakery-inset: color-mix(in srgb, var(--panel) 88%, #8a5a2b); }
+@media (prefers-color-scheme: light) {
+  :root[data-theme="toast"]:not([data-color-scheme]) { --bakery-inset: color-mix(in srgb, var(--panel) 88%, #8a5a2b); }
+}
+
+/* The plaque: a dark outer edge, a gold crust ring, a soft top highlight and a floor shadow. */
+.oven .panel,
+.oven .stage,
+.oven #code-form,
+.hub-plaque {
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+  border: 3.5px solid var(--toast-wood-edge);
+  border-radius: var(--bakery-radius);
+  box-shadow:
+    inset 0 0 0 2.5px var(--toast-trim),
+    inset 0 5px 0 2.5px rgb(255 255 255 / 0.1),
+    0 14px 26px -10px rgb(0 0 0 / 0.5),
+    0 5px 0 rgb(0 0 0 / 0.25);
+}
+.oven .stage { padding: clamp(20px, 3.2vw, 40px); }
+
+/* The banner keeps its own shape but gains the same crust ring. */
+.oven .oven-banner {
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+  border: 3.5px solid var(--toast-wood-edge);
+  border-radius: var(--bakery-radius);
+  box-shadow:
+    inset 0 0 0 2.5px var(--toast-trim),
+    0 14px 26px -10px rgb(0 0 0 / 0.5),
+    0 5px 0 rgb(0 0 0 / 0.25);
+}
+.oven .oven-banner img { filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.35)); }
+
+/* Carved wood: the take, the bars, the seats and the join strip sit below the plaque surface. */
+.oven .take,
+.oven .bar,
+.oven .leaderboard li,
+.oven .seat-list li,
+.oven-host #room .join-bar {
+  background: var(--bakery-inset);
+  border: 2px solid rgb(255 255 255 / 0.08);
+  border-top-color: rgb(0 0 0 / 0.4);
+  box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.38);
+}
+.oven .take {
+  position: relative;
+  border-left: 8px solid var(--color-accent);
+  border-radius: calc(var(--bakery-radius) - 6px);
+  padding-block: clamp(18px, 3vw, 30px);
+}
+.oven .take { isolation: isolate; }
+.oven .take::before {
+  content: "”" / "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -0.12em;
+  inset-inline-end: 0.18em;
+  font-size: 3em;
+  line-height: 1;
+  color: var(--color-accent);
+  opacity: 0.2;
+}
+.oven .bar { border-radius: 12px; }
+.oven .seat-list li { border-radius: 14px; box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.38), 0 3px 0 rgb(0 0 0 / 0.25); }
+
+/* Buttons with a thick base that squashes when pressed. */
+.oven button,
+.hub-tile .hub-go {
+  border: 2.5px solid var(--toast-wood-edge);
+  border-radius: var(--bakery-button-radius);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 800;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.38),
+    0 5px 0 var(--bakery-accent-base),
+    0 8px 14px rgb(0 0 0 / 0.3);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.14s ease;
+}
+.oven button:hover { background: var(--color-accent-hover); transform: translateY(-1px); }
+.oven button:active,
+.oven button[aria-pressed="true"] {
+  transform: translateY(4px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 1px 0 var(--bakery-accent-base);
+}
+.oven button:focus-visible,
+.oven input:focus-visible,
+.oven textarea:focus-visible,
+.oven select:focus-visible,
+.hub-tile a:focus-visible {
+  outline: 3px solid var(--toast-glow);
+  outline-offset: 3px;
+}
+.oven .actions form:last-child button,
+.oven #code-form button {
+  background: var(--toast-blueberry);
+  color: var(--toast-wood-edge);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.32),
+    0 5px 0 var(--bakery-blue-base),
+    0 8px 14px rgb(0 0 0 / 0.3);
+}
+.oven .actions form:last-child button:active,
+.oven #code-form button:active { box-shadow: 0 1px 0 var(--bakery-blue-base); }
+
+/* The two vote buttons carry their meaning in color, so a phone in the dark is still obvious. */
+.oven .vote.agree {
+  background: var(--toast-matcha);
+  color: var(--toast-wood-edge);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.35), 0 6px 0 var(--bakery-matcha-base), 0 9px 14px rgb(0 0 0 / 0.3);
+}
+.oven .vote.disagree {
+  background: var(--toast-jam);
+  color: var(--toast-wood-edge);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3), 0 6px 0 var(--bakery-jam-base), 0 9px 14px rgb(0 0 0 / 0.3);
+}
+.oven .vote.agree:active, .oven .vote.agree.selected {
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3), 0 1px 0 var(--bakery-matcha-base);
+}
+.oven .vote.disagree:active, .oven .vote.disagree.selected {
+  box-shadow: inset 0 2px 6px rgb(0 0 0 / 0.3), 0 1px 0 var(--bakery-jam-base);
+}
+.oven .vote.selected { transform: translateY(4px); outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* Carved inputs. */
+.oven input,
+.oven textarea,
+.oven select {
+  background: var(--bakery-inset);
+  color: var(--ink);
+  border: 2.5px solid var(--toast-trim);
+  border-radius: var(--bakery-button-radius);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.45);
+}
+.oven input::placeholder, .oven textarea::placeholder { color: var(--ink-muted); opacity: 0.55; }
+.oven input:focus, .oven textarea:focus {
+  border-color: var(--toast-glow);
+  box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.45), 0 0 0 3px color-mix(in srgb, var(--toast-glow) 30%, transparent);
+}
+
+/* The room code reads as four wooden tiles, which is how it is read out loud. */
+.oven .room-code {
+  display: inline-flex;
+  gap: 8px;
+  padding: 0;
+  background: none;
+  border: 0;
+  letter-spacing: 0;
+}
+.oven .room-code .tile {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.3em;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  border: 2.5px solid var(--toast-wood-edge);
+  border-radius: 10px;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.38), 0 4px 0 var(--bakery-accent-base);
+}
+
+/* Eyebrow labels read as small caps on a ribbon of trim. */
+.oven .eyebrow { font-weight: 800; color: var(--ink-muted); }
+.oven .stage > .eyebrow { display: flex; align-items: center; gap: 10px; }
+.oven .stage > .eyebrow::after { content: ""; flex: 1; height: 2px; background: var(--line-soft); }
+
+/* Seasons: trim only, so the layout never moves. */
+.oven:has([data-room-theme="christmas"]) .stage {
+  background-image:
+    repeating-linear-gradient(135deg, transparent 0 14px, rgb(255 255 255 / 0.03) 14px 28px),
+    linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+}
+.oven:has([data-room-theme="christmas"]) .oven-banner::before {
+  content: "";
+  position: absolute;
+  inset: -3.5px -3.5px auto;
+  height: 8px;
+  border-radius: var(--bakery-radius) var(--bakery-radius) 0 0;
+  background: repeating-linear-gradient(45deg, #d93838 0 10px, #fff7eb 10px 20px);
+  opacity: 0.9;
+}
+.oven:has([data-room-theme="halloween"]) .oven-banner { overflow: hidden; }
+.oven:has([data-room-theme="halloween"]) .oven-banner::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 120px;
+  height: 120px;
+  background:
+    conic-gradient(from 180deg at 100% 0, transparent 0 90deg, rgb(255 255 255 / 0.14) 90deg 92deg, transparent 92deg 112deg, rgb(255 255 255 / 0.14) 112deg 114deg, transparent 114deg 134deg, rgb(255 255 255 / 0.14) 134deg 136deg, transparent 136deg);
+  pointer-events: none;
+}
+.oven .oven-banner { position: relative; }
+
+/* The home hub: one plaque per place to go. */
+.hub { width: min(94vw, 980px); margin: 0 auto; padding: 32px 0 56px; display: grid; gap: 24px; }
+.hub-hero { display: flex; align-items: center; gap: clamp(14px, 4vw, 36px); padding: clamp(18px, 4vw, 36px); }
+.hub-hero img { width: clamp(84px, 18vw, 170px); height: auto; filter: drop-shadow(0 8px 4px rgb(0 0 0 / 0.35)); }
+.hub-hero h1 { margin: 0; font-family: var(--font-accent); font-weight: 400; font-size: clamp(44px, 8vw, 84px); line-height: 1; color: var(--color-accent); }
+.hub-hero p { margin: 10px 0 0; max-width: 46ch; color: var(--ink-muted); line-height: 1.5; }
+.hub-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.hub-tile { display: grid; gap: 10px; align-content: start; padding: 22px; transition: transform 0.14s ease; }
+.hub-tile:hover { transform: translateY(-3px); }
+.hub-tile h2 { margin: 0; font-size: 26px; color: var(--ink); }
+.hub-tile p { margin: 0; color: var(--ink-muted); line-height: 1.45; }
+.hub-tile .hub-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.hub-tile .hub-go {
+  display: inline-block;
+  padding: 10px 16px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hub-tile .hub-go:hover { filter: brightness(1.06); }
+.hub-tile .hub-go:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--bakery-accent-base); }
+.hub-tile .hub-go.alt {
+  background: var(--toast-blueberry);
+  color: var(--toast-wood-edge);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.32), 0 5px 0 var(--bakery-blue-base), 0 8px 14px rgb(0 0 0 / 0.3);
+}
+.hub-tile .hub-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent); }
+.hub-foot { color: var(--ink-muted); }
+
+@media (max-width: 560px) {
+  .hub-hero { flex-direction: column; text-align: center; }
+  .oven .room-code { font-size: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oven button, .hub-tile, .hub-tile .hub-go { transition: none; }
+}

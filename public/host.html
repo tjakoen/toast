@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
 <link rel="stylesheet" href="styles/toast.css">
 <link rel="stylesheet" href="styles/oven.css">
+<link rel="stylesheet" href="styles/bakery.css">
 <script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
@@ -129,7 +130,7 @@
       return;
     }
     start.hidden = true;
-    document.getElementById('room-code-big').textContent = code;
+    document.getElementById('room-code-big').replaceChildren(...[...code].map((c) => Object.assign(document.createElement('span'), { className: 'tile', textContent: c })));
     document.getElementById('join-link').href = '/play?code=' + code;
     document.getElementById('join-qr').src = '/api/rooms/' + code + '/join.svg';
     document.getElementById('host-key').value = hostKey;

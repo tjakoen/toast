@@ -21,7 +21,7 @@ Port enough of the BATCH composition engine to Workers to prove the shape. One D
 - [x] Worker routes /room/CODE/ws to the room's Durable Object.
 - [x] Room rules live in room-state.ts with tests (join, leave, host handoff, walking, voting).
 - [x] Fragments escape player text and swap out of band.
-- [ ] Port the HTMLRewriter composition engine from BATCH.
+- [x] Port the HTMLRewriter composition engine from BATCH (src/render.ts, design/decisions/0005).
 - [ ] A test page where 20 phones bump one counter.
 - [ ] First deploy with wrangler deploy.
 

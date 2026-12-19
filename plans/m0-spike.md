@@ -28,3 +28,11 @@ Port enough of the BATCH composition engine to Workers to prove the shape. One D
 ## Gate
 
 Fragments render in a Durable Object and swap on every phone.
+
+## Resume card
+
+- Stopped: Engine ported to src/render.ts with tests and decision 0005, committed locally as 346f42d.
+- Next: Render a counter fragment through the engine in room.ts and add the 20-phone counter test page.
+- Waiting on: Owner consent to push 346f42d, and an auditor review of the port.
+- Ended: handoff
+- Left: 2026-12-19T06:20:44.401Z by claude on Tjakoens-MacBook-Air.local

@@ -90,7 +90,7 @@
   const ringEls = new Map();
   const labelEls = new Map();
   const counts = new Map();
-  const me = { x: 0, y: 0, moved: false, face: 1, seen: false, joyX: 0, joyY: 0, keys: new Set(), lastSent: 0, sentX: -1, sentY: -1 };
+  const me = { x: 0, y: 0, moved: false, face: 1, seen: false, joyX: 0, joyY: 0, keys: new Set(), go: null, lastSent: 0, sentX: -1, sentY: -1 };
   const camera = { x: 0, y: 0, z: 0.5, fitted: false, intro: 0, mode: 'fit' };
   const ui = {};
 
@@ -343,6 +343,10 @@
     if (!v.w || !v.h) return;
     camera.x = 0; camera.y = 0; camera.z = 1; applyCamera();
     const ground = root.querySelector('.ground');
+    if (role === 'play' && !ground.dataset.tap) {
+      ground.dataset.tap = '1';
+      ground.addEventListener('pointerdown', (e) => { if (me.seen) me.go = { x: Math.min(Math.max(e.offsetX, 0), meta.world.w), y: Math.min(Math.max(e.offsetY, 0), meta.world.h), at: performance.now() }; });
+    }
     let r = ground.getBoundingClientRect();
     const z = Math.min(v.w / r.width, v.h / r.height) * 0.985;
     camera.z = z; applyCamera();
@@ -399,7 +403,13 @@
     if (k.has('right')) vx += 1;
     if (k.has('up')) vy -= 1;
     if (k.has('down')) vy += 1;
-    const len = Math.hypot(vx, vy);
+    let len = Math.hypot(vx, vy);
+    if (len >= 0.1) me.go = null; // the stick and the keys take over from a tap
+    else if (me.go) {
+      const gx = me.go.x - me.x, gy = (me.go.y - me.y) / DEPTH_FIX, gd = Math.hypot(gx, gy);
+      if (gd < 14 || performance.now() - me.go.at > 12000) { me.go = null; return false; }
+      vx = gx / gd; vy = gy / gd; len = 1;
+    }
     if (len < 0.1) return false;
     if (len > 1) { vx /= len; vy /= len; }
     const tx = Math.min(Math.max(me.x + vx * SPEED * dt, 0), meta.world.w);
@@ -410,7 +420,7 @@
       else if (!blocked(me.x, ty)) nx = me.x;
       else { nx = me.x; ny = me.y; }
     }
-    if (nx === me.x && ny === me.y) return false;
+    if (nx === me.x && ny === me.y) { me.go = null; return false; } // walked into a wall
     me.x = nx; me.y = ny;
     const en = entries.get(youId);
     if (en) placePerson(en, nx, ny);

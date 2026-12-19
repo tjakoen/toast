@@ -86,12 +86,15 @@ def build(U, size):
     hall += on('icing', 1810, 388, 270, .5, 'season-bat-bunting', 250)
     props = f'<div class="season xmas">{xmas}</div><div class="season hall">{hall}</div>'
 
+    import random
+
     def rnd(i, m, o=0):
-        return ((i * 2654435761 + o * 40503) % 100003) / 100003 * m
+        # a seeded generator per flake and field, so the snow is scattered and never lines up in rows
+        return random.Random(i * 7919 + o * 104729).random() * m
 
     flakes = ''.join(
         f'<i style="left:{rnd(i, 100):.1f}%;animation-duration:{7 + rnd(i, 6, 1):.1f}s;animation-delay:-{rnd(i, 12, 2):.1f}s;'
-        f'--sz:{3 + rnd(i, 5, 3):.1f}px;--dx:{rnd(i, 60, 4) - 30:.0f}px"></i>' for i in range(46))
+        f'--sz:{3 + rnd(i, 5, 3):.1f}px;--dx:{rnd(i, 60, 4) - 30:.0f}px"></i>' for i in range(70))
     colors = ['#E8892B', '#C95A1E', '#D9A12E', '#A8431C']
     leaves = ''.join(
         f'<i style="left:{rnd(i, 100):.1f}%;animation-duration:{9 + rnd(i, 7, 1):.1f}s;animation-delay:-{rnd(i, 14, 2):.1f}s;'

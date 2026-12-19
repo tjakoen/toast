@@ -44,7 +44,7 @@ from the metadata, walks it to its new place and faces it the way it moves. Outs
 the fragment carries only the phase, so a game screen pays nothing for it.
 
 A phone walks by itself first and tells the room second. The joystick and the keys (arrows or
-WASD, J or space to hop, H to wave, C to cheer) move your own toast at once, town.js sends the new
+WASD, J or space to hop, H to wave, C to cheer), or tap the ground to walk there move your own toast at once, town.js sends the new
 place every 90 ms, and the room checks it with the rules in room-state.ts: it clamps to the map,
 caps the step, and slides along the building footprints. If the room puts you somewhere else by
 more than 220 units, your toast snaps there. The room tells screens about walking at most every
@@ -60,7 +60,7 @@ There is no database. A browser remembers its name, its toast, its player id and
 saw in localStorage, and public/_headers lets the browser keep the art for a week. The room's own
 Durable Object storage is the only server state, and it already existed.
 
-Debug views: ?season=halloween or ?season=christmas, and ?blocks draws the footprints.
+Debug views: ?season=halloween or ?season=christmas, and ?blocks draws the footprints. The prototype pages (public/town/host.html and phone.html) now redirect to the real host and phone pages; add ?demo to see the prototype with its fake townsfolk.
 
 ## Changing the town
 

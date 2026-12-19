@@ -17,6 +17,10 @@ LIVE_CSS = """
 .loader .fill{animation:none;transition:width .2s}
 :host([data-dark]) .ground{filter:brightness(.65) saturate(.8)}
 
+/* tap the ground to walk there: only the ground takes the pointer, so the click lands in world units */
+.ground{pointer-events:auto;cursor:pointer}
+.ground *,.world .bb,.world .season,.world .rl,#people *{pointer-events:none}
+
 /* people */
 #people{position:absolute;left:0;top:0;transform-style:preserve-3d}
 .pm{position:absolute;transform-style:preserve-3d;transition:left .11s linear,top .11s linear}

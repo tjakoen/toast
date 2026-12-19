@@ -190,11 +190,14 @@ P += walker('Jo', 'M 2260 465 L -60 465', 36, -20)
 # scooter rider around the plaza
 sc_parts, H = toast_parts(PEOPLE['Lea'], CW)
 sc_parts = sc_parts.replace('class="tw"', 'class="tw still"')
-P += (f'<div class="mv" style="offset-path:path(\'M 1100 600 A 200 200 0 1 1 1099.9 600\');animation:route 12s linear -3s infinite">'
-      f'<div class="fsh" style="left:-40px;top:-14px;width:80px;height:28px"></div>'
+SC_DUR = 16
+P += (f'<div class="mv" style="offset-path:path(\'M 330 575 L 1880 575\');animation:route {SC_DUR}s ease-in-out -4s infinite alternate">'
+      f'<div class="fsh" style="left:-46px;top:-14px;width:92px;height:28px"></div>'
       f'<div class="bb ch ride" style="left:0;top:0;width:92px;height:{H+18:.0f}px;--lift:0px">'
+      f'<div class="fl" style="position:relative;width:92px;height:{H+18:.0f}px;animation:flip {SC_DUR*2}s steps(1) -4s infinite">'
+      f'<div class="rd" style="position:absolute;inset:0">'
       f'<img src="{U("scooter")}" alt="" style="position:absolute;left:0;bottom:0;width:92px;height:auto">'
-      f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts}</div></div>'
+      f'<div style="position:absolute;left:16px;bottom:22px;width:{CW}px">{sc_parts}</div></div></div></div>'
       f'<span class="nt gold">Lea</span></div>')
 PAMB = untag(P)
 P = PNAMED + P
@@ -241,6 +244,9 @@ CSS = f'''
 @keyframes kick{{0%,40%,100%{{transform:rotate(0)}}48%{{transform:rotate(-50deg)}}56%{{transform:rotate(0)}}}}
 @keyframes flip{{0%{{transform:scaleX(1)}}50%{{transform:scaleX(-1)}}}}
 @keyframes route{{from{{offset-distance:0%}}to{{offset-distance:100%}}}}
+@keyframes flip{{0%{{transform:scaleX(1)}}50%{{transform:scaleX(-1)}}100%{{transform:scaleX(-1)}}}}
+@keyframes ridebob{{0%{{transform:translateY(0) rotate(-1deg)}}50%{{transform:translateY(-3px) rotate(1deg)}}100%{{transform:translateY(0) rotate(-1deg)}}}}
+.ride .rd{{animation:ridebob .5s ease-in-out infinite;transform-origin:50% 100%}}
 @keyframes glow{{from{{opacity:.75}}to{{opacity:1}}}}
 @keyframes wob{{0%,100%{{transform:rotateY(-14deg)}}50%{{transform:rotateY(14deg)}}}}
 .mv{{position:absolute;left:0;top:0;offset-rotate:0deg;offset-anchor:0 0;transform-style:preserve-3d}}
@@ -395,10 +401,12 @@ if MODE == 'live':
 
 if MODE == 'local':
     css, body = stage(1440, 810, '', hud=HUD)
-    open(os.path.join(ROOT, 'public', 'town', 'host.html'), 'w').write(town_document(css, body))
+    # The prototype is the look, not the game: send everyone to the real town unless ?demo asks for it.
+    GO = lambda doc, to: doc.replace('<head>', '<head><script>if(!/[?&]demo/.test(location.search))location.replace("' + to + '"+location.search)</script>', 1)
+    open(os.path.join(ROOT, 'public', 'town', 'host.html'), 'w').write(GO(town_document(css, body), '/host.html'))
     import os
     css, body = stage(390, 844, PHONE_CAM, PHONE_CSS, PHONE_HUD, 'Toast Town on a phone: the camera swoops down from the whole town to your character by the fountain.')
-    open(os.path.join(ROOT, 'public', 'town', 'phone.html'), 'w').write(town_document(css, body))
+    open(os.path.join(ROOT, 'public', 'town', 'phone.html'), 'w').write(GO(town_document(css, body), '/play.html'))
     print('ok')
 json.dump(sorted(USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
 

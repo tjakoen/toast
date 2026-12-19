@@ -66,6 +66,7 @@
   /* The painted town is the phone screen while the room is in town. */
   #town { position: fixed; inset: 0; z-index: 0; background: #8EB656; }
   #town[hidden] { display: none; }
+  #town[data-dark] { background: #526B3B; }
   #town-state, #arena-state { display: none; }
   body.in-town { overflow: hidden; overscroll-behavior: none; background: #8EB656; }
   body.in-town main { position: fixed; inset: 0; width: auto; margin: 0; display: grid; align-content: end; justify-items: center; z-index: 2; pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }

@@ -78,6 +78,14 @@ phone the strip zooms in and follows your toast; on the host it shows the whole 
 Controls: A D or the arrow keys run, W, the up arrow or space jump, F or J punch, E or K use an
 item. On a touch screen the strip has buttons. Keys are ignored while you type in a field.
 
+## Roof snow
+
+The Christmas snow is not a sticker. tools/art/snow-roof.py reads each building's sprite, finds the
+top edge of the painted pixels in every column and lays a scalloped layer of snow just under it, so
+it follows the real roof, chimneys and gables. It writes public/art/season-snow-<building>.webp, the
+same size as the building, and the season layer in tools/town/season.py places it over the building.
+When a building sprite changes, run the script for it and then bun run town.
+
 ## Changing the town
 
 1. Art: generate with [art-prompts.md](art-prompts.md), check with tools/art/asset-check.py, cut

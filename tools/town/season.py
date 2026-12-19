@@ -68,7 +68,8 @@ def build(U, size):
         sw, sh = size(b)
         return sp(n, x + dx, y, pw, lift=w * sh / sw * up)
 
-    xmas = ''.join(on(b, x, y, w, up, f'season-snow-cap-{k}', w * cw) for (b, x, y, w, up, k, cw) in CAPS)
+    # snow laid along each roof's own outline (tools/art/snow-roof.py), a hair in front of its building
+    xmas = ''.join(sp(f'season-snow-{b}', x, y + 1, w) for (b, x, y, w, up, k, cw) in CAPS)
     xmas += ''.join(sp('season-candy-lamp', x, y, 40) for (x, y) in LAMPS)
     xmas += on('townhall', 1100, 386, 350, .09, 'season-wreath', 50) + on('library', 545, 388, 270, .08, 'season-wreath', 34, 2)
     xmas += on('oven', 470, 770, 330, .06, 'season-wreath', 36, -16) + on('crumbclub', 880, 1250, 270, .07, 'season-wreath', 32, 2)

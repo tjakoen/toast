@@ -61,7 +61,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 |---|---|
 | A rule in room-state.ts | its test, and design/requirements.yaml if a requirement moves |
 | A building or vote circle | src/town-map.json (circle and footprint), then bun run town |
-| The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md |
+| The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md; a changed building also needs tools/art/snow-roof.py <name> |
 | A season prop or season color | tools/town/season.py, then bun run town; preview with ?season=halloween or ?season=christmas on the town pages |
 | A milestone's scope | its plan file in plans/ and PLAN.md |
 

@@ -1,0 +1,10 @@
+title: Vote for the next game by walking
+steps:
+  - { id: walk, kind: start, label: Player walks with the joystick or arrow keys, next: [move] }
+  - { id: move, kind: system, label: Room clamps the position to the town and stores it, test: "src/room-state.test.ts::moves are clamped to the town", next: [ring] }
+  - { id: ring, kind: decision, label: Standing inside a building's glowing circle?, next: [count, wander] }
+  - { id: wander, kind: end, label: No vote yet; the player can keep playing in town }
+  - { id: count, kind: system, label: Room recounts every circle and names the leader, test: "src/room-state.test.ts::the circle with most players leads", next: [banner] }
+  - { id: banner, kind: system, label: Everyone gets the ribbon over the leading building, next: [timer] }
+  - { id: timer, kind: decision, label: Town timer ended?, next: [start, walk] }
+  - { id: start, kind: end, label: The leading game starts, or the host pick if nobody voted }

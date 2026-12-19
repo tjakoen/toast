@@ -1,0 +1,94 @@
+# CLAUDE.md: TOAST
+
+> Read this first, then the docs it points to. Keep it accurate: if you change how the project
+> works (a command, a rule, a folder), update this file in the same change. This repo wires into
+> Tjakoen's personal standards at https://portfolio.tjakoen.com/standards. Reference them, don't
+> fork them.
+
+## What this is
+
+TOAST is a free, open source party game platform for remote teams, deployed on Cloudflare. The
+host shares a screen, players use phones, there is no player cap. Between games everyone walks
+around Toast Town and votes by standing in a building's circle.
+
+Dependency direction runs one way: room-state.ts (pure rules) is imported by fragments.ts (HTML)
+and room.ts (the Durable Object); worker.ts only routes. Nothing imports upward. The look is
+GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.
+
+## Reading order
+
+1. [PHILOSOPHY.md](https://github.com/tjakoen/tjakoen.github.io/blob/main/docs/PHILOSOPHY.md), the why beneath the stack.
+2. [AI-DEVELOPMENT.md](https://portfolio.tjakoen.com/standards/ai-development) and [SESSION-LOOP.md](https://portfolio.tjakoen.com/standards/session-loop), the rulebook.
+3. [PLAN.md](PLAN.md), then the plans folder: what's next and what's in flight.
+4. [docs/overview.md](docs/overview.md), the full product plan: games, engine, themes, town.
+5. The design folder (architecture, flows, decisions, requirements), rendered by PANTRY.
+
+## Commands
+
+```sh
+bun install
+bun run dev        # wrangler dev
+bun run check      # tsc for the Worker and for the tests (both must stay green)
+bun run test       # bun test
+bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
+bun run plans      # proof check, lints the plans
+bun run town       # regenerate public/town from tools/town/gen.py
+bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
+```
+
+## How I work here (non-negotiables)
+
+- **I build with AI, out loud, on purpose.** No Co-Authored-By lines. The receipt is the README
+  badge and footer.
+- **Rules live in room-state.ts, pure and tested.** The Durable Object stores and broadcasts; it
+  never decides.
+- **The browser holds no game state.** The room pushes HTML fragments with hx-swap-oob. Script on
+  the client only for the town camera, Sketchy and Coding Race.
+- **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. The town
+  prototype still hardcodes colors and is tracked in plans/m7-toast-town.md.
+- **Contracts fail loudly.** A bad request throws RoomError with words a player can read.
+- **Definition of done** = code + tests + docs synced + check and test green + a decision record
+  in design/decisions when a decision was made. All of them.
+
+## Sync table
+
+| When you change | Also change |
+|---|---|
+| A rule in room-state.ts | its test, and design/requirements.yaml if a requirement moves |
+| A building or vote circle | RINGS in room-state.ts and tools/town/gen.py together |
+| The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md |
+| A milestone's scope | its plan file in plans/ and PLAN.md |
+
+## Voice
+
+Follow [VOICE.md](https://portfolio.tjakoen.com/standards/voice): honest, concrete, opinionated
+with the why; no backticks in prose; no em-dashes.
+
+## README presentation
+
+Follow [README-STANDARD.md](https://portfolio.tjakoen.com/standards/readme-standard): title
+emoji, the badge row led by Made with, the footer. Keep it that way.
+
+## Commit convention
+
+Follow [COMMIT-STANDARD.md](https://portfolio.tjakoen.com/standards/commit-standard): gitmoji,
+imperative title under 72 characters, one bullet per change. Every commit has Tjakoen Stolk as
+author and committer, whichever harness ran the session. No Co-Authored-By lines, no session
+links, no Generated with footers. In Claude Code, set "includeCoAuthoredBy": false.
+
+## Evidence
+
+A run closes with a report in artifacts/runs/, one file per run, YYYY-MM-DD-slug.md, with gate
+output pasted verbatim and what was not done named. A visual change carries a screenshot of the
+town at host and phone size.
+
+## Hard-won lessons
+
+1. **Billboards sort by depth, not by z-index.** In the CSS 3D town, z-index does nothing inside
+   preserve-3d. Push a sprite toward the camera with translateZ (the ribbon uses --push) instead.
+2. **Shadows belong to the ground, not the sprite.** Painted shadows under characters swing with
+   the legs. Characters are generated with no shadow and the town draws a flat one.
+3. **Spacing on sprite sheets decides whether cutting is automatic.** Ask for 80px around every
+   item, or the cutter merges neighbours.
+4. **Error messages carry player text too.** A RoomError can quote a name the player typed, so the
+   room escapes it like any fragment. Found on the first live run, not by the unit tests.

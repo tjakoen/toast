@@ -1,0 +1,5 @@
+{
+  "projectName": "TOAST",
+  "plansDir": "./plans",
+  "docsDirs": ["./docs"]
+}

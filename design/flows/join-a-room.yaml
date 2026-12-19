@@ -1,0 +1,8 @@
+title: Join a room
+steps:
+  - { id: open, kind: start, label: Player opens the link or types the room code, next: [name] }
+  - { id: name, kind: action, label: Picks a name and keeps or rerolls the random toast, next: [check] }
+  - { id: check, kind: decision, label: Name free and room not full?, next: [spawn, retry] }
+  - { id: retry, kind: action, label: Sees why in plain words and edits the name, next: [check] }
+  - { id: spawn, kind: system, label: Room adds the player south of the fountain and pushes the new player list, test: "src/room-state.test.ts::first player becomes host and spawns outside every circle", next: [town] }
+  - { id: town, kind: end, label: Player is in Toast Town; the camera swoops down to their toast }

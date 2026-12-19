@@ -1,0 +1,56 @@
+# C4 levels 1 and 2 for TOAST. Hand-written; see design/decisions for why each piece is here.
+context:
+  nodes:
+    - id: host
+      kind: person
+      label: Host
+      description: Starts a room and shares the host screen on the team call.
+    - id: player
+      kind: person
+      label: Player
+      description: Joins on a phone or a desktop browser with a room code.
+    - id: toast
+      kind: system
+      label: TOAST
+      description: The town lobby and the sixteen party games.
+    - id: call
+      kind: external
+      label: Video call
+      description: Zoom, Meet or Teams. TOAST never talks to it; the host just shares a tab.
+  relations:
+    - { id: host-toast, from: host, to: toast, label: opens the host screen }
+    - { id: player-toast, from: player, to: toast, label: joins with a code, walks, votes, plays }
+    - { id: host-call, from: host, to: call, label: shares the host screen }
+containers:
+  nodes:
+    - id: assets
+      kind: container
+      label: Static assets
+      tech: Cloudflare Workers static assets
+      description: HTML pages, GRAIN styles, the painted town sprites. No build step.
+    - id: worker
+      kind: container
+      label: Worker
+      tech: Cloudflare Worker (src/worker.ts)
+      description: Mints room codes and routes each room's WebSocket to its Durable Object.
+    - id: room
+      kind: container
+      label: Room
+      tech: Durable Object with WebSocket hibernation (src/room.ts)
+      description: One per room. Holds state, applies the rules in room-state.ts, pushes HTML fragments.
+    - id: storage
+      kind: database
+      label: Room storage
+      tech: Durable Object SQLite storage
+      description: The room state, so a room survives a restart. Deleted when the room empties.
+    - id: browser
+      kind: container
+      label: Browser
+      tech: HTML, htmx ws extension, CSS 3D
+      description: Draws whatever the server sent last. Holds no game state.
+  relations:
+    - { id: browser-assets, from: browser, to: assets, label: loads pages and art }
+    - { id: browser-worker, from: browser, to: worker, label: WebSocket per player }
+    - { id: worker-room, from: worker, to: room, label: forwards the socket }
+    - { id: room-storage, from: room, to: storage, label: reads and writes state }
+    - { id: room-browser, from: room, to: browser, label: HTML fragments, hx-swap-oob }

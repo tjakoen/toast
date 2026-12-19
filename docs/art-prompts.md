@@ -1,0 +1,62 @@
+# TOAST art prompts
+
+Dec 19, 2026 · @Tjakoen
+
+One base prompt makes every TOAST sprite. Swap in a subject and a shadow line, attach a reference sheet, and run the result through `toast-asset-check.py` before it goes into the town. The rules here come from cutting the first three Gemini sheets: what made a sprite easy to use, and what had to be fixed by hand.
+
+## Base prompt
+
+Use this for a single sprite. Replace `[SUBJECT]` and `[SHADOW]` from the next section.
+
+```
+2.5D top-down cozy indie party game sprite of [SUBJECT], hand-painted storybook vector illustration style, 3/4 elevated orthographic game camera angle, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, [SHADOW], one item centered with generous empty space around it, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text, no letters, no logos.
+```
+
+## Fill-ins by type
+
+| Type | `[SHADOW]` | `[SUBJECT]` |
+| --- | --- | --- |
+| Building | subtle ambient occlusion and a soft contact shadow underneath | a cozy two-story \[name\] cottage with \[details\], warm glowing windows, one building per image, with a blank dark-wood sign plaque mounted flat on the front wall above the door |
+| Character | no ground shadow | a cute anthropomorphic slice-of-toast character with \[spread\] and \[hat\], rosy cheeks, glossy dot eyes, simple dark-brown stick arms and legs, standing straight in front view, legs apart and parallel, arms held slightly away from the body |
+| Avatar base | no ground shadow | a plain cute anthropomorphic slice-of-toast character with no spread and no hat, rosy cheeks, glossy dot eyes, simple dark-brown stick arms and legs, standing straight in front view, legs apart and parallel, arms held slightly away from the body |
+| Cosmetic layer | no ground shadow | a single \[hat or spread\], on its own with no character, front view, sized to sit on top of a slice of toast |
+| Prop | subtle ambient occlusion and a soft contact shadow underneath | an outdoor \[object\] with \[details\] |
+
+Why the character rules: the town cuts each character above the legs to animate the walk, so legs need to stand apart, and it draws its own shadow on the ground. Buildings keep their painted shadow.
+
+## Sprite sheets
+
+For a batch, make two swaps in the base prompt:
+
+1. Replace `sprite of [SUBJECT]` with `sprite sheet of [N] neatly spaced [CATEGORY ITEMS] arranged in a clean grid`.
+2. Replace `one item centered with generous empty space around it` with `at least 80px of empty space around every item, nothing touching or overlapping`.
+
+The spacing line matters. On the first building sheet, ten buildings sat close enough that the cutter saw seven pieces, and the two bunting strings overlapped.
+
+## Keeping it consistent
+
+- **Attach a reference sheet every time** and add `match the art style, line weight and palette of the reference image exactly`.
+- **Generate characters on their own**, not on mixed sheets with buildings. Scale and pose stay steadier.
+- **Check before it goes in.** Run the checker with the right kind:
+
+```
+python3 toast-asset-check.py new.png --kind character --ref sheet1.png sheet2.png sheet3.png
+```
+
+Kinds are `building`, `prop`, `character` and `sheet`. It grades transparency, warm outlines, colour mix, shadow, spacing and size. A PASS, or a WARN on palette alone, is fine to use. Single items often WARN on palette because one object can’t carry the whole sheet’s colour mix.
+
+## Ready-to-use prompts
+
+**Toastie Hall** (a building for The Toasties, which has no home in town yet). Vote here to play the awards game.
+
+```
+2.5D top-down cozy indie party game sprite of a small storybook award theater called Toastie Hall, a cream plaster front with warm wooden trim, a rounded red-and-gold striped canopy over twin wooden doors, a giant shiny golden toaster trophy with two slices popping out sitting on the roof peak, a row of warm marquee bulbs around the doorway, a short red carpet down the front steps with velvet rope posts, two potted bay trees, warm glowing windows, one building per image, with a blank dark-wood sign plaque mounted flat on the front wall above the canopy, hand-painted storybook vector illustration style, 3/4 elevated orthographic game camera angle, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, subtle ambient occlusion and a soft contact shadow underneath, one item centered with generous empty space around it, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text, no letters, no logos. Match the art style, line weight and palette of the reference image exactly.
+```
+
+**Hat layers for the avatar builder** (lets players mix hats onto any toast).
+
+```
+2.5D top-down cozy indie party game sprite sheet of 8 neatly spaced hats arranged in a clean 4 by 2 grid, each on its own with no character, front view, sized to sit on top of a slice of toast: a white chef's toque, a blue knit beanie with a pompom, a gold party cone with a star tuft, a folded paper boat hat, a red-white-blue sweatband, a tiny tweed detective deerstalker, a witch hat with an orange band, a Santa hat, hand-painted storybook vector illustration style, 3/4 elevated orthographic game camera angle, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, no ground shadow, at least 80px of empty space around every item, nothing touching or overlapping, exported as a true alpha PNG on a fully transparent background (no checkerboard, no white box), no text, no letters, no logos. Match the art style, line weight and palette of the reference image exactly.
+```
+
+For the hats, attach the character sheet as the reference so the scale matches the toasts.

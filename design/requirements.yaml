@@ -1,0 +1,16 @@
+requirements:
+  - id: any-team-size
+    text: A room takes up to 200 players and every rule holds at that size.
+    plan: m1-rooms
+    artifacts: [architecture#room]
+    tests: ["src/room-state.test.ts::a taken name fails loudly, case-insensitively"]
+  - id: vote-by-walking
+    text: Standing in a building's circle is a vote, and ties never flicker.
+    plan: m7-toast-town
+    artifacts: [flows/vote-by-walking]
+    tests: ["src/room-state.test.ts::ties go to catalog order, so the leader never flickers"]
+  - id: safe-names
+    text: Nothing a player types can inject markup into another player's screen.
+    plan: m1-rooms
+    artifacts: [decisions/0002-server-rendered-fragments]
+    tests: ["src/fragments.test.ts::player names are escaped"]

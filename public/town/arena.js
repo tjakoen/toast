@@ -21,7 +21,7 @@
     .rk-floor .sfx{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none;z-index:9}
     #arena .chip,.rk-floor .chip{position:absolute;bottom:130px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
     .rk-floor .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
-    .rk-floor .sp{position:absolute;width:44px;height:44px;margin-left:-22px;font-size:26px;line-height:44px;text-align:center;border-radius:50%;background:radial-gradient(circle,rgb(255 240 170 / .9),rgb(255 200 80 / .35) 55%,rgb(255 200 80 / 0) 72%);transition:opacity .25s,transform .25s;animation:arbob 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 3px rgb(40 20 8 / .45))}
+    .rk-floor .sp{position:absolute;width:44px;height:44px;margin-left:-22px;display:grid;place-items:center;text-align:center;border-radius:50%;background:radial-gradient(circle,rgb(255 240 170 / .9),rgb(255 200 80 / .35) 55%,rgb(255 200 80 / 0) 72%);transition:opacity .25s,transform .25s;animation:arbob 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 3px rgb(40 20 8 / .45))}
     .rk-floor .sp.off{opacity:0;transform:scale(.3)}
     @keyframes arbob{50%{translate:0 -6px}}
     .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
@@ -240,7 +240,7 @@
     }
     for (const sp of s.spots) {
       let el = spotEls.get(sp.id);
-      if (!el) { el = document.createElement('div'); el.className = 'sp'; el.textContent = '🎁'; sc.appendChild(el); spotEls.set(sp.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'sp'; el.innerHTML = '<img src="/rooms/bakery/jam.webp" alt="" width="26">'; sc.appendChild(el); spotEls.set(sp.id, el); }
       el.style.left = `${sp.x}px`;
       el.style.bottom = `${sp.y + 4}px`;
       if (el.classList.contains('off') !== !sp.on && !sp.on) { burst(sp.x, sp.y + 24, 10, 'rgb(255 226 110)'); }

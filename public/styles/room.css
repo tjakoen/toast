@@ -322,7 +322,8 @@ body.has-arena[data-role="host"] .stage h2 { font-size: 1.7em; }
 body.has-arena[data-role="host"] { --bw: 100vw; }
 @media (prefers-reduced-motion: no-preference) { body.has-arena[data-role="host"] .stage { animation: chalk-in 0.5s ease-out both; } }
 @keyframes chalk-in { from { opacity: 0; } to { opacity: 1; } }
-body.has-arena[data-role="play"] { --bw: min(96vw, 520px); }
+body.has-arena[data-role="play"] { --bw: min(94vw, 480px); }
+body.has-arena[data-role="play"] .stage .take { font-size: 1.5em; overflow-wrap: normal; word-break: normal; hyphens: none; }
 
 /* The host's backdrop is the scene itself, so the page paints none. A phone has the wall above its
    window onto the floor, so the backdrop stays there and stops where the scene starts. */

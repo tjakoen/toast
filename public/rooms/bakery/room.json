@@ -27,7 +27,7 @@
   "wall": [
     {
       "kind": "sprite",
-      "src": "window.webp",
+      "src": "window-plain.webp",
       "x": 0.865,
       "y": 0.17,
       "w": 0.115,

@@ -96,3 +96,30 @@ export function surfacesOf(scene: Pick<Scene, 'floor'>): Surface[] {
   }
   return out;
 }
+
+/**
+ * The toast rig: its parts and its moves as data. A move is a clip with keyframes per part. The browser
+ * turns each one into CSS keyframes once (public/town/rig.js). Frame values are CSS, so a move can use any
+ * transform property.
+ */
+export type RigFrame = { at: number } & Record<string, string | number>;
+export type RigTrack = { frames: RigFrame[]; delay?: number; style?: string };
+export type RigClip = { seconds: number; ease?: string; loop?: boolean; alternate?: boolean; tracks: Record<string, RigTrack> };
+export type Rig = { parts: Record<string, string>; clips: Record<string, RigClip> };
+
+export function validateRig(input: unknown): string[] {
+  const errs: string[] = [];
+  const r = input as Partial<Rig> | null;
+  if (!r || typeof r !== 'object' || !r.parts || !r.clips) return ['The rig needs parts and clips.'];
+  for (const [name, c] of Object.entries(r.clips)) {
+    if (!isNum(c.seconds) || c.seconds <= 0) errs.push(`Clip "${name}" needs a positive length in seconds.`);
+    const tracks = Object.entries(c.tracks ?? {});
+    if (!tracks.length) errs.push(`Clip "${name}" moves nothing.`);
+    for (const [part, t] of tracks) {
+      if (!r.parts[part]) errs.push(`Clip "${name}" moves a part the rig does not have ("${part}").`);
+      if (!t.frames?.length) errs.push(`Clip "${name}" has no keyframes for "${part}".`);
+      for (const f of t.frames ?? []) if (!isNum(f.at) || f.at < 0 || f.at > 100) errs.push(`Clip "${name}" has a keyframe outside 0 to 100 for "${part}".`);
+    }
+  }
+  return errs;
+}

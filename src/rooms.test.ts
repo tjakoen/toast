@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { STATIONS } from './arena.ts';
-import { validateScene } from './scene.ts';
+import { validateRig, validateScene } from './scene.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 // Every room in public/rooms is a folder with a room.json. This keeps a room from naming a picture
@@ -37,6 +37,20 @@ describe('room manifests', () => {
       for (const p of room.floor ?? []) for (const q of p.platforms ?? []) { expect(q.x).toBeGreaterThanOrEqual(0); expect(q.x + q.w).toBeLessThanOrEqual(100); expect(q.y).toBeGreaterThan(0); expect(q.y).toBeLessThanOrEqual(100); }
     });
   }
+});
+
+describe('toast rig', () => {
+  const rig = JSON.parse(readFileSync(new URL('../public/town/toast-rig.json', import.meta.url).pathname, 'utf8'));
+  test('the shipped rig is sound and has every move the arena plays', () => {
+    expect(validateRig(rig)).toEqual([]);
+    for (const move of ['run', 'air', 'land', 'punch', 'stun']) expect(Object.keys(rig.clips)).toContain(move);
+  });
+  test('it names a bad move in words', () => {
+    const errs = validateRig({ parts: { body: '.fl' }, clips: { spin: { seconds: 0, tracks: { tail: { frames: [{ at: 150 }] } } } } });
+    expect(errs.join(' ')).toContain('positive length');
+    expect(errs.join(' ')).toContain('does not have ("tail")');
+    expect(errs.join(' ')).toContain('outside 0 to 100');
+  });
 });
 
 describe('clips', () => {

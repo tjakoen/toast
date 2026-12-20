@@ -1,0 +1,42 @@
+{
+  "parts": {
+    "body": ".fl",
+    "legL": ".tw .lg.L",
+    "legR": ".tw .lg.R"
+  },
+  "clips": {
+    "run": {
+      "seconds": 0.3, "ease": "ease-in-out", "loop": true, "alternate": true,
+      "tracks": {
+        "body": { "frames": [{ "at": 100, "translate": "0 -4px" }] },
+        "legL": { "frames": [{ "at": 0, "transform": "rotate(-22deg)" }, { "at": 100, "transform": "rotate(22deg)" }] },
+        "legR": { "delay": -0.3, "frames": [{ "at": 0, "transform": "rotate(-22deg)" }, { "at": 100, "transform": "rotate(22deg)" }] }
+      }
+    },
+    "air": {
+      "seconds": 1, "loop": true,
+      "tracks": {
+        "legL": { "frames": [{ "at": 0, "transform": "rotate(-26deg)" }, { "at": 100, "transform": "rotate(-26deg)" }] },
+        "legR": { "frames": [{ "at": 0, "transform": "rotate(26deg)" }, { "at": 100, "transform": "rotate(26deg)" }] }
+      }
+    },
+    "land": {
+      "seconds": 0.24, "ease": "ease-out",
+      "tracks": {
+        "body": { "frames": [{ "at": 0, "scale": "1.22 0.74" }, { "at": 55, "scale": "0.94 1.08" }, { "at": 100, "scale": "1 1" }] }
+      }
+    },
+    "punch": {
+      "seconds": 0.26, "ease": "ease-out",
+      "tracks": {
+        "body": { "frames": [{ "at": 40, "transform": "scaleX(var(--f,1)) translateX(calc(var(--f,1) * 16px)) rotate(calc(var(--f,1) * 8deg))" }] }
+      }
+    },
+    "stun": {
+      "seconds": 0.5, "ease": "ease-in-out", "loop": true,
+      "tracks": {
+        "body": { "style": "filter:saturate(.6)", "frames": [{ "at": 25, "rotate": "-12deg" }, { "at": 75, "rotate": "12deg" }] }
+      }
+    }
+  }
+}

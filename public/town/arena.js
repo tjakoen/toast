@@ -14,6 +14,9 @@
   const mount = document.getElementById('arena');
   if (!mount) return;
 
+  // The toast's moves are data (toast-rig.json), compiled to keyframes once by rig.js.
+  if (window.ToastRig) window.ToastRig.load('/town/toast-rig.json');
+
   const css = document.createElement('style');
   css.textContent = `
     #arena{position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -27,10 +30,6 @@
     .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
     .rk-floor .ap .fl{position:relative;transform:scaleX(var(--f,1));transform-origin:50% 100%;transition:transform .12s}
     .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
-    .rk-floor .ap.land .fl{animation:arland .24s ease-out}
-    @keyframes arland{0%{scale:1.22 .74}55%{scale:.94 1.08}100%{scale:1 1}}
-    .rk-floor .ap.run .fl{animation:arbobrun .3s ease-in-out infinite alternate}
-    @keyframes arbobrun{to{translate:0 -4px}}
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
     .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
     .rk-floor .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
@@ -40,15 +39,6 @@
     .rk-floor .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
     @keyframes arpop{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:translateY(-30px) scale(1.4)}}
     .rk-floor .ap .tw .lg{transition:none}
-    .rk-floor .ap.run .tw .lg.L{animation:arleg .3s ease-in-out infinite alternate}
-    .rk-floor .ap.run .tw .lg.R{animation:arleg .3s ease-in-out -.3s infinite alternate}
-    .rk-floor .ap.air .tw .lg.L{transform:rotate(-26deg)}
-    .rk-floor .ap.air .tw .lg.R{transform:rotate(26deg)}
-    @keyframes arleg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
-    .rk-floor .ap.punch .fl{animation:arpunch .26s ease-out}
-    @keyframes arpunch{40%{transform:scaleX(var(--f,1)) translateX(calc(var(--f,1) * 16px)) rotate(calc(var(--f,1) * 8deg))}}
-    .rk-floor .ap.stun .fl{animation:arstun .5s ease-in-out infinite;filter:saturate(.6)}
-    @keyframes arstun{25%{rotate:-12deg}75%{rotate:12deg}}
     #arena .pad{position:absolute;bottom:8px;display:none;gap:10px;z-index:3}
     #arena .pad.l{left:10px}#arena .pad.r{right:10px}
     #arena .pad button{width:52px;height:52px;border-radius:50%;border:3px solid #3E2414;background:radial-gradient(circle at 40% 35%,#FFE7A0,#D9B25C 70%);color:#3B2414;font:400 22px Redaction,Georgia,serif;box-shadow:0 4px 0 #3E2414;touch-action:none}

@@ -95,27 +95,41 @@ When asking for more season art, attach season-props.webp as the reference, ask 
 
 ## Interiors (the rooms games are played in)
 
-The town is painted at a tilt. The rooms are not: a room is a flat, straight-on stage set, because toasts walk left and right along its floor and the game board hangs on its wall. One room is made three times, once per screen shape, with the board space moved to suit each one. The room's picture is a full background (no transparency), and the app puts the board text, the toasts and the stations on top of it.
+A room is made from a room pack: five pictures from the generator, then one cutting script and one JSON file (see room-kit.md). The bakery pack is the worked example, and its files are in assets/art/rooms/bakery. Attach the town reference sheet and, for every room after the first, the finished bakery backdrop, and add the line: match the art style, line weight and palette of the reference images exactly.
 
-### The three screen shapes
+The shell is a straight-on stage set: a wooden box room seen from the front, back wall flat, side walls and floor in gentle perspective, beams across the ceiling. Toasts walk along the floor, so the floor is a clear, wide band at the bottom.
 
-| Shape | Canvas | Used on | Board space | Floor strip |
-| --- | --- | --- | --- | --- |
-| Large | 2560 by 1440 (16:9) | the host's shared screen | centred, about 50 percent of the width and 50 percent of the height, in the upper middle | the bottom 22 percent |
-| Medium | 2048 by 1536 (4:3) | tablets, small laptops | centred, about 64 percent of the width and 46 percent of the height | the bottom 24 percent |
-| Small | 1170 by 2532 (portrait) | phones | nearly the full width (88 percent) and about 34 percent of the height, in the upper third | the bottom 26 percent |
-
-On every shape the room's own things (shelves, window, lamp, props) sit around the board space and never in front of it, and the floor strip stays empty of anything tall, so toasts can walk its whole length.
-
-### Interior prompt
-
-Replace the square brackets. `[SHAPE]`, `[BOARD SPACE]` and `[FLOOR]` come from the table above, and `[ROOM]`, `[BOARD FIXTURE]` and `[PROPS]` from the room list below.
+### 1. The empty shell (make it three times: large 16:9, medium 4:3, small portrait)
 
 ```
-Flat 2D side-view stage set for a cozy indie party game: the inside of [ROOM], seen straight on from the front like the back wall of a dollhouse or a theatre set, no perspective tilt, no vanishing point. Hand-painted storybook vector illustration style, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), chunky rounded toy-like proportions, lit from the top left, matching the art style, line weight and palette of the attached reference image exactly. Canvas [SHAPE]. In the [BOARD SPACE] hangs [BOARD FIXTURE]: its frame, hooks or stand are fully painted, but its writing surface is one flat, plain, unmarked colour with no text, no grain and no objects on it, because the game draws on it later. Around the board, arranged so nothing overlaps it: [PROPS]. Along the bottom [FLOOR] is a clear, level floor strip in one continuous material with a visible skirting line at its top edge and nothing standing on it, so characters can walk along it. Full-bleed background with no transparency, no characters, no people, no animals, no text, no letters, no numbers, no logos, no watermark.
+Cozy indie party game interior, [ROOM], an empty wooden stage set seen straight on from the front: flat back wall, side walls and floor in gentle perspective, timber beams across the ceiling, [WALL MATERIAL]. Hand-painted storybook vector illustration style, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour bakery color palette (toasted amber, buttery cream, sage green, terracotta, muted pastel accents), lit from the top left. The room is completely empty: no furniture, no props, no lamps, no windows, no board, no characters, no text. The bottom quarter is a clear, level wooden floor. Full-bleed background, no transparency. Canvas [SHAPE: 2560 by 1440, or 2048 by 1536, or 1170 by 2532 portrait].
 ```
 
-Make the three shapes in one sitting, from the same prompt, changing only `[SHAPE]`, `[BOARD SPACE]` and `[FLOOR]`, and attach the large image as an extra reference when making the medium and small ones so the room stays the same room.
+### 2. The props sheet (the things that stand on the floor and sit on counters)
+
+```
+Sprite sheet of [N] neatly spaced [ROOM] props arranged in a clean grid, each one a separate sprite seen straight on from the front: [LIST OF PROPS, with one or two surfaces a character could stand on, such as a counter, a step stool, a stack of crates]. 2.5D cozy indie party game style, hand-painted storybook vector illustration, crisp warm dark-brown ink outlines (never pure black), soft cel-shaded watercolor and gouache textures, warm golden-hour palette, lit from the top left, subtle soft contact shadow under each item. At least 80px of empty space around every item, nothing touching or overlapping. Exported as a true alpha PNG on a fully transparent background, no text, no letters, no logos.
+```
+
+Ask for counter pieces as separate end, middle and display-case modules that tile edge to edge, so one counter can be any length.
+
+### 3. The board sheet (the game's writing surface)
+
+```
+Sprite sheet, straight-on front view, in the same style as the reference: one large [BOARD FIXTURE FOR THIS GAME] whose writing surface is a plain, unmarked, single flat colour with no text and no grain, its frame, corner hardware and hanging rings fully painted; below it a matching ledge or tray with [a few small items]; to the right two ceiling hooks, a vertical chain of four links, two separate single links and two S-hooks; below the board a blank ribbon plaque. At least 80px of empty space around every item. True alpha PNG on a transparent background, no text.
+```
+
+### 4. The effects sheet (the frames that move)
+
+```
+Animation sprite sheet in the same style: [FIRE OR LAMP] in 4 frames of one loop, same size and position, only the flames or flicker changing; a bed of embers; 4 frames of soft steam wisps drifting upward; [ROOM-SPECIFIC FX: a hanging lantern, a service bell at rest and ringing, a puff of dust motes]. Even spacing, at least 80px between items, true alpha PNG on a transparent background, no text.
+```
+
+### 5. The season passes
+
+Send the finished backdrop and ask for a Halloween version (night, purple moonlight, cobwebs in the corners, leaves on the floor) and a Christmas version (warm glow, holly and pine garlands on the beams, nothing covering the board space). Send the window sprite and ask for night, Halloween and Christmas versions of it. Ask for a Halloween prop sheet and a Christmas prop sheet to match.
+
+Keep the layout identical across seasons: the cutting script and the manifest assume the same room.
 
 ### Rooms for every game
 
@@ -144,4 +158,4 @@ Three rooms are shared. Who Said It and Two Truths and a Lie are two views of th
 
 ### Checking an interior
 
-The asset checker has no interior kind yet, and the room art is not in the app yet. Until it is, check each picture by eye: the board space is one flat colour with no marks, the floor strip is level and empty, nothing sits in front of the board, and the line weight and palette match the town. The app will read the board space and floor positions from the table above.
+By eye, until the checker has an interior kind: the room is empty, the floor band is level and clear, nothing hangs where the board will go, and the line weight and palette match the town. Then run the cutting script, open /rooms/preview.html?room=<id> and walk a toast around: a platform that looks wrong shows up there at once.

@@ -23,23 +23,39 @@
     #arena .floor{position:absolute;left:-400px;right:-400px;bottom:0;height:30px;background:linear-gradient(180deg,#8B5A33,#5E3B22);border-top:4px solid var(--toast-trim,#D9B25C);box-shadow:0 -3px 0 #3E2414}
     #arena .pr{position:absolute;bottom:28px;z-index:0;pointer-events:none}
     #arena .pr img{display:block;max-width:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
-    #arena .pr.shelf{width:190px;height:110px}
-    #arena .pr.shelf img{position:absolute;bottom:0}
-    #arena .pr.shelf .p1{left:0;width:50px}
-    #arena .pr.shelf .p2{left:44px;width:82px}
-    #arena .pr.shelf .p3{left:120px;width:60px}
-    #arena .pr.ctr{width:210px;height:200px}
-    #arena .pr.ctr img{position:absolute;left:0;bottom:0;width:210px}
-    #arena .pr.ctr .bell{position:absolute;left:58%;top:26px;margin-left:-14px;font-size:30px;transform-origin:50% 100%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.4))}
-    #arena .pr.stove{width:104px;height:205px}
-    #arena .pr.stove img{position:absolute;left:0;bottom:0;width:104px}
-    #arena .pr.stove .mouth{position:absolute;left:30px;top:104px;width:40px;height:36px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,90,.0),rgba(255,180,60,0) 70%);transition:background .3s}
-    #arena .hit.bell,#arena .bell.hit{animation:arbell .7s ease-out}
-    @keyframes arbell{20%{transform:rotate(-24deg)}40%{transform:rotate(22deg)}60%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
+    #arena .pr.stack{width:170px;height:80px}
+    #arena .pr.stack .sk{position:absolute;left:0;bottom:0;width:104px}
+    #arena .pr.stack .br{position:absolute;left:92px;bottom:0;width:56px}
+    #arena .pr.ctr{width:250px;height:190px}
+    #arena .pr.ctr .cn{position:absolute;left:0;bottom:0;width:250px}
+    #arena .pr.ctr .bk{position:absolute;bottom:72px}
+    #arena .pr.ctr .bk.a{left:14px;width:34px}
+    #arena .pr.ctr .bk.b{left:158px;width:44px}
+    #arena .pr.ctr .bk.c{left:204px;width:40px}
+    #arena .pr.ctr .bell{position:absolute;left:50%;bottom:72px;width:40px;height:36px;margin-left:-20px;transform-origin:50% 100%}
+    #arena .pr.ctr .bell img{position:absolute;left:50%;bottom:0;width:100%;transform:translateX(-50%)}
+    #arena .pr.ctr .bell .b{width:116%;opacity:0}
+    #arena .pr.stove{width:118px;height:212px}
+    #arena .pr.stove .ov{position:absolute;left:0;bottom:0;width:118px}
+    #arena .pr .fire{position:absolute;left:34%;top:49%;width:32%;aspect-ratio:181.5/165;background:url(/rooms/bakery/fire-strip.webp) 0 0/400% 100% no-repeat;animation:arfire .45s steps(4) infinite;filter:drop-shadow(0 0 6px rgba(255,150,40,.8))}
+    @keyframes arfire{to{background-position-x:133.333%}}
+    #arena .pr.stove .mouth{position:absolute;left:18%;top:36%;width:64%;aspect-ratio:1;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,170,70,.5),rgba(255,140,40,.18) 55%,rgba(255,140,40,0) 72%);animation:arglow 1.6s ease-in-out infinite alternate}
+    @keyframes arglow{from{transform:scale(.96);opacity:.75}to{transform:scale(1.05);opacity:1}}
+    #arena .pr .steam{position:absolute;width:30px;aspect-ratio:175/165;background:url(/rooms/bakery/steam-strip.webp) 0 0/400% 100% no-repeat;animation:arsteam .7s steps(4) infinite,ardrift 2.8s linear infinite;opacity:0}
+    #arena .pr.stove .steam{left:42%;top:-8px}
+    #arena .pr.ctr .steam{left:150px;bottom:112px;width:34px;animation-delay:0s,-1.2s}
+    @keyframes arsteam{to{background-position-x:133.333%}}
+    @keyframes ardrift{0%{transform:translateY(0);opacity:0}15%{opacity:.85}100%{transform:translateY(-22px);opacity:0}}
+    #arena .bell.hit{animation:arbell .5s ease-out}
+    #arena .bell.hit .a{animation:arbellrest .2s linear}
+    #arena .bell.hit .b{animation:arbellring .2s linear}
+    @keyframes arbell{0%{transform:scale(1.12,.88)}30%{transform:scale(.94,1.1)}60%{transform:scale(1.03,.97)}100%{transform:scale(1)}}
+    @keyframes arbellrest{from,to{opacity:0}}
+    @keyframes arbellring{from,to{opacity:1}}
     #arena .mouth.hit{animation:arflame .9s ease-out}
-    @keyframes arflame{0%{background:radial-gradient(circle,rgba(255,220,120,.9),rgba(255,160,40,.6) 60%,rgba(255,160,40,0) 75%);box-shadow:0 0 40px 18px rgba(255,170,60,.7)}100%{background:radial-gradient(circle,rgba(255,220,120,0),rgba(255,160,40,0) 60%);box-shadow:0 0 0 0 rgba(255,170,60,0)}}
+    @keyframes arflame{0%{transform:scale(1.5);opacity:1;background:radial-gradient(circle,rgba(255,230,140,.95),rgba(255,160,40,.55) 55%,rgba(255,160,40,0) 75%)}100%{transform:scale(1);opacity:.75}}
     #arena .sfx{position:absolute;left:50%;top:-52px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none}
-    #arena .chip{position:absolute;bottom:215px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
+    #arena .chip{position:absolute;bottom:225px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
     #arena .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
     #arena .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
     #arena .sp.off{opacity:0;transform:scale(.3)}
@@ -81,13 +97,24 @@
        <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button><button data-k="emote" aria-label="Emote">👋</button></div>` : '')
     + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item or station · H wave · C cheer · V hop</div>`;
   const sc = mount.querySelector('.sc');
+  // The wall of the room: window, shelves, a pan rack and two swaying lanterns, behind the board.
+  // They are page furniture, so they live outside the arena and never take a touch.
+  const wall = document.createElement('div');
+  wall.className = 'rp';
+  wall.setAttribute('aria-hidden', 'true');
+  wall.innerHTML = '<div class="beam"></div><div class="win"></div><img class="sh1" src="/rooms/bakery/shelf-jar.webp" alt=""><img class="sh2" src="/rooms/bakery/shelf-tins.webp" alt="">'
+    + '<img class="rack" src="/rooms/bakery/rack.webp" alt=""><div class="lan l"><img src="/rooms/bakery/lantern.webp" alt=""><b></b></div><div class="lan r"><img src="/rooms/bakery/lantern.webp" alt=""><b></b></div>'
+    + '<i class="dust"></i>';
+  document.body.prepend(wall);
   // The bakery's own things, standing on the floor of the room: a flour shelf, the counter with its
   // bell, and the oven. The room does not stop at the board; this is the same place.
   const props = document.createElement('div');
   props.innerHTML = `
-    <div class="pr shelf" style="left:90px"><img class="p1" src="/art/barrel.webp" alt=""><img class="p2" src="/art/sacks.webp" alt=""><img class="p3" src="/art/sheaf.webp" alt=""></div>
-    <div class="pr ctr" style="left:395px"><img src="/art/stall.webp" alt=""><b class="bell">🔔</b></div>
-    <div class="pr stove" style="left:828px"><img src="/art/room-oven.webp" alt=""><b class="mouth"></b></div>
+    <div class="pr stack" style="left:60px"><img class="sk" src="/rooms/bakery/sacks.webp" alt=""><img class="br" src="/rooms/bakery/barrel.webp" alt=""></div>
+    <div class="pr ctr" style="left:375px"><img class="cn" src="/rooms/bakery/counter.webp" alt="">
+      <img class="bk a" src="/rooms/bakery/basket-baguette.webp" alt=""><img class="bk b" src="/rooms/bakery/basket-croissant.webp" alt=""><img class="bk c" src="/rooms/bakery/basket-loaf.webp" alt="">
+      <i class="steam"></i><b class="bell"><img class="a" src="/rooms/bakery/bell.webp" alt=""><img class="b" src="/rooms/bakery/bell-ring.webp" alt=""></b></div>
+    <div class="pr stove" style="left:821px"><img class="ov" src="/rooms/bakery/oven.webp" alt=""><b class="mouth"></b><i class="fire"></i><i class="steam"></i></div>
     <span class="chip" hidden></span>`;
   sc.append(...props.children);
   const stationEl = { bell: sc.querySelector('.bell'), oven: sc.querySelector('.mouth') };
@@ -113,7 +140,7 @@
   function layout() {
     const vh = window.innerHeight, vw = window.innerWidth;
     // The host shows the whole floor. A phone is too narrow for that, so it zooms in and follows you.
-    k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.34 * vh) / H);
+    k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.38 * vh) / H);
     mount.style.height = `${Math.round(H * k)}px`;
     document.documentElement.style.setProperty('--arena-h', on ? `${Math.round(H * k)}px` : '0px');
     document.body.classList.toggle('has-arena', on);
@@ -150,6 +177,7 @@
     const f = document.createElement('div');
     f.className = 'sfx';
     f.textContent = id === 'bell' ? 'ding!' : '🔥';
+    f.style.top = id === 'bell' ? '-30px' : '-14px';
     el.parentElement.appendChild(f);
     setTimeout(() => f.remove(), 900);
   }
@@ -173,6 +201,7 @@
 
   function apply(s) {
     state = s;
+    document.body.dataset.theme = document.getElementById('stage')?.dataset.roomTheme || '';
     if (s.on !== on) {
       on = s.on;
       mount.hidden = !on;

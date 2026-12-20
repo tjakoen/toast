@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOAST room preview</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/variables.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
+<link rel="stylesheet" href="/styles/toast.css">
+<link rel="stylesheet" href="/styles/oven.css">
+<link rel="stylesheet" href="/styles/bakery.css">
+<link rel="stylesheet" href="/styles/room.css">
+<link rel="stylesheet" href="/styles/room-kit.css">
+<style>
+  body { margin: 0; overflow: hidden; }
+  #floor { position: fixed; left: 0; bottom: 0; width: 1000px; height: 0; transform-origin: 0 100%; z-index: 3; pointer-events: none; }
+  .tt { position: absolute; bottom: 0; left: 0; width: 54px; margin-left: -27px; will-change: transform; z-index: 5; }
+  .tt img { display: block; width: 54px; height: auto; transform: scaleX(var(--f, 1)); transform-origin: 50% 100%; }
+  .tt .nm { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); white-space: nowrap; font: 400 14px Redaction, Georgia, serif; padding: 0 8px; border-radius: 9px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; }
+  .tt.me .nm { background: linear-gradient(#F6D36B, #D9A83A); color: #3B2414; }
+  .tt .sh { position: absolute; left: 50%; bottom: -5px; width: 52px; height: 10px; margin-left: -26px; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
+  .sfx { position: absolute; font: 700 20px Redaction, Georgia, serif; color: #FFF3C4; text-shadow: 0 2px 0 #3E2414; animation: pop 0.9s ease-out forwards; z-index: 6; }
+  @keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
+  #bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 12px; background: rgb(35 22 12 / 0.82); color: #FBEFD2; font: 400 14px Redaction, Georgia, serif; max-width: 96vw; }
+  #bar button { font: inherit; color: #3B2414; background: #F3D58A; border: 2px solid #3E2414; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+  #bar button[aria-pressed="true"] { background: #fff3c4; outline: 2px solid #F6D36B; }
+  #bar span { align-self: center; opacity: 0.9; }
+  .bars { width: 100%; }
+  main { position: relative; z-index: 2; height: 100vh; display: grid; justify-items: center; align-content: start; padding-top: var(--room-top, 13vh); }
+</style>
+</head>
+<body class="has-arena">
+<main>
+  <div id="stage" class="stage" data-room-theme="oven">
+    <p class="eyebrow">Hot Takes · Round 1 of 5</p>
+    <h2>The take</h2>
+    <p class="take">Code review comments should be anonymous.</p>
+    <div class="bars">
+      <div class="bar agree" style="--p:62%"><span>Agree</span> <strong>5</strong></div>
+      <div class="bar disagree" style="--p:38%"><span>Disagree</span> <strong>3</strong></div>
+    </div>
+    <p class="muted">The room leaned agree; the minority gets the bravery bonus.</p>
+    <button type="button">Show scores</button>
+  </div>
+</main>
+<div id="floor"></div>
+<div id="bar">
+  <span>Move A D · jump W or space · drop S · E bell or oven · P show platforms</span>
+  <button data-t="day" aria-pressed="true">Day</button><button data-t="halloween" aria-pressed="false">Halloween</button><button data-t="christmas" aria-pressed="false">Christmas</button>
+  <button id="dbg" aria-pressed="false">Platforms</button>
+</div>
+<script src="/town/room.js"></script>
+<script>
+(async () => {
+  const id = new URLSearchParams(location.search).get('room') || 'bakery';
+  const room = await ToastRoom.load(id);
+  const R = ToastRoom.build(room);
+  document.body.prepend(R.wall);
+  const sc = document.getElementById('floor');
+  sc.append(R.floor);
+  R.setTheme('day');
+  for (const b of document.querySelectorAll('#bar [data-t]')) b.onclick = () => {
+    R.setTheme(b.dataset.t);
+    for (const o of document.querySelectorAll('#bar [data-t]')) o.setAttribute('aria-pressed', String(o === b));
+  };
+
+  // Scale: the floor is 1000 units across; the room's floor line sits a tenth up from the bottom.
+  let k = 1;
+  const fit = () => {
+    k = Math.min(innerWidth / 1000, innerHeight / 700);
+    sc.style.transform = `translateX(${(innerWidth - 1000 * k) / 2}px) scale(${k})`;
+    sc.style.bottom = `${(room.floorY || 0.1) * innerHeight}px`;
+  };
+  addEventListener('resize', fit); fit();
+
+  let plats = [];
+  const settle = () => { plats = R.resolvePlatforms(); const c = plats.find((p) => p.of === 'counter'); if (c) ben.y = c.y; drawDebug(); };
+  const imgs = [...R.floor.querySelectorAll('img')];
+  Promise.all(imgs.map((i) => i.decode().catch(() => {}))).then(settle);
+  const dbg = document.getElementById('dbg');
+  function drawDebug() {
+    R.floor.querySelectorAll('.rk-plat').forEach((n) => n.remove());
+    for (const p of plats) { const d = document.createElement('i'); d.className = 'rk-plat'; d.style.cssText = `left:${p.x0}px;width:${p.x1 - p.x0}px;bottom:${p.y}px`; R.floor.append(d); }
+  }
+  const toggle = () => { const on = !document.body.classList.contains('rk-debug'); document.body.classList.toggle('rk-debug', on); dbg.setAttribute('aria-pressed', String(on)); };
+  dbg.onclick = toggle;
+
+  // Toasts: you, and one standing on the counter so the composition reads.
+  const mk = (name, me, x, y) => {
+    const e = document.createElement('div'); e.className = `tt${me ? ' me' : ''}`;
+    e.innerHTML = `<i class="sh"></i><img src="/art/toast-butter.webp" alt=""><span class="nm">${name}</span>`;
+    sc.append(e); return { e, x, y, vy: 0, f: 1, ground: true, drop: 0 };
+  };
+  const me = mk('You', true, 520, 0);
+  const ben = mk('Ben', false, 560, 0); ben.f = -1;
+  const keys = new Set();
+  addEventListener('keydown', (ev) => {
+    const k = ev.key.toLowerCase();
+    if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) ev.preventDefault();
+    if (k === 'p') return toggle();
+    if (k === 'e') return use();
+    keys.add(k);
+  });
+  addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
+
+  function use() {
+    for (const s of room.stations || []) {
+      if (Math.abs(me.x - s.x) > s.reach) continue;
+      const st = R.stations[s.id]; if (!st) continue;
+      st.el.classList.remove('hit'); void st.el.offsetWidth; st.el.classList.add('hit');
+      const f = document.createElement('div'); f.className = 'sfx'; f.textContent = s.id === 'bell' ? 'ding!' : '🔥';
+      f.style.cssText = `left:${s.x}px;bottom:${me.y + 100}px`; sc.append(f); setTimeout(() => f.remove(), 900);
+    }
+  }
+
+  const SPEED = 330, G = 1900, JUMP = 760;
+  let last = performance.now();
+  const step = (t) => {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const l = keys.has('a') || keys.has('arrowleft'), r = keys.has('d') || keys.has('arrowright');
+    me.x = Math.max(20, Math.min(980, me.x + ((r ? 1 : 0) - (l ? 1 : 0)) * SPEED * dt));
+    if (l !== r) me.f = r ? 1 : -1;
+    if ((keys.has('w') || keys.has('arrowup') || keys.has(' ')) && me.ground) { me.vy = JUMP; me.ground = false; }
+    if ((keys.has('s') || keys.has('arrowdown')) && me.ground && me.y > 0) { me.drop = 0.25; me.ground = false; }
+    me.drop = Math.max(0, me.drop - dt);
+    const prev = me.y;
+    if (!me.ground) { me.vy -= G * dt; me.y += me.vy * dt; }
+    let floorY = 0;
+    if (me.vy <= 0 && !me.drop) for (const p of plats) if (me.x >= p.x0 && me.x <= p.x1 && prev >= p.y - 1 && me.y <= p.y) floorY = Math.max(floorY, p.y);
+    // walking off the edge of something drops you
+    if (me.ground && me.y > 0 && !plats.some((p) => me.x >= p.x0 && me.x <= p.x1 && Math.abs(me.y - p.y) < 2)) me.ground = false;
+    if (!me.ground && me.vy <= 0 && me.y <= floorY) { me.y = floorY; me.vy = 0; me.ground = true; }
+    me.e.style.transform = `translate(${me.x}px,${-me.y}px)`; me.e.style.setProperty('--f', me.f); me.e.style.zIndex = 5;
+    ben.e.style.transform = `translate(${ben.x}px,${-ben.y}px)`; ben.e.style.setProperty('--f', ben.f);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  window.__room = { R, me, ben, plats: () => plats };
+})();
+</script>
+</body>
+</html>

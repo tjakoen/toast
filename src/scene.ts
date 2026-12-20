@@ -5,7 +5,13 @@
 export type Station = { id: string; x: number; reach: number };
 /** x and w are percent of the prop, y is the old percent of its drawn height, top is the surface height in arena units: the one number the server and the screen both use. */
 export type Platform = { x: number; w: number; y: number; top: number };
-export type Part = { kind: 'img' | 'fire' | 'steam' | 'smoke' | 'glow' | 'bell'; x: number; y: number; w: number; src?: string; ring?: string; station?: string };
+/**
+ * A clip is a strip of equal frames laid side by side in one picture, played at a steady rate. Anything that
+ * moves in place (a fire, a steam wisp, later a toast running) is a clip. Optional: glow is a halo colour,
+ * rise is a drift upward that fades in and out while it plays.
+ */
+export type Clip = { src: string; frames: number; w: number; h: number; fps: number; glow?: string; rise?: { px: number; seconds: number } };
+export type Part = { kind: 'img' | 'clip' | 'smoke' | 'glow' | 'bell'; clip?: string; delay?: number; x: number; y: number; w: number; src?: string; ring?: string; station?: string };
 export type Prop = { id: string; x: number; w: number; h?: number; base?: boolean; flip?: boolean; parts: Part[]; platforms?: Platform[] };
 export type WallLayer = { kind: 'sprite' | 'sway' | 'beam' | 'dust'; x: number; y: number; w: number; h?: number; src?: string; tilt?: number; themes?: Record<string, string> };
 export type Scene = {
@@ -13,6 +19,7 @@ export type Scene = {
   title: string;
   games: string[];
   bg: Record<string, string>;
+  clips?: Record<string, Clip>;
   board: { width: number; top: number; hang: [number, number]; slate: [number, number, number, number]; tray?: boolean };
   floorY: number;
   wall: WallLayer[];
@@ -20,7 +27,7 @@ export type Scene = {
   floor: Prop[];
 };
 
-const PART_KINDS = new Set(['img', 'fire', 'steam', 'smoke', 'glow', 'bell']);
+const PART_KINDS = new Set(['img', 'clip', 'smoke', 'glow', 'bell']);
 const WALL_KINDS = new Set(['sprite', 'sway', 'beam', 'dust']);
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -41,6 +48,12 @@ export function validateScene(input: unknown): string[] {
     if (!Array.isArray(b.hang) || b.hang.length !== 2) errs.push('board.hang must be two chain positions.');
   }
   if (!isNum(s.floorY) || s.floorY < 0 || s.floorY > 0.5) errs.push('floorY must be a fraction between 0 and 0.5.');
+  for (const [name, c] of Object.entries(s.clips ?? {})) {
+    if (!c.src) errs.push(`Clip "${name}" has no src.`);
+    if (!Number.isInteger(c.frames) || c.frames < 2) errs.push(`Clip "${name}" needs at least 2 frames.`);
+    if (![c.w, c.h, c.fps].every(isNum) || c.w <= 0 || c.h <= 0 || c.fps <= 0) errs.push(`Clip "${name}" needs a positive frame width, height and fps.`);
+    if (c.rise && (!isNum(c.rise.px) || !isNum(c.rise.seconds) || c.rise.seconds <= 0)) errs.push(`Clip "${name}" has a rise without px and seconds.`);
+  }
   (s.wall ?? []).forEach((l, i) => {
     if (!WALL_KINDS.has(l.kind)) errs.push(`wall[${i}] has an unknown kind "${l.kind}".`);
     if (![l.x, l.y, l.w].every(isNum)) errs.push(`wall[${i}] needs numeric x, y and w.`);
@@ -54,6 +67,7 @@ export function validateScene(input: unknown): string[] {
     if (![p.x, p.w].every(isNum) || p.w <= 0) errs.push(`Prop "${p.id}" needs a numeric x and a positive w.`);
     for (const part of p.parts ?? []) {
       if (!PART_KINDS.has(part.kind)) errs.push(`Prop "${p.id}" has a part of unknown kind "${part.kind}".`);
+      if (part.kind === 'clip' && !(part.clip && s.clips?.[part.clip])) errs.push(`Prop "${p.id}" plays a clip that is not defined ("${part.clip}").`);
       if (part.kind === 'img' && !part.src) errs.push(`Prop "${p.id}" has an img part without a src.`);
       if (part.station) played.add(part.station);
     }

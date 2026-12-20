@@ -39,6 +39,22 @@ describe('room manifests', () => {
   }
 });
 
+describe('clips', () => {
+  const base = { id: 'x', title: 'X', games: ['g'], bg: { day: 'a.webp' }, board: { width: 0.5, top: 0, hang: [0.1, 0.9], slate: [0.1, 0.1, 0.8, 0.8] }, floorY: 0.06, wall: [], stations: [] };
+  test('a part may only play a clip the scene defines', () => {
+    const errs = validateScene({ ...base, floor: [{ id: 'p', x: 0, w: 100, parts: [{ kind: 'clip', clip: 'fire', x: 0, y: 0, w: 10 }] }] });
+    expect(errs.join(' ')).toContain('not defined');
+  });
+  test('a clip needs frames, a size and a rate', () => {
+    const errs = validateScene({ ...base, clips: { fire: { src: 'f.webp', frames: 1, w: 0, h: 10, fps: 0 } }, floor: [] });
+    expect(errs.join(' ')).toContain('at least 2 frames');
+    expect(errs.join(' ')).toContain('positive frame width');
+  });
+  test('a well formed clip passes', () => {
+    expect(validateScene({ ...base, clips: { fire: { src: 'f.webp', frames: 4, w: 10, h: 10, fps: 8 } }, floor: [{ id: 'p', x: 0, w: 100, parts: [{ kind: 'clip', clip: 'fire', x: 0, y: 0, w: 10 }] }] })).toEqual([]);
+  });
+});
+
 describe('scene check', () => {
   test('it names what is wrong in words', () => {
     expect(validateScene(null)).toEqual(['The scene is not an object.']);

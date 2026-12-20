@@ -33,7 +33,9 @@ The server and the toasts live in arena units, so a station such as the bell has
 
 Wall layers: sprite (a picture, with an optional themes map to swap per season), sway (a hanging lantern that swings from its top ring, with an optional glow), beam (a slow shaft of light), dust (drifting motes).
 
-Floor props: each has an x and a width in arena units and a list of parts. A part is img (a picture, the first one with base true sets the prop's height), fire, steam, glow (a station's light), or bell (a station that swaps to a ringing frame). A prop that is a flat row of pieces, such as the counter, sets its own height with h. Parts are placed in percent of the prop. A prop that can be stood on lists platforms: each has x and w in percent of the prop and top as the height of the walking surface in arena units. The browser and the server both stand on top, so they cannot disagree. Set flip to mirror a prop and its platforms together.
+Clips: the scene file has a clips map. A clip is a strip of equal frames in one picture, with src, frames, w and h (one frame's size), fps, and optionally glow (a halo colour) and rise (px and seconds, a drift upward that fades in and out). A part of kind clip names one with its clip field and may set delay. The bakery's oven fire and counter steam are clips. Smoke is still a particle emitter and moves onto the engine with the renderer in step 4.
+
+Floor props: each has an x and a width in arena units and a list of parts. A part is img (a picture, the first one with base true sets the prop's height), clip (a moving strip, see below), smoke (a puff emitter), glow (a station's light), or bell (a station that swaps to a ringing frame). A prop that is a flat row of pieces, such as the counter, sets its own height with h. Parts are placed in percent of the prop. A prop that can be stood on lists platforms: each has x and w in percent of the prop and top as the height of the walking surface in arena units. The browser and the server both stand on top, so they cannot disagree. Set flip to mirror a prop and its platforms together.
 
 ## Adding a room
 

@@ -23,7 +23,7 @@ It is not a general game engine. It has no physics beyond what the arena already
 
 1. Done: the scene schema (src/scene.ts), with a test that loads every room file against it.
 2. Done: platforms carry a surface height in arena units, and arena.ts reads them through surfacesOf, so the server validates standing. Stations and item spots still live in both places, with a test that they match.
-3. Define the clip format and move the toast, the oven fire and the smoke onto it.
+3. Partly done: the clip format is in the scene file and the oven fire and counter steam play from it. Still to move: the toast's own animations (run, jump, land, wave, cheer) and the smoke emitter.
 4. Move the town camera into the renderer next to the room camera.
 5. Build the asset command, then use it to produce the next room.
 6. Run the 150 player crowd test and decide whether the renderer needs a canvas path.

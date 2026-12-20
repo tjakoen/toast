@@ -9,6 +9,27 @@
     "halloween": "bg-halloween.webp",
     "christmas": "bg-christmas.webp"
   },
+  "clips": {
+    "fire": {
+      "src": "fire-strip.webp",
+      "frames": 4,
+      "w": 181.5,
+      "h": 165,
+      "fps": 9,
+      "glow": "rgb(255 150 40 / 0.8)"
+    },
+    "steam": {
+      "src": "steam-strip.webp",
+      "frames": 4,
+      "w": 175,
+      "h": 165,
+      "fps": 5.7,
+      "rise": {
+        "px": 26,
+        "seconds": 2.8
+      }
+    }
+  },
   "board": {
     "width": 0.66,
     "top": 0.03,
@@ -104,10 +125,11 @@
           "w": 64
         },
         {
-          "kind": "fire",
+          "kind": "clip",
           "x": 29,
           "y": 43,
-          "w": 42
+          "w": 42,
+          "clip": "fire"
         },
         {
           "kind": "smoke",
@@ -232,11 +254,12 @@
           "w": 9.5
         },
         {
-          "kind": "steam",
+          "kind": "clip",
           "x": 57,
           "y": -48.1,
           "w": 9,
-          "delay": -1.2
+          "delay": -1.2,
+          "clip": "steam"
         },
         {
           "kind": "bell",

@@ -74,10 +74,14 @@
         if (part.kind === 'img') {
           e = el('img', first && p.base ? 'rk-base' : 'rk-part', first && p.base ? '' : pos);
           e.src = url(part.src); e.alt = '';
-        } else if (part.kind === 'fire') {
-          e = el('i', 'rk-fire', pos + `background-image:url(${url('fire-strip.webp')})`);
-        } else if (part.kind === 'steam') {
-          e = el('i', 'rk-steam', pos + `background-image:url(${url('steam-strip.webp')});animation-delay:0s,${part.delay || 0}s`);
+        } else if (part.kind === 'clip') {
+          // A clip is a strip of equal frames played at a steady rate. The scene file says how many, how big
+          // and how fast, so a new moving thing is data, not CSS.
+          const c = room.clips[part.clip];
+          e = el('i', 'rk-clip' + (c.rise ? ' rises' : ''), pos + `aspect-ratio:${c.w}/${c.h};background-image:url(${url(c.src)});background-size:${c.frames * 100}% 100%;` +
+            `--end:${(c.frames / (c.frames - 1)) * 100}%;` + (c.glow ? `filter:drop-shadow(0 0 6px ${c.glow});` : '') +
+            `animation:rk-clip ${c.frames / c.fps}s steps(${c.frames}) infinite${c.rise ? `,rk-rise ${c.rise.seconds}s linear infinite;--rise:${c.rise.px}px;opacity:0` : ''};` +
+            (part.delay ? `animation-delay:0s,${part.delay}s;` : ''));
         } else if (part.kind === 'smoke') {
           e = el('div', 'rk-smoke', pos);
           for (let i = 0; i < 5; i++) e.append(el('i', '', `animation-delay:${-i * 1.3}s;left:${(i % 3) * 22 + 6}%`));

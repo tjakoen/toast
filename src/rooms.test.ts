@@ -39,6 +39,32 @@ describe('room manifests', () => {
   }
 });
 
+describe('room packs', () => {
+  const ART = new URL('../assets/art/rooms/', import.meta.url).pathname;
+  const packs = readdirSync(ART, { withFileTypes: true }).filter((d) => d.isDirectory() && existsSync(`${ART}${d.name}/pack.json`)).map((d) => d.name);
+  test('the bakery has a pack', () => expect(packs).toContain('bakery'));
+  for (const id of packs) {
+    const pack = JSON.parse(readFileSync(`${ART}${id}/pack.json`, 'utf8'));
+    test(`${id}: every operation is known and names a source sheet that exists`, () => {
+      const missing: string[] = [];
+      for (const op of pack.ops) {
+        expect(['backdrop', 'pieces', 'crop', 'strip']).toContain(op.op);
+        if (!op.optional && !existsSync(`${ART}${id}/${op.src}`)) missing.push(op.src);
+      }
+      expect(missing).toEqual([]);
+    });
+    test(`${id}: every clip the pack cuts is in the scene file with matching frames`, () => {
+      const room = JSON.parse(readFileSync(`${ROOT}${id}/room.json`, 'utf8'));
+      for (const op of pack.ops.filter((o: { op: string; clip?: unknown }) => o.op === 'strip' && o.clip)) {
+        const c = room.clips?.[op.clip.key];
+        expect(c).toBeDefined();
+        expect(c.frames).toBe(op.centers.length);
+        expect(c.src).toBe(`${op.name}.webp`);
+      }
+    });
+  }
+});
+
 describe('toast rig', () => {
   const rig = JSON.parse(readFileSync(new URL('../public/town/toast-rig.json', import.meta.url).pathname, 'utf8'));
   test('the shipped rig is sound and has every move the arena plays', () => {

@@ -48,7 +48,7 @@ body[data-theme="halloween"] .rk-beam { filter: hue-rotate(200deg); }
 @keyframes rk-off { from, to { opacity: 0; } }
 @keyframes rk-on { from, to { opacity: 1; } }
 .rk-debug .rk-plat { position: absolute; height: 3px; background: #ff3d7f; box-shadow: 0 0 0 1px #fff; }
-@media (prefers-reduced-motion: reduce) { .rk-sway, .rk-glow, .rk-beam, .rk-dust, .rk-fire, .rk-oven-glow, .rk-steam, .rk-smoke i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rk-sway, .rk-glow, .rk-beam, .rk-dust, .rk-fire, .rk-oven-glow, .rk-steam, .rk-smoke i { animation: none; } .rk-smoke i:first-child { opacity: 0.5; transform: translate(10px, -40px) scale(1.6); } }
 
 /* ---- Game feel: one light, one grade, shadows that ground things, and a room that reacts. ---- */
 .rk-board { animation: rk-board-idle 7s ease-in-out infinite alternate; transform: none; }
@@ -94,5 +94,5 @@ body[data-theme="halloween"] .rk-beam { filter: hue-rotate(200deg); }
 
 /* Smoke from the chimney: soft puffs that rise, widen and thin out. */
 .rk-smoke { position: absolute; aspect-ratio: 1; }
-.rk-smoke i { position: absolute; bottom: 0; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(120 108 98 / 0.62), rgb(120 108 98 / 0) 68%); opacity: 0; filter: blur(2px); animation: rk-smoke 6.5s ease-out infinite; }
-@keyframes rk-smoke { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 12% { opacity: 0.75; } 100% { transform: translate(40px, -210px) scale(2.6); opacity: 0; } }
+.rk-smoke i { position: absolute; bottom: 0; width: 90%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 252 246 / 1), rgb(250 244 234 / 0.85) 45%, rgb(250 244 234 / 0) 72%); opacity: 0; filter: blur(1.5px) drop-shadow(0 0 4px rgb(90 70 50 / 0.55)); animation: rk-smoke 6.5s ease-out infinite; }
+@keyframes rk-smoke { 0% { transform: translate(0, 0) scale(0.5); opacity: 0; } 12% { opacity: 0.75; } 100% { transform: translate(26px, -95px) scale(2.2); opacity: 0; } }

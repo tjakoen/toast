@@ -138,14 +138,14 @@
       const vw = innerWidth, vh = innerHeight;
       let s, tx, ty;
       if (play) {
-        const wh = Math.round(vh * 0.42);
-        const u = Math.min(1.2, Math.max(0.8, vw / 340)); // screen pixels per arena unit
-        s = u / UNIT;
+        // The whole phone is the room. The floor sits just above the controls, the board hangs over the
+        // wall, and the camera follows your toast.
+        s = vh / STAGE.h;
         const cx = camX === undefined ? 500 : camX;
-        tx = Math.min(0, Math.max(vw - STAGE.w * s, vw / 2 - cx * u));
-        ty = wh - 36 - STAGE.h * (1 - (room.floorY || 0.06)) * s;
-        css.setProperty('--scene-h', `${wh}px`);
-        root.style.cssText = `height:${wh}px;top:auto;bottom:0`;
+        tx = Math.min(0, Math.max(vw - STAGE.w * s, vw / 2 - cx * UNIT * s));
+        ty = (vh - 104) - STAGE.h * (1 - (room.floorY || 0.06)) * s;
+        css.setProperty('--scene-h', '104px');
+        root.style.cssText = 'background:#7a5230';
       } else {
         s = Math.min(vw / STAGE.w, vh / STAGE.h);
         tx = (vw - STAGE.w * s) / 2; ty = (vh - STAGE.h * s) / 2;

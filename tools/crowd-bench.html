@@ -1,0 +1,30 @@
+<!-- Crowd render benchmark. Served by tools/bench-crowd.ts; do not ship. See docs/engine.md step 6. -->
+<!doctype html><meta charset=utf-8><link rel=stylesheet href="/styles/room-kit.css"><body style="margin:0;background:#222;overflow:hidden">
+<script src="/town/room.js"></script>
+<script>
+// Crowd render benchmark. Moves N toasts every frame the way arena.js does (translate per toast),
+// once as DOM elements with a body, two legs, a shadow and a name tag, once drawn on one canvas.
+const IMG = '/art/toast-plain.webp';
+const res = {};
+function stats(a){ a=[...a].sort((x,y)=>x-y); return {avg:+(a.reduce((s,v)=>s+v,0)/a.length).toFixed(1), p95:+a[Math.floor(a.length*.95)].toFixed(1), max:+a[a.length-1].toFixed(1), n:a.length}; }
+function run(mode, N, ms){
+  return new Promise(async (done)=>{
+    const wrap=document.createElement('div'); wrap.style.cssText='position:fixed;inset:0';
+    document.body.append(wrap);
+    const ppl=Array.from({length:N},(_,i)=>({x:Math.random()*1000,y:Math.random()*120,vx:(Math.random()-.5)*300,ph:Math.random()*6}));
+    let draw;
+    if(mode==='dom'){
+      const room = await ToastRoom.load('bakery'); const R=ToastRoom.scene(room,{role:'host'}); wrap.append(R.root); R.setTheme('day'); R.fit(500);
+      const els=ppl.map((p,i)=>{const e=document.createElement('div');e.className='ap';e.innerHTML='<div class="sh"></div><div class="fl"><img src="'+IMG+'" width=64></div><span class="nt">Player '+i+'</span>';R.floor.append(e);return e;});
+      draw=(t)=>{ppl.forEach((p,i)=>{p.x+=p.vx/60; if(p.x<0||p.x>1000)p.vx*=-1; els[i].style.transform='translate('+p.x.toFixed(1)+'px,'+(-(p.y+Math.abs(Math.sin(t/200+p.ph))*30)).toFixed(1)+'px)'; els[i].style.zIndex=1000-Math.round(p.y);});};
+    } else {
+      const c=document.createElement('canvas'); c.width=1920;c.height=1080; c.style.cssText='width:100%;height:100%'; wrap.append(c); const g=c.getContext('2d');
+      const img=new Image(); img.src=IMG; await img.decode(); g.font='15px serif';
+      draw=(t)=>{g.clearRect(0,0,1920,1080); ppl.forEach((p,i)=>{p.x+=p.vx/60; if(p.x<0||p.x>1000)p.vx*=-1; const x=p.x*1.92, y=1000-(p.y+Math.abs(Math.sin(t/200+p.ph))*30); g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x,1000,28,6,0,0,7); g.fill(); g.drawImage(img,x-32,y-64,64,64); g.fillStyle='#3E2414'; g.fillRect(x-30,y-84,60,18); g.fillStyle='#FBEFD2'; g.fillText('P'+i,x-24,y-70);});};
+    }
+    const dts=[]; let last=performance.now(), t0=last;
+    (function f(t){ const dt=t-last; last=t; if(t-t0>600) dts.push(dt); const w0=performance.now(); draw(t); (f.work=f.work||[]).push(performance.now()-w0); if(t-t0<ms) requestAnimationFrame(f); else {wrap.remove(); done({frame:stats(dts), script:stats(f.work)});} })(performance.now()); 
+  });
+}
+(async()=>{ for(const N of [30,60,150]) for(const m of ['dom','canvas']) { res[m+N]=await run(m,N,3600); } window.RES=res; document.title='done'; const t=document.createElement('pre'); t.style.cssText='position:fixed;left:8px;top:8px;margin:0;padding:10px;background:#000c;color:#9f9;font:13px monospace;z-index:99'; t.textContent=Object.entries(res).map(([k,v])=>k.padEnd(8)+' frame avg '+v.frame.avg+'ms p95 '+v.frame.p95+'ms max '+v.frame.max+'ms | script avg '+v.script.avg+'ms p95 '+v.script.p95+'ms').join('\n'); document.body.append(t); })();
+</script>

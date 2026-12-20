@@ -385,7 +385,19 @@
 
   const viewport = () => { const r = stage.getBoundingClientRect(); return { w: r.width, h: r.height, l: r.left, t: r.top }; };
 
-  /** The whole town in view: the host screen, and a phone that has not got a toast yet. */
+  /** Fit the ground and everything standing on it: tall buildings reach above the ground's top edge. */
+  function townExtent() {
+    const ground = root.querySelector('.ground');
+    let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    for (const el of [ground, ...root.querySelectorAll('.bb')]) {
+      const q = el.getBoundingClientRect();
+      if (!q.width) continue;
+      L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom);
+    }
+    return { left: L, top: T, width: R - L, height: B - T };
+  }
+
+  /** The whole town in view: the map, and a phone that has not got a toast yet. */
   function fit() {
     const v = viewport();
     if (!v.w || !v.h) return;
@@ -395,16 +407,7 @@
       ground.dataset.tap = '1';
       ground.addEventListener('pointerdown', (e) => { if (me.seen) me.go = { x: Math.min(Math.max(e.offsetX, 0), meta.world.w), y: Math.min(Math.max(e.offsetY, 0), meta.world.h), at: performance.now() }; });
     }
-    // Fit the ground and everything standing on it: tall buildings reach above the ground's top edge.
-    const extent = () => {
-      let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
-      for (const el of [ground, ...root.querySelectorAll('.bb')]) {
-        const q = el.getBoundingClientRect();
-        if (!q.width) continue;
-        L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom);
-      }
-      return { left: L, top: T, width: R - L, height: B - T };
-    };
+    const extent = townExtent;
     // The host keeps clear of its HUD at the top and, on a tall screen, of the control tray at the bottom.
     let inT = 0, inB = 0;
     if (role === 'host') {
@@ -420,6 +423,7 @@
     camera.y += v.t + inT + ah / 2 - (r.top + r.height / 2);
     applyCamera();
     camera.fitted = true;
+    camera.fitZ = camera.z;
   }
 
   function followZoom() {
@@ -433,10 +437,48 @@
       camera.intro = performance.now();
       fit();
       camera.z0 = camera.z;
+    } else if (role === 'host') {
+      // The host frames the action, like a game camera, and opens on the whole town to glide in from.
+      fit();
+      camera.mode = 'frame';
     } else {
       camera.mode = 'fit';
       fit();
     }
+  }
+
+  /** The host's camera: frame everyone's toast, as close as the crowd allows. The map shows the whole town. */
+  function frameStep() {
+    const v = viewport();
+    if (!v.w || !v.h) return;
+    const inT = v.w <= 900 ? 108 : 70;
+    let inB = 0;
+    const tray = document.getElementById('stage');
+    if (v.h > v.w && tray) inB = tray.getBoundingClientRect().height + 28;
+    const aw = v.w, ah = Math.max(120, v.h - inT - inB);
+    let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    if (camera.map) {
+      const r = townExtent();
+      L = r.left; T = r.top; R = r.left + r.width; B = r.top + r.height;
+    } else {
+      for (const en of entries.values()) {
+        const q = en.el.querySelector('.bb')?.getBoundingClientRect();
+        if (!q || !q.width) continue;
+        L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom);
+      }
+      if (L === Infinity) return;
+      const pad = 320 * camera.z;
+      L -= pad; R += pad; T -= pad * 0.9; B += pad * 0.45;
+    }
+    const w = Math.max(1, R - L), h = Math.max(1, B - T);
+    const lo = camera.fitZ || 0.3;
+    const hi = Math.min(1.5, Math.max(lo * 1.6, 1.1 * Math.min(v.w / 1280, v.h / 720)));
+    let tz = camera.z * Math.min(aw / w, ah / h) * (camera.map ? 0.97 : 1);
+    if (!camera.map) tz = Math.min(hi, Math.max(lo, tz));
+    camera.z += (tz - camera.z) * 0.07;
+    camera.x += (v.l + aw / 2 - (L + w / 2)) * 0.09;
+    camera.y += (v.t + inT + ah / 2 - (T + h / 2)) * 0.09;
+    applyCamera();
   }
 
   function followStep(now) {
@@ -516,6 +558,7 @@
       }
     }
     if (camera.mode === 'follow') followStep(now);
+    else if (camera.mode === 'frame') frameStep();
     clockTick();
     requestAnimationFrame(loop);
   }
@@ -566,7 +609,8 @@
       hud.innerHTML = `
         <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px"><span class="tit">TOAST</span><span style="font-size:24px">Toast Town</span></div>
         <div class="hud plq lead" style="height:28px;font-size:20px" aria-live="polite"><span class="lead-text"></span></div>
-        <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>`;
+        <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>
+        <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="left:14px;top:84px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>`;
     } else {
       hud.innerHTML = `
         <div class="ui top">
@@ -592,6 +636,20 @@
     ui.leadText = hud.querySelector('.lead-text');
     ui.mini = hud.querySelector('.mini');
     if (role === 'play') wireControls(hud);
+    if (role === 'host') {
+      const btn = hud.querySelector('.mapbtn');
+      const toggleMap = () => {
+        camera.map = !camera.map;
+        btn.setAttribute('aria-pressed', String(camera.map));
+        btn.lastChild.textContent = camera.map ? ' Follow' : ' Map';
+      };
+      btn.addEventListener('click', toggleMap);
+      btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMap(); } });
+      window.addEventListener('keydown', (e) => {
+        const t = document.activeElement;
+        if ((e.key === 'm' || e.key === 'M') && !e.metaKey && !e.ctrlKey && !e.altKey && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) && !hidden && camera.mode === 'frame') toggleMap();
+      });
+    }
   }
 
   function wireControls(hud) {
@@ -741,7 +799,7 @@
     if (hidden && !ready && !shownEarly) { shownEarly = true; hidden = false; mount.hidden = false; document.body.classList.add('in-town'); }
   });
   document.body.addEventListener('htmx:wsClose', () => { sock = null; me.seen = false; });
-  window.addEventListener('resize', () => { if (ready && !hidden) { if (camera.mode === 'fit') fit(); } });
+  window.addEventListener('resize', () => { if (ready && !hidden) { if (camera.mode === 'fit') fit(); else if (camera.mode === 'frame') { fit(); camera.mode = 'frame'; } } });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (ready && !hidden && camera.mode === 'fit') fit(); }, 200));
 
   boot().catch((e) => { console.error('Toast Town failed to load', e); });

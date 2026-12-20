@@ -33,7 +33,7 @@
     for (const l of room.wall || []) {
       let e;
       if (l.kind === 'sprite' || l.kind === 'sway') {
-        e = el('div', `rk-l rk-${l.kind}`, `left:${frac(l.x)};top:${frac(l.y)};width:${frac(l.w)};${l.delay ? `animation-delay:${l.delay}s;` : ''}`);
+        e = el('div', `rk-l rk-${l.kind}`, `left:${frac(l.x)};top:${frac(l.y)};width:${frac(l.w)};${l.tilt ? `transform:perspective(1100px) rotateY(${l.tilt}deg);transform-origin:${l.tilt < 0 ? '0' : '100%'} 50%;` : ''}${l.delay ? `animation-delay:${l.delay}s;` : ''}`);
         const img = el('img'); img.src = url(l.src); img.alt = '';
         if (l.themes) { img.dataset.base = url(l.src); img.dataset.themes = JSON.stringify(Object.fromEntries(Object.entries(l.themes).map(([k, v]) => [k, url(v)]))); themed.push(img); }
         e.append(img);
@@ -55,8 +55,8 @@
       const board = el('div', 'rk-board', `left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px`);
       for (const h of b.hang || [0.206, 0.79]) board.append(el('i', 'rk-hang', `left:${frac(h)};background-image:url(${url('chain.webp')})`));
       const frame = el('img', 'rk-frame'); frame.src = url('board.webp'); frame.alt = '';
-      const tray = el('img', 'rk-tray'); tray.src = url('tray.webp'); tray.alt = '';
-      board.append(frame, tray);
+      board.append(frame);
+      if (b.tray !== false) { const tray = el('img', 'rk-tray'); tray.src = url('tray.webp'); tray.alt = ''; board.append(tray); }
       stage.append(board);
     }
 

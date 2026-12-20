@@ -330,7 +330,7 @@ body.has-arena[data-role="play"] .stage .take { font-size: 1.5em; overflow-wrap:
 body.has-arena[data-role="host"]::after { display: none; }
 body.has-arena[data-role="play"]::after { display: none; }
 /* The page's rem is the board's size on the host, so every line of chalk grows with the room. */
-html:has(body.has-arena[data-role="host"]) { font-size: calc(var(--slate-w, 720px) / 40 * var(--fit, 1)); }
+html:has(body.has-arena[data-role="host"]) { font-size: calc(var(--slate-w, 720px) / 36 * var(--fit, 1)); }
 body.has-arena[data-role="host"] .stage .eyebrow { font-size: 0.95rem; }
 body.has-arena[data-role="host"] .stage h2 { font-size: 2.3rem; }
 body.has-arena[data-role="host"] .stage .take { font-size: 3rem; line-height: 1.15; }

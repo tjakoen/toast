@@ -372,6 +372,29 @@
     b.addEventListener('pointerleave', up);
   }
 
+  // Full screen board: the host can fill the whole screen with the board, for a big room or a projector.
+  if (role !== 'play') {
+    const fs = document.createElement('button');
+    fs.type = 'button'; fs.className = 'fsbtn'; fs.hidden = true;
+    fs.setAttribute('aria-pressed', 'false'); fs.title = 'Full screen board (F11 or Esc to leave)';
+    fs.innerHTML = '<span aria-hidden="true">&#x26F6;</span> Full screen';
+    document.body.appendChild(fs);
+    const setFull = (on2) => {
+      document.body.classList.toggle('board-full', on2);
+      fs.setAttribute('aria-pressed', String(on2));
+      fs.lastChild.textContent = on2 ? ' Exit' : ' Full screen';
+      if (on2 && document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      if (!on2 && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      requestAnimationFrame(() => requestAnimationFrame(fitText));
+    };
+    fs.addEventListener('click', () => setFull(!document.body.classList.contains('board-full')));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('board-full')) setFull(false); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('board-full')) setFull(false);
+    });
+    new MutationObserver(() => { fs.hidden = !document.body.classList.contains('has-arena'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
   // The host's board has a fixed amount of slate. A long take shrinks its own chalk until it fits.
   function fitText() {
     const st = document.getElementById('stage');

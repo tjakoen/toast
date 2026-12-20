@@ -125,6 +125,21 @@
       return platforms;
     }
 
+    // On a screen that is not 16 by 9 the stage letterboxes. The bars carry on the picture's own top and bottom
+    // edge colours, so the ceiling and the floorboards seem to run on past the frame.
+    function edges() {
+      try {
+        const w = bg.naturalWidth, h = bg.naturalHeight;
+        if (!w) return;
+        const c = document.createElement('canvas'); c.width = c.height = 1;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        const avg = (sy, sh) => { g.clearRect(0, 0, 1, 1); g.drawImage(bg, 0, sy, w, sh, 0, 0, 1, 1); const d = g.getImageData(0, 0, 1, 1).data; return `rgb(${d[0]} ${d[1]} ${d[2]})`; };
+        root.style.setProperty('--rk-top', avg(0, Math.max(2, h * 0.01)));
+        root.style.setProperty('--rk-bot', avg(h - Math.max(2, h * 0.01), Math.max(2, h * 0.01)));
+      } catch { /* a tainted canvas leaves the bars the default brown */ }
+    }
+    bg.addEventListener('load', edges);
+
     function setTheme(t) {
       bg.src = url((room.bg && (room.bg[t] || room.bg.day)) || 'bg-day.webp');
       for (const img of themed) { const m = JSON.parse(img.dataset.themes); img.src = m[t] || img.dataset.base; }

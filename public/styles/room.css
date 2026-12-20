@@ -352,3 +352,20 @@ body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .
 body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.45rem; }
 body.has-arena[data-role="host"] .stage:has(.bars) > h2 { display: none; }
 body.has-arena[data-role="host"] .stage:has(.bars) .take { font-size: 2.3rem; }
+
+/* Full screen board: the slate grows to fill the screen inside a wooden frame, chalk scaled to match. */
+body.has-arena[data-role="host"] .fsbtn {
+  position: fixed; right: 14px; top: 112px; z-index: 70; cursor: pointer; pointer-events: auto;
+  font: 400 1.05rem Redaction, Georgia, serif; color: #FBEFD2; padding: 4px 12px; border-radius: 8px;
+  background: linear-gradient(#8A5A32, #5E3A1E); border: 2px solid #3E2414; box-shadow: 0 2px 0 #3E2414;
+}
+body.has-arena[data-role="host"] .fsbtn:hover { filter: brightness(1.12); }
+html:has(body.board-full) { font-size: calc(96vw / 36 * var(--fit, 1)); }
+body.board-full[data-role="host"] .stage {
+  left: 2vw; top: 3vh; width: 96vw; height: 94vh; z-index: 60;
+  background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.07), transparent 60%), linear-gradient(180deg, #34503F, #2A4234);
+  border: 14px solid #7A4A25; border-radius: 10px; box-shadow: 0 0 0 4px #3E2414, 0 20px 60px rgb(0 0 0 / 0.6); filter: none;
+}
+body.board-full[data-role="host"] .stage .take { font-size: 3.4rem; }
+body.board-full[data-role="host"] .stage .bar, body.board-full[data-role="host"] .stage .bar * { font-size: 1.9rem; }
+body.board-full .fsbtn { top: 14px; z-index: 80; }

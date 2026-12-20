@@ -1,41 +1,277 @@
 {
   "id": "bakery",
   "title": "The bakery",
-  "games": ["hot-takes"],
-  "bg": { "day": "bg-day.webp", "halloween": "bg-halloween.webp", "christmas": "bg-christmas.webp" },
-  "board": { "width": 0.47, "top": 0.085, "hang": [0.206, 0.79] },
-  "floorY": 0.10,
-  "wall": [
-    { "kind": "sprite", "src": "window.webp", "x": 0.865, "y": 0.17, "w": 0.115, "themes": { "halloween": "window-halloween.webp", "christmas": "window-christmas.webp" } },
-    { "kind": "sway", "src": "lantern.webp", "x": 0.205, "y": 0.13, "w": 0.036, "glow": true },
-    { "kind": "sway", "src": "lantern.webp", "x": 0.76, "y": 0.13, "w": 0.036, "glow": true, "delay": -3 },
-    { "kind": "beam", "x": 0.6, "y": 0.22, "w": 0.34, "h": 0.64, "from": "right" },
-    { "kind": "dust", "x": 0.66, "y": 0.4, "w": 0.2 }
+  "games": [
+    "hot-takes"
   ],
-  "stations": [ { "id": "oven", "x": 110, "reach": 90 }, { "id": "bell", "x": 820, "reach": 90 } ],
+  "bg": {
+    "day": "bg-day.webp",
+    "halloween": "bg-halloween.webp",
+    "christmas": "bg-christmas.webp"
+  },
+  "board": {
+    "width": 0.48,
+    "top": 0.05,
+    "hang": [
+      0.206,
+      0.79
+    ]
+  },
+  "floorY": 0.06,
+  "wall": [
+    {
+      "kind": "sprite",
+      "src": "window.webp",
+      "x": 0.865,
+      "y": 0.17,
+      "w": 0.115,
+      "themes": {
+        "halloween": "window-halloween.webp",
+        "christmas": "window-christmas.webp"
+      }
+    },
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.205,
+      "y": 0.13,
+      "w": 0.036,
+      "glow": true
+    },
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.76,
+      "y": 0.13,
+      "w": 0.036,
+      "glow": true,
+      "delay": -3
+    },
+    {
+      "kind": "beam",
+      "x": 0.6,
+      "y": 0.22,
+      "w": 0.34,
+      "h": 0.64,
+      "from": "right"
+    },
+    {
+      "kind": "dust",
+      "x": 0.66,
+      "y": 0.4,
+      "w": 0.2
+    }
+  ],
+  "stations": [
+    {
+      "id": "oven",
+      "x": 110,
+      "reach": 90
+    },
+    {
+      "id": "bell",
+      "x": 745,
+      "reach": 90
+    }
+  ],
   "floor": [
-    { "id": "oven", "x": 15, "w": 200, "base": true, "parts": [
-      { "kind": "img", "src": "oven.webp", "x": 0, "y": 0, "w": 100 },
-      { "kind": "glow", "station": "oven", "x": 18, "y": 36, "w": 64 },
-      { "kind": "fire", "x": 34, "y": 49, "w": 32 },
-      { "kind": "steam", "x": 38, "y": -4, "w": 26 } ] },
-    { "id": "sacks", "x": 0, "w": 105, "parts": [ { "kind": "img", "src": "sacks.webp", "x": 0, "y": 0, "w": 100 } ], "base": true },
-    { "id": "stairs-left", "x": 205, "w": 105, "base": true, "flip": true, "parts": [ { "kind": "img", "src": "step-stool.webp", "x": 0, "y": 0, "w": 100 } ],
-      "platforms": [ { "x": 5, "w": 55, "y": 73 }, { "x": 42, "w": 58, "y": 36 } ] },
-    { "id": "counter", "x": 315, "w": 570, "h": 146, "parts": [
-      { "kind": "img", "src": "counter-end-l.webp", "x": 0, "y": 0, "w": 25 },
-      { "kind": "img", "src": "counter-mid.webp", "x": 25, "y": 0, "w": 25 },
-      { "kind": "img", "src": "counter-case.webp", "x": 50, "y": 0, "w": 25 },
-      { "kind": "img", "src": "counter-end-r.webp", "x": 75, "y": 0, "w": 25 },
-      { "kind": "img", "src": "dough.webp", "x": 4, "y": -8, "w": 11 },
-      { "kind": "img", "src": "toaster.webp", "x": 22, "y": -15, "w": 8 },
-      { "kind": "img", "src": "cloche.webp", "x": 38, "y": -16, "w": 8 },
-      { "kind": "img", "src": "basket-baguette.webp", "x": 58, "y": -27, "w": 6.5 },
-      { "kind": "img", "src": "basket-loaf.webp", "x": 66, "y": -15, "w": 9 },
-      { "kind": "steam", "x": 62, "y": -52, "w": 9, "delay": -1.2 },
-      { "kind": "bell", "station": "bell", "src": "bell.webp", "ring": "bell-ring.webp", "x": 86, "y": -6, "w": 5 } ],
-      "platforms": [ { "x": 0, "w": 100, "y": 88 } ] },
-    { "id": "stairs-right", "x": 890, "w": 110, "base": true, "parts": [ { "kind": "img", "src": "crates.webp", "x": 0, "y": 0, "w": 100 } ],
-      "platforms": [ { "x": 3, "w": 62, "y": 76 }, { "x": 60, "w": 40, "y": 50 } ] }
+    {
+      "id": "oven",
+      "x": 15,
+      "w": 200,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "oven.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        },
+        {
+          "kind": "glow",
+          "station": "oven",
+          "x": 18,
+          "y": 36,
+          "w": 64
+        },
+        {
+          "kind": "fire",
+          "x": 34,
+          "y": 49,
+          "w": 32
+        },
+        {
+          "kind": "steam",
+          "x": 38,
+          "y": -4,
+          "w": 26
+        }
+      ]
+    },
+    {
+      "id": "sacks",
+      "x": 0,
+      "w": 105,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "sacks.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "base": true
+    },
+    {
+      "id": "stairs-left",
+      "x": 205,
+      "w": 105,
+      "base": true,
+      "flip": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "step-stool.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "platforms": [
+        {
+          "x": 5,
+          "w": 55,
+          "y": 73
+        },
+        {
+          "x": 42,
+          "w": 58,
+          "y": 36
+        }
+      ]
+    },
+    {
+      "id": "counter",
+      "x": 320,
+      "w": 520,
+      "h": 134,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "counter-end-l.webp",
+          "x": 0,
+          "y": 0,
+          "w": 25
+        },
+        {
+          "kind": "img",
+          "src": "counter-mid.webp",
+          "x": 25,
+          "y": 0,
+          "w": 25
+        },
+        {
+          "kind": "img",
+          "src": "counter-case.webp",
+          "x": 50,
+          "y": 0,
+          "w": 25
+        },
+        {
+          "kind": "img",
+          "src": "counter-end-r.webp",
+          "x": 75,
+          "y": 0,
+          "w": 25
+        },
+        {
+          "kind": "img",
+          "src": "dough.webp",
+          "x": 4,
+          "y": -8,
+          "w": 11
+        },
+        {
+          "kind": "img",
+          "src": "toaster.webp",
+          "x": 20,
+          "y": -15,
+          "w": 8
+        },
+        {
+          "kind": "img",
+          "src": "cloche.webp",
+          "x": 34,
+          "y": -16,
+          "w": 8
+        },
+        {
+          "kind": "img",
+          "src": "basket-baguette.webp",
+          "x": 50,
+          "y": -27,
+          "w": 7
+        },
+        {
+          "kind": "img",
+          "src": "basket-loaf.webp",
+          "x": 58,
+          "y": -15,
+          "w": 9.5
+        },
+        {
+          "kind": "steam",
+          "x": 57,
+          "y": -52,
+          "w": 9,
+          "delay": -1.2
+        },
+        {
+          "kind": "bell",
+          "station": "bell",
+          "src": "bell.webp",
+          "ring": "bell-ring.webp",
+          "x": 77,
+          "y": -6,
+          "w": 5.5
+        }
+      ],
+      "platforms": [
+        {
+          "x": 0,
+          "w": 100,
+          "y": 88
+        }
+      ]
+    },
+    {
+      "id": "stairs-right",
+      "x": 845,
+      "w": 120,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "crates.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "platforms": [
+        {
+          "x": 3,
+          "w": 62,
+          "y": 76
+        },
+        {
+          "x": 60,
+          "w": 40,
+          "y": 50
+        }
+      ]
+    }
   ]
 }

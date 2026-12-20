@@ -22,7 +22,7 @@
   .tt .sh { position: absolute; left: 50%; bottom: -5px; width: 52px; height: 10px; margin-left: -26px; border-radius: 50%; background: rgb(0 0 0 / 0.3); }
   .sfx { position: absolute; font: 700 20px Redaction, Georgia, serif; color: #FFF3C4; text-shadow: 0 2px 0 #3E2414; animation: pop 0.9s ease-out forwards; z-index: 6; }
   @keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-40px); } }
-  #bar { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 12px; background: rgb(35 22 12 / 0.82); color: #FBEFD2; font: 400 14px Redaction, Georgia, serif; max-width: 96vw; }
+  #bar { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 20; font-size: 12px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px 10px; border-radius: 12px; background: rgb(35 22 12 / 0.82); color: #FBEFD2; font: 400 14px Redaction, Georgia, serif; max-width: 96vw; }
   #bar button { font: inherit; color: #3B2414; background: #F3D58A; border: 2px solid #3E2414; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
   #bar button[aria-pressed="true"] { background: #fff3c4; outline: 2px solid #F6D36B; }
   #bar span { align-self: center; opacity: 0.9; }
@@ -68,7 +68,7 @@
   // Scale: the floor is 1000 units across; the room's floor line sits a tenth up from the bottom.
   let k = 1;
   const fit = () => {
-    k = Math.min(innerWidth / 1000, innerHeight / 700);
+    k = Math.min(innerWidth, innerHeight * 16 / 9) / 1000;
     sc.style.transform = `translateX(${(innerWidth - 1000 * k) / 2}px) scale(${k})`;
     sc.style.bottom = `${(room.floorY || 0.1) * innerHeight}px`;
   };

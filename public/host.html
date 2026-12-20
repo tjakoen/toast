@@ -9,11 +9,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
 <link rel="stylesheet" href="styles/toast.css">
 <link rel="stylesheet" href="styles/oven.css">
-<link rel="stylesheet" href="styles/bakery.css"><link rel="stylesheet" href="styles/room.css">
+<link rel="stylesheet" href="styles/bakery.css"><link rel="stylesheet" href="styles/room.css"><link rel="stylesheet" href="styles/room-kit.css">
 <script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
 <script src="town/town.js" defer></script>
+<script src="town/room.js" defer></script>
 <script src="town/arena.js" defer></script>
 <style>
   body { margin: 0; min-height: 100vh; background: var(--toast-grass); color: var(--ink); }
@@ -90,6 +91,7 @@
 </style>
 </head>
 <body class="oven oven-host" hx-ext="ws">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chalk" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feComponentTransfer in="d"><feFuncA type="table" tableValues="0 0.82 0.94 1"/></feComponentTransfer></filter></svg>
 <div id="town" data-role="host" hidden></div>
 <div id="arena" data-role="host" hidden></div>
 <main>

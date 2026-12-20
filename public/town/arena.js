@@ -3,9 +3,10 @@
 // hidden #arena-state fragment. This script draws it, and moves your own toast ahead of the room
 // the way the town does: the phone predicts, the room keeps the limits.
 (() => {
-  const W = 1000, H = 340;
-  const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 200, SEND_MS = 90;
-  const STATIONS = [{ id: 'bell', x: 500, reach: 90, label: 'ring the bell' }, { id: 'oven', x: 880, reach: 90, label: 'stoke the oven' }];
+  const W = 1000;
+  const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 300, SEND_MS = 90;
+  const LABEL = { bell: 'ring the bell', oven: 'stoke the oven' };
+  let STATIONS = [];
   const ITEM = { pepper: '🌶️', butter: '🧈' };
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
   const EMOTES = ['wave', 'cheer', 'hop'];
@@ -15,70 +16,34 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #arena{position:fixed;left:0;right:0;bottom:0;z-index:40;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;
-      background:linear-gradient(180deg,#5a3a20 0,#3a2413 55%,#2a1a0e 100%);border-top:4px solid var(--toast-trim,#D9B25C);box-shadow:0 -10px 24px rgba(0,0,0,.35)}
+    #arena{position:fixed;left:0;right:0;bottom:0;z-index:40;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:none}
     #arena[hidden]{display:none}
-    #arena .sc{position:absolute;left:0;bottom:0;width:${W}px;height:${H}px;transform-origin:0 100%}
-    #arena .wall{position:absolute;left:0;right:0;bottom:30px;top:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 46px)}
-    #arena .floor{position:absolute;left:-400px;right:-400px;bottom:0;height:30px;background:linear-gradient(180deg,#8B5A33,#5E3B22);border-top:4px solid var(--toast-trim,#D9B25C);box-shadow:0 -3px 0 #3E2414}
-    #arena .pr{position:absolute;bottom:28px;z-index:0;pointer-events:none}
-    #arena .pr img{display:block;max-width:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
-    #arena .pr.stack{width:170px;height:80px}
-    #arena .pr.stack .sk{position:absolute;left:0;bottom:0;width:104px}
-    #arena .pr.stack .br{position:absolute;left:92px;bottom:0;width:56px}
-    #arena .pr.ctr{width:250px;height:190px}
-    #arena .pr.ctr .cn{position:absolute;left:0;bottom:0;width:250px}
-    #arena .pr.ctr .bk{position:absolute;bottom:72px}
-    #arena .pr.ctr .bk.a{left:14px;width:34px}
-    #arena .pr.ctr .bk.b{left:158px;width:44px}
-    #arena .pr.ctr .bk.c{left:204px;width:40px}
-    #arena .pr.ctr .bell{position:absolute;left:50%;bottom:72px;width:40px;height:36px;margin-left:-20px;transform-origin:50% 100%}
-    #arena .pr.ctr .bell img{position:absolute;left:50%;bottom:0;width:100%;transform:translateX(-50%)}
-    #arena .pr.ctr .bell .b{width:116%;opacity:0}
-    #arena .pr.stove{width:118px;height:212px}
-    #arena .pr.stove .ov{position:absolute;left:0;bottom:0;width:118px}
-    #arena .pr .fire{position:absolute;left:34%;top:49%;width:32%;aspect-ratio:181.5/165;background:url(/rooms/bakery/fire-strip.webp) 0 0/400% 100% no-repeat;animation:arfire .45s steps(4) infinite;filter:drop-shadow(0 0 6px rgba(255,150,40,.8))}
-    @keyframes arfire{to{background-position-x:133.333%}}
-    #arena .pr.stove .mouth{position:absolute;left:18%;top:36%;width:64%;aspect-ratio:1;border-radius:50%;mix-blend-mode:screen;background:radial-gradient(circle,rgba(255,170,70,.5),rgba(255,140,40,.18) 55%,rgba(255,140,40,0) 72%);animation:arglow 1.6s ease-in-out infinite alternate}
-    @keyframes arglow{from{transform:scale(.96);opacity:.75}to{transform:scale(1.05);opacity:1}}
-    #arena .pr .steam{position:absolute;width:30px;aspect-ratio:175/165;background:url(/rooms/bakery/steam-strip.webp) 0 0/400% 100% no-repeat;animation:arsteam .7s steps(4) infinite,ardrift 2.8s linear infinite;opacity:0}
-    #arena .pr.stove .steam{left:42%;top:-8px}
-    #arena .pr.ctr .steam{left:150px;bottom:112px;width:34px;animation-delay:0s,-1.2s}
-    @keyframes arsteam{to{background-position-x:133.333%}}
-    @keyframes ardrift{0%{transform:translateY(0);opacity:0}15%{opacity:.85}100%{transform:translateY(-22px);opacity:0}}
-    #arena .bell.hit{animation:arbell .5s ease-out}
-    #arena .bell.hit .a{animation:arbellrest .2s linear}
-    #arena .bell.hit .b{animation:arbellring .2s linear}
-    @keyframes arbell{0%{transform:scale(1.12,.88)}30%{transform:scale(.94,1.1)}60%{transform:scale(1.03,.97)}100%{transform:scale(1)}}
-    @keyframes arbellrest{from,to{opacity:0}}
-    @keyframes arbellring{from,to{opacity:1}}
-    #arena .mouth.hit{animation:arflame .9s ease-out}
-    @keyframes arflame{0%{transform:scale(1.5);opacity:1;background:radial-gradient(circle,rgba(255,230,140,.95),rgba(255,160,40,.55) 55%,rgba(255,160,40,0) 75%)}100%{transform:scale(1);opacity:.75}}
-    #arena .sfx{position:absolute;left:50%;top:-52px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none}
-    #arena .chip{position:absolute;bottom:225px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
-    #arena .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
-    #arena .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
-    #arena .sp.off{opacity:0;transform:scale(.3)}
+    .rk-floor .sfx{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none;z-index:9}
+    #arena .chip,.rk-floor .chip{position:absolute;bottom:130px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
+    .rk-floor .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
+    .rk-floor .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+    .rk-floor .sp.off{opacity:0;transform:scale(.3)}
     @keyframes arbob{50%{translate:0 -6px}}
-    #arena .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
-    #arena .ap .fl{position:relative;transform:scaleX(var(--f,1));transform-origin:50% 100%;transition:transform .12s}
-    #arena .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
-    #arena .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
-    #arena .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
-    #arena .ap .it{position:absolute;left:50%;top:-56px;margin-left:-15px;font-size:26px;animation:arbob 1s ease-in-out infinite}
-    #arena .ap .em{position:absolute;left:50%;top:-34px;margin-left:-22px;font-size:40px;pointer-events:none;animation:arem 1.4s ease-out forwards;z-index:4}
+    .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
+    .rk-floor .ap .fl{position:relative;transform:scaleX(var(--f,1));transform-origin:50% 100%;transition:transform .12s}
+    .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
+    .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
+    .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
+    .rk-floor .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
+    .rk-floor .ap .it{position:absolute;left:50%;top:-56px;margin-left:-15px;font-size:26px;animation:arbob 1s ease-in-out infinite}
+    .rk-floor .ap .em{position:absolute;left:50%;top:-34px;margin-left:-22px;font-size:40px;pointer-events:none;animation:arem 1.4s ease-out forwards;z-index:4}
     @keyframes arem{0%{opacity:0;transform:translateY(8px) scale(.4)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
-    #arena .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
+    .rk-floor .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
     @keyframes arpop{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:translateY(-30px) scale(1.4)}}
-    #arena .ap .tw .lg{transition:none}
-    #arena .ap.run .tw .lg.L{animation:arleg .3s ease-in-out infinite alternate}
-    #arena .ap.run .tw .lg.R{animation:arleg .3s ease-in-out -.3s infinite alternate}
-    #arena .ap.air .tw .lg.L{transform:rotate(-26deg)}
-    #arena .ap.air .tw .lg.R{transform:rotate(26deg)}
+    .rk-floor .ap .tw .lg{transition:none}
+    .rk-floor .ap.run .tw .lg.L{animation:arleg .3s ease-in-out infinite alternate}
+    .rk-floor .ap.run .tw .lg.R{animation:arleg .3s ease-in-out -.3s infinite alternate}
+    .rk-floor .ap.air .tw .lg.L{transform:rotate(-26deg)}
+    .rk-floor .ap.air .tw .lg.R{transform:rotate(26deg)}
     @keyframes arleg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
-    #arena .ap.punch .fl{animation:arpunch .26s ease-out}
+    .rk-floor .ap.punch .fl{animation:arpunch .26s ease-out}
     @keyframes arpunch{40%{transform:scaleX(var(--f,1)) translateX(calc(var(--f,1) * 16px)) rotate(calc(var(--f,1) * 8deg))}}
-    #arena .ap.stun .fl{animation:arstun .5s ease-in-out infinite;filter:saturate(.6)}
+    .rk-floor .ap.stun .fl{animation:arstun .5s ease-in-out infinite;filter:saturate(.6)}
     @keyframes arstun{25%{rotate:-12deg}75%{rotate:12deg}}
     #arena .pad{position:absolute;bottom:8px;display:none;gap:10px;z-index:3}
     #arena .pad.l{left:10px}#arena .pad.r{right:10px}
@@ -92,38 +57,35 @@
   `;
   document.head.appendChild(css);
 
-  mount.innerHTML = `<div class="sc"><div class="wall"></div><div class="floor"></div></div>`
-    + (role === 'play' ? `<div class="pad l"><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button></div>
+  mount.innerHTML = (role === 'play' ? `<div class="pad l"><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button></div>
        <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button><button data-k="emote" aria-label="Emote">👋</button></div>` : '')
-    + `<div class="hint">A D or ← → run · W ↑ space jump · F punch · E item or station · H wave · C cheer · V hop</div>`;
-  const sc = mount.querySelector('.sc');
-  // The wall of the room: window, shelves, a pan rack and two swaying lanterns, behind the board.
-  // They are page furniture, so they live outside the arena and never take a touch.
-  const wall = document.createElement('div');
-  wall.className = 'rp';
-  wall.setAttribute('aria-hidden', 'true');
-  wall.innerHTML = '<div class="beam"></div><div class="win"></div><img class="sh1" src="/rooms/bakery/shelf-jar.webp" alt=""><img class="sh2" src="/rooms/bakery/shelf-tins.webp" alt="">'
-    + '<img class="rack" src="/rooms/bakery/rack.webp" alt=""><div class="lan l"><img src="/rooms/bakery/lantern.webp" alt=""><b></b></div><div class="lan r"><img src="/rooms/bakery/lantern.webp" alt=""><b></b></div>'
-    + '<i class="dust"></i>';
-  document.body.prepend(wall);
-  // The bakery's own things, standing on the floor of the room: a flour shelf, the counter with its
-  // bell, and the oven. The room does not stop at the board; this is the same place.
-  const props = document.createElement('div');
-  props.innerHTML = `
-    <div class="pr stack" style="left:60px"><img class="sk" src="/rooms/bakery/sacks.webp" alt=""><img class="br" src="/rooms/bakery/barrel.webp" alt=""></div>
-    <div class="pr ctr" style="left:375px"><img class="cn" src="/rooms/bakery/counter.webp" alt="">
-      <img class="bk a" src="/rooms/bakery/basket-baguette.webp" alt=""><img class="bk b" src="/rooms/bakery/basket-croissant.webp" alt=""><img class="bk c" src="/rooms/bakery/basket-loaf.webp" alt="">
-      <i class="steam"></i><b class="bell"><img class="a" src="/rooms/bakery/bell.webp" alt=""><img class="b" src="/rooms/bakery/bell-ring.webp" alt=""></b></div>
-    <div class="pr stove" style="left:821px"><img class="ov" src="/rooms/bakery/oven.webp" alt=""><b class="mouth"></b><i class="fire"></i><i class="steam"></i></div>
-    <span class="chip" hidden></span>`;
-  sc.append(...props.children);
-  const stationEl = { bell: sc.querySelector('.bell'), oven: sc.querySelector('.mouth') };
-  const chip = sc.querySelector('.chip');
+    + `<div class="hint">A D or ← → run · W ↑ space jump · S drop · F punch · E item or station · H wave · C cheer · V hop</div>`;
+  document.body.dataset.role = role === 'play' ? 'play' : 'host';
+
+  // The room: one scene (backdrop, wall, board, furniture, toasts) built from /rooms/<id>/room.json.
+  // Until it arrives there is nothing to stand on, so the first update waits for it.
+  const ROOM_ID = new URLSearchParams(location.search).get('room') || 'bakery';
+  let R = null, sc = null, chip = null, plats = [], pending = null;
+  const stationEl = {};
   const stationAt = {};
   const spotEls = new Map();
   const people = new Map();
   let state = null, toastFn = null, on = false;
   const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, punchAt: 0 };
+
+  window.ToastRoom.load(ROOM_ID).then((room) => {
+    R = window.ToastRoom.scene(room, { role });
+    sc = R.floor;
+    chip = document.createElement('span'); chip.className = 'chip'; chip.hidden = true; sc.append(chip);
+    STATIONS = (room.stations || []).map((t) => ({ ...t, label: LABEL[t.id] || t.id }));
+    for (const [id, st] of Object.entries(R.stations)) stationEl[id] = st.el;
+    R.root.hidden = true;
+    document.body.prepend(R.root);
+    const img = [...R.floor.querySelectorAll('img')].map((i) => i.decode().catch(() => {}));
+    Promise.all(img).then(() => { plats = R.resolvePlatforms(); });
+    R.setTheme(document.body.dataset.theme || 'day');
+    if (pending) { const q = pending; pending = null; apply(q); }
+  });
 
   // ---------------------------------------------------------------- reading the room's fragment
   const num = (v) => Number(v) || 0;
@@ -138,21 +100,18 @@
   }
 
   function layout() {
-    const vh = window.innerHeight, vw = window.innerWidth;
-    // The host shows the whole floor. A phone is too narrow for that, so it zooms in and follows you.
-    k = role === 'play' ? Math.min(0.78, (0.3 * vh) / H) : Math.min(vw / W, (0.38 * vh) / H);
-    mount.style.height = `${Math.round(H * k)}px`;
-    document.documentElement.style.setProperty('--arena-h', on ? `${Math.round(H * k)}px` : '0px');
     document.body.classList.toggle('has-arena', on);
-    place();
+    if (R) { R.root.hidden = !on; if (on) place(true); }
+    const h = role === 'play' && on ? getComputedStyle(document.documentElement).getPropertyValue('--scene-h') : '0px';
+    mount.style.height = h.trim() || '0px';
+    document.documentElement.style.setProperty('--arena-h', role === 'play' && on ? mount.style.height : '0px');
   }
-  let k = 1, cam = 0;
-  function place() {
-    const vw = window.innerWidth, total = W * k;
-    const want = role === 'play' && me.seen ? me.x * k - vw / 2 : (total - vw) / 2;
-    const target = total <= vw ? (total - vw) / 2 : Math.min(Math.max(want, 0), total - vw);
-    cam += (target - cam) * (total <= vw ? 1 : 0.2);
-    sc.style.transform = `translateX(${(-cam).toFixed(1)}px) scale(${k})`;
+  let cam = 500;
+  function place(snap) {
+    if (!R) return;
+    const want = role === 'play' && me.seen ? me.x : 500;
+    cam = snap ? want : cam + (want - cam) * 0.2;
+    R.fit(cam);
   }
   window.addEventListener('resize', layout);
 
@@ -178,7 +137,7 @@
     f.className = 'sfx';
     f.textContent = id === 'bell' ? 'ding!' : '🔥';
     f.style.top = id === 'bell' ? '-30px' : '-14px';
-    el.parentElement.appendChild(f);
+    (el.parentElement || sc).appendChild(f);
     setTimeout(() => f.remove(), 900);
   }
 
@@ -200,11 +159,13 @@
   }
 
   function apply(s) {
+    if (!R) { pending = s; return; }
     state = s;
-    document.body.dataset.theme = document.getElementById('stage')?.dataset.roomTheme || '';
+    { const th = document.getElementById('stage')?.dataset.roomTheme || ''; if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; R.setTheme(th === 'oven' ? 'day' : th); } }
     if (s.on !== on) {
       on = s.on;
       mount.hidden = !on;
+      R.root.hidden = !on;
       layout();
       if (!on) { for (const e of people.values()) e.el.remove(); people.clear(); me.seen = false; return; }
     }
@@ -246,7 +207,7 @@
       let el = spotEls.get(sp.id);
       if (!el) { el = document.createElement('div'); el.className = 'sp'; el.textContent = '🎁'; sc.appendChild(el); spotEls.set(sp.id, el); }
       el.style.left = `${sp.x}px`;
-      el.style.bottom = `${30 + sp.y + 4}px`;
+      el.style.bottom = `${sp.y + 4}px`;
       el.classList.toggle('off', !sp.on);
     }
   }
@@ -257,7 +218,15 @@
   }
 
   // ---------------------------------------------------------------- your own toast
-  function groundAt() { return 0; } // an open floor: nothing to land on but the floor
+  // The floor, and the one-way platforms the room's furniture makes: you land on them from above and pass
+  // through from below. Holding down for a moment lets you drop through.
+  let dropUntil = 0;
+  function groundAt(x, y) {
+    if (performance.now() < dropUntil) return 0;
+    let g = 0;
+    for (const p of plats) if (x >= p.x0 && x <= p.x1 && p.y <= y + 2 && p.y > g) g = p.y;
+    return g;
+  }
 
   function send(msg) {
     const room = document.getElementById('room');
@@ -282,10 +251,11 @@
       if (vx) me.f = vx < 0 ? -1 : 1;
       me.x = Math.min(Math.max(me.x + vx * SPEED * dt, 0), W);
       const ground = groundAt(me.x, me.y);
+      if (me.keys.has('down') && me.y > 0 && me.y <= ground + 1) { dropUntil = performance.now() + 260; }
       if (me.keys.has('up') && !me.stun && me.y <= ground + 1 && me.vy === 0) me.vy = JUMP;
       me.vy -= GRAVITY * dt;
       let ny = me.y + me.vy * dt;
-      const g2 = groundAt(me.x, Math.max(me.y, ny));
+      const g2 = groundAt(me.x, me.y);
       if (me.vy <= 0 && ny <= g2) { ny = g2; me.vy = 0; }
       me.y = Math.min(ny, MAXY);
       if (me.y >= MAXY && me.vy > 0) me.vy = 0;
@@ -297,7 +267,7 @@
     if (role === 'play' && me.seen) {
       const st = !me.item && me.y < 90 ? STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach) : null;
       chip.hidden = !st;
-      if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; }
+      if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; chip.style.bottom = `${me.y + 120}px`; }
     }
     for (const [id, e] of people) {
       const isMe = role === 'play' && id === state.you && me.seen;
@@ -310,13 +280,13 @@
       e.el.classList.toggle('run', moving && !air);
       e.el.classList.toggle('air', air);
       e.el.style.setProperty('--f', f);
-      e.el.style.transform = `translate(${e.x.toFixed(1)}px,${(-(30 + e.y)).toFixed(1)}px)`;
+      e.el.style.transform = `translate(${e.x.toFixed(1)}px,${(-e.y).toFixed(1)}px)`;
       e.el.style.zIndex = String(Math.round(1000 - e.y) + (isMe ? 2 : 0));
     }
   }
 
   // ---------------------------------------------------------------- input
-  const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up' };
+  const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up', ArrowDown: 'down', s: 'down', S: 'down' };
   const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); };
 
   function punch() {
@@ -359,12 +329,24 @@
     b.addEventListener('pointerleave', up);
   }
 
+  // The host's board has a fixed amount of slate. A long take shrinks its own chalk until it fits.
+  function fitText() {
+    const st = document.getElementById('stage');
+    if (!st || role === 'play' || !on) return;
+    const root = document.documentElement.style;
+    let f = 1;
+    root.setProperty('--fit', f);
+    for (let i = 0; i < 12 && st.scrollHeight > st.clientHeight + 1; i++) { f *= 0.92; root.setProperty('--fit', f.toFixed(3)); }
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(fitText));
+
   // ---------------------------------------------------------------- start
   const seenNode = (n) => (n.nodeType === 1 ? (n.id === 'arena-state' ? n : n.querySelector?.('#arena-state')) : null);
   new MutationObserver((records) => {
     for (const r of records) for (const n of r.addedNodes) {
       const el = seenNode(n);
       if (el) apply(parse(el));
+      if (n.nodeType === 1 && (n.id === 'stage' || n.querySelector?.('#stage'))) requestAnimationFrame(fitText);
     }
   }).observe(document.body, { childList: true, subtree: true });
   const first = document.getElementById('arena-state');

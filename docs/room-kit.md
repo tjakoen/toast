@@ -40,9 +40,11 @@ Floor props: each has an x and a width in arena units and a list of parts. A par
 1. Generate the five pictures in docs/art-prompts.md (shell, props, board, effects, season passes) and save the sheets in assets/art/rooms/<id>/.
 2. Copy tools/art/room-assets.py's sections for the new sheets and run it: python3 tools/art/room-assets.py <id>. It writes the cut sprites, the fire and steam strips and the backdrops to public/rooms/<id>/.
 3. Write room.json by copying the bakery's and changing the names, the positions and the stations.
-4. Open /rooms/preview.html?room=<id> through any static server on the public folder, press P to see the platforms, walk a toast over every surface, and move numbers until it feels right.
+4. Run the game (bun run dev), open a host screen and a phone, and add ?room=<id> to the arena's page address to load that room. Walk a toast over every surface and move numbers until it feels right.
 5. Run the tests. src/rooms.test.ts checks that every file a manifest names exists and every number is in range.
 
 ## What is wired and what is not
 
-The assembler and the preview are done and the bakery is the worked example. The live game still draws its older bakery room from arena.js. Moving it onto the assembler is the next step, and it needs three things on the server: stations per room instead of the two fixed ones, platforms back in the arena rules (they were removed when the board and floor became one room), and the room id in the arena fragment so a phone and the host load the same room.
+The live game runs on the assembler. The host and the phones both build one scene from the manifest: the backdrop, the wall, the board, the furniture and the toasts are one 1920 by 1080 picture that scales as a single piece, so a prop is always the size of the room around it. A phone shows a window onto the floor that follows its toast, at the same proportions. The board's slate is where the game's own text is laid, and the page's rem is sized from it, so the chalk grows with the room.
+
+What is not done: the server still has one set of stations and one set of item spots (the bakery's), so the room id is read from the page address and not yet sent by the server. Platforms are resolved in the browser from the manifest and the server does not check them; it only bounds height at 300 units. Both change when a second room exists.

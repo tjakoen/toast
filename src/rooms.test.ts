@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { STATIONS } from './arena.ts';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 // Every room in public/rooms is a folder with a room.json. This keeps a room from naming a picture
@@ -26,6 +27,9 @@ describe('room manifests', () => {
       const played = new Set<string>();
       for (const p of room.floor ?? []) for (const part of p.parts ?? []) if (part.station) played.add(part.station);
       for (const s of room.stations ?? []) { expect(played.has(s.id)).toBe(true); expect(s.x).toBeGreaterThan(0); expect(s.x).toBeLessThan(1000); }
+    });
+    if (id === 'bakery') test('bakery: the stations match the rules the server enforces', () => {
+      expect(room.stations.map((s: { id: string; x: number; reach: number }) => ({ id: s.id, x: s.x, reach: s.reach }))).toEqual(STATIONS.map((s) => ({ id: s.id, x: s.x, reach: s.reach })));
     });
     test(`${id}: platforms stay inside their prop`, () => {
       for (const p of room.floor ?? []) for (const q of p.platforms ?? []) { expect(q.x).toBeGreaterThanOrEqual(0); expect(q.x + q.w).toBeLessThanOrEqual(100); expect(q.y).toBeGreaterThan(0); expect(q.y).toBeLessThanOrEqual(100); }

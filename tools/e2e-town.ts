@@ -42,7 +42,7 @@ async function ready() {
 const art = new Map<string, { body: Buffer; type: string }>();
 async function share(ctx: BrowserContext) {
   ctx.setDefaultTimeout(240_000); // a cold wrangler dev is slow; the pages themselves are quick
-  await ctx.route(/\/(art|town|styles)\//, async (route) => {
+  await ctx.route(/\/(art|town|styles|rooms)\//, async (route) => {
     const url = route.request().url();
     let hit = art.get(url);
     if (!hit) {
@@ -193,10 +193,12 @@ try {
   await host.waitForFunction(() => /Hot Takes/.test(document.querySelector('#stage')?.textContent ?? ''), null, { timeout: 5_000 });
 
   // The arena runs under the game: both toasts are in it, a phone runs, and a punch dazes the other toast.
-  await host.waitForFunction(() => document.querySelectorAll('#arena .ap').length >= 2, null, { timeout: 15_000 });
+  await host.waitForFunction(() => document.querySelectorAll('.rk-floor .ap').length >= 2, null, { timeout: 15_000 });
   check(true, 'the arena shows both toasts under the game');
+  await host.waitForFunction(() => [...document.querySelectorAll('.rk-scene img')].every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0), null, { timeout: 120_000 });
+  check(true, 'the room painted: backdrop, wall, board and furniture are all loaded');
   const arenaX = (page: Page, name: string) => page.evaluate((n) => {
-    for (const el of document.querySelectorAll('#arena .ap')) if ((el.querySelector('.nt') as HTMLElement).textContent!.startsWith(n)) return parseFloat(/translate\(([-\d.]+)px/.exec((el as HTMLElement).style.transform)![1]!);
+    for (const el of document.querySelectorAll('.rk-floor .ap')) if ((el.querySelector('.nt') as HTMLElement).textContent!.startsWith(n)) return parseFloat(/translate\(([-\d.]+)px/.exec((el as HTMLElement).style.transform)![1]!);
     return -1;
   }, name);
   const ax0 = await arenaX(host, 'Ana');
@@ -205,6 +207,7 @@ try {
   await ana.keyboard.up('d');
   check((await arenaX(host, 'Ana')) > ax0 + 100 || ax0 >= 880, 'D runs Ana across the arena');
   await shot(host, 'town-host-arena');
+  await shot(ana, 'town-phone-arena');
   await shot(host, 'town-host-game');
 
   // Play the game out and land back in town.

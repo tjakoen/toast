@@ -1,10 +1,14 @@
 // The room kit's assembler. A room is a folder, /rooms/<id>/, with a room.json that says what hangs on
-// its walls and what stands on its floor. This file turns that into elements, and nothing else in the
-// app knows what a bakery is. See docs/room-kit.md for the format and for how to add a room.
+// its walls and what stands on its floor. This file turns that into one scene: a 1920 by 1080 stage
+// holding the backdrop, the wall, the board, the floor props and the toasts, scaled as a single piece.
+// Nothing in the scene scales on its own, so the furniture is always the size of the room around it.
+// See docs/room-kit.md for the format and for how to add a room.
 (() => {
   const el = (tag, cls, css) => { const e = document.createElement(tag); if (cls) e.className = cls; if (css) e.style.cssText = css; return e; };
   const at = (n) => `${n}%`;
   const frac = (n) => `${(n * 100).toFixed(3)}%`;
+  const STAGE = { w: 1920, h: 1080 };
+  const UNIT = STAGE.w / 1000; // stage pixels per arena unit
 
   async function load(id) {
     const r = await fetch(`/rooms/${id}/room.json`);
@@ -12,19 +16,24 @@
     return { id, ...(await r.json()) };
   }
 
-  function build(room) {
+  function scene(room, opts = {}) {
     const url = (f) => `/rooms/${room.id}/${f}`;
     const themed = [];
     const stations = {};
     const platforms = [];
+    const play = opts.role === 'play';
 
-    // ---- the wall: layers placed in fractions of the picture, behind the board
+    const root = el('div', 'rk-scene');
+    root.setAttribute('aria-hidden', 'true');
+    const stage = el('div', 'rk-stage', `width:${STAGE.w}px;height:${STAGE.h}px`);
+    const bg = el('img', 'rk-bg'); bg.alt = ''; stage.append(bg);
+
+    // ---- the wall: layers placed in fractions of the stage
     const wall = el('div', 'rk-wall');
-    wall.setAttribute('aria-hidden', 'true');
     for (const l of room.wall || []) {
       let e;
       if (l.kind === 'sprite' || l.kind === 'sway') {
-        e = el(l.kind === 'sway' ? 'div' : 'div', `rk-l rk-${l.kind}`, `left:${frac(l.x)};top:${frac(l.y)};width:${frac(l.w)};${l.delay ? `animation-delay:${l.delay}s;` : ''}`);
+        e = el('div', `rk-l rk-${l.kind}`, `left:${frac(l.x)};top:${frac(l.y)};width:${frac(l.w)};${l.delay ? `animation-delay:${l.delay}s;` : ''}`);
         const img = el('img'); img.src = url(l.src); img.alt = '';
         if (l.themes) { img.dataset.base = url(l.src); img.dataset.themes = JSON.stringify(Object.fromEntries(Object.entries(l.themes).map(([k, v]) => [k, url(v)]))); themed.push(img); }
         e.append(img);
@@ -36,9 +45,24 @@
       }
       if (e) wall.append(e);
     }
+    stage.append(wall);
 
-    // ---- the floor: props in arena units (0 to 1000 across), standing on the floor line
-    const floor = el('div', 'rk-floor');
+    // ---- the board: a painted object on two chains, with a tray. Only the host sees it; the game's own
+    // text is laid over its slate by the page (see slate() below).
+    const b = room.board || {};
+    const bw = (b.width || 0.56) * STAGE.w, bx = (STAGE.w - bw) / 2, by = (b.top || 0.035) * STAGE.h, bh = bw * 611 / 1000;
+    if (!play) {
+      const board = el('div', 'rk-board', `left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px`);
+      for (const h of b.hang || [0.206, 0.79]) board.append(el('i', 'rk-hang', `left:${frac(h)};background-image:url(${url('chain.webp')})`));
+      const frame = el('img', 'rk-frame'); frame.src = url('board.webp'); frame.alt = '';
+      const tray = el('img', 'rk-tray'); tray.src = url('tray.webp'); tray.alt = '';
+      board.append(frame, tray);
+      stage.append(board);
+    }
+
+    // ---- the floor: props in arena units (0 to 1000 across), standing on the floor line. Toasts live
+    // here too, so they are in the same space as the props they stand on.
+    const floor = el('div', 'rk-floor', `top:${STAGE.h * (1 - (room.floorY || 0.06))}px;transform:scale(${UNIT})`);
     for (const p of room.floor || []) {
       const box = el('div', `rk-prop ${p.flip ? 'flip' : ''}`, `left:${p.x}px;width:${p.w}px;${p.h ? `height:${p.h}px;` : ''}`);
       box.dataset.id = p.id;
@@ -59,8 +83,8 @@
         } else if (part.kind === 'bell') {
           e = el('b', 'rk-bell', pos);
           const a = el('img', 'a'); a.src = url(part.src); a.alt = '';
-          const b = el('img', 'b'); b.src = url(part.ring); b.alt = '';
-          e.append(a, b);
+          const r = el('img', 'b'); r.src = url(part.ring); r.alt = '';
+          e.append(a, r);
           stations[part.station] = { el: e, box };
         }
         if (e) box.append(e);
@@ -68,6 +92,8 @@
       }
       floor.append(box);
     }
+    stage.append(floor);
+    root.append(stage);
 
     function resolvePlatforms() {
       platforms.length = 0;
@@ -83,19 +109,44 @@
     }
 
     function setTheme(t) {
-      document.documentElement.style.setProperty('--room-bg', `url(${url((room.bg && (room.bg[t] || room.bg.day)) || 'bg-day.webp')})`);
+      bg.src = url((room.bg && (room.bg[t] || room.bg.day)) || 'bg-day.webp');
       for (const img of themed) { const m = JSON.parse(img.dataset.themes); img.src = m[t] || img.dataset.base; }
-      document.body.dataset.theme = t || '';
     }
 
-    // The board is sized from the manifest so every room hangs it the same way.
-    document.documentElement.style.setProperty('--rk-chain', `url(${url('chain.webp')})`);
-    const b = room.board || {};
-    document.documentElement.style.setProperty('--room-bw', `min(${(b.width || 0.56) * 100}vw, 98vh)`);
-    document.documentElement.style.setProperty('--room-top', `${(b.top || 0.13) * 100}vh`);
+    // Scale the stage to the screen as one piece. The host sees the whole room. A phone is too narrow for
+    // that, so it sees a window onto the floor that follows your toast; everything still scales together.
+    const css = document.documentElement.style;
+    css.setProperty('--rk-chain', `url(${url('chain.webp')})`);
+    function fit(camX) {
+      const vw = innerWidth, vh = innerHeight;
+      let s, tx, ty;
+      if (play) {
+        const wh = Math.round(vh * 0.42);
+        const u = Math.min(1.2, Math.max(0.8, vw / 340)); // screen pixels per arena unit
+        s = u / UNIT;
+        const cx = camX === undefined ? 500 : camX;
+        tx = Math.min(0, Math.max(vw - STAGE.w * s, vw / 2 - cx * u));
+        ty = wh - 36 - STAGE.h * (1 - (room.floorY || 0.06)) * s;
+        css.setProperty('--scene-h', `${wh}px`);
+        root.style.cssText = `height:${wh}px;top:auto;bottom:0`;
+      } else {
+        s = Math.min(vw / STAGE.w, vh / STAGE.h);
+        tx = (vw - STAGE.w * s) / 2; ty = (vh - STAGE.h * s) / 2;
+        css.setProperty('--scene-h', '0px');
+        root.style.cssText = '';
+        // the slate: where the game's own text goes, in screen pixels
+        const sl = b.slate || [0.075, 0.155, 0.85, 0.735];
+        css.setProperty('--slate-l', `${tx + (bx + sl[0] * bw) * s}px`);
+        css.setProperty('--slate-t', `${ty + (by + sl[1] * bh) * s}px`);
+        css.setProperty('--slate-w', `${sl[2] * bw * s}px`);
+        css.setProperty('--slate-h', `${sl[3] * bh * s}px`);
+      }
+      stage.style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${s})`;
+      return s;
+    }
 
-    return { room, wall, floor, stations, platforms, resolvePlatforms, setTheme };
+    return { room, root, stage, floor, stations, platforms, resolvePlatforms, setTheme, fit, unit: UNIT };
   }
 
-  window.ToastRoom = { load, build };
+  window.ToastRoom = { load, scene };
 })();

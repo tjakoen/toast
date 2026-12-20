@@ -671,16 +671,16 @@ describe('the arena under a game', () => {
   test('with empty hands a toast works the bell or the oven it stands in front of', () => {
     const put = (st: ReturnType<typeof inGame>, id: string, x: number) =>
       ({ ...st, players: { ...st.players, [id]: { ...st.players[id]!, arena: { x, y: 0, f: 1 as const, stunUntil: 0, punchAt: 0, item: null, hits: 0 } } } });
-    let s = put(inGame(), 'a', 510);
+    let s = put(inGame(), 'a', 750);
     s = arenaUse(s, 'a', 5000);
     expect(s.stations?.bell).toBe(5000);
     expect(arenaUse(s, 'a', 5500)).toBe(s); // the bell is still swinging
     s = arenaUse(s, 'a', 6300);
     expect(s.stations?.bell).toBe(6300);
-    s = arenaUse(put(s, 'a', 880), 'a', 7000);
+    s = arenaUse(put(s, 'a', 115), 'a', 7000);
     expect(s.stations?.oven).toBe(7000);
-    expect(arenaUse(put(s, 'a', 300), 'a', 9000)).toEqual(put(s, 'a', 300)); // nothing in reach
-    expect(arenaState(s, null, 7000)).toContain('<u data-t="bell" data-x="500" data-at="6300"></u>');
+    expect(arenaUse(put(s, 'a', 420), 'a', 9000)).toEqual(put(s, 'a', 420)); // nothing in reach
+    expect(arenaState(s, null, 7000)).toContain('<u data-t="bell" data-x="745" data-at="6300"></u>');
   });
 
   test('pepper blows near toasts away, butter slides forward, and both are used up', () => {

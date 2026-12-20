@@ -98,7 +98,7 @@ try {
     await snap(host, `08-host-town-${theme}`);
     if (theme === 'christmas') await snap(phones[0]!, '09-phone-town-christmas');
   }
-  await host.getByLabel('Room theme').selectOption('oven');
+  await host.getByLabel('Room theme').selectOption(process.env.THEME ?? 'oven');
   await host.waitForTimeout(1500);
 
   for (const [w, h, n] of [[1024, 768, 'tablet-landscape'], [768, 1024, 'tablet-portrait'], [1920, 800, 'ultrawide']] as const) {

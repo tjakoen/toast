@@ -345,3 +345,10 @@ body.has-arena[data-role="host"] .stage .bars { gap: 0.35rem; }
 body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; }
 body.has-arena[data-role="host"] .stage { gap: 0.3rem; }
 body.has-arena[data-role="host"] .stage .bar { text-shadow: 0 0 3px #1d2c22, 0 0 6px #1d2c22, 0 1px 0 #1d2c22; font-weight: 700; }
+/* The hatching fills the bar behind its words, never over them. */
+body.has-arena .stage .bar { position: relative; isolation: isolate; }
+body.has-arena .stage .bar::before { z-index: -1; }
+body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.75rem; }
+body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.45rem; }
+body.has-arena[data-role="host"] .stage:has(.bars) > h2 { display: none; }
+body.has-arena[data-role="host"] .stage:has(.bars) .take { font-size: 2.3rem; }

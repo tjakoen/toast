@@ -66,6 +66,7 @@
     for (const p of room.floor || []) {
       const box = el('div', `rk-prop ${p.flip ? 'flip' : ''}`, `left:${p.x}px;width:${p.w}px;${p.h ? `height:${p.h}px;` : ''}`);
       box.dataset.id = p.id;
+      if (p.base !== false) box.append(el('i', 'rk-cs'));
       let first = true;
       for (const part of p.parts || []) {
         let e;
@@ -93,6 +94,19 @@
       floor.append(box);
     }
     stage.append(floor);
+
+    // Light and grade over the whole room, toasts included, so nothing looks pasted on: the oven's warm
+    // flicker, the window's cool light, one colour grade, and a few motes of flour in the air.
+    const lights = el('div', 'rk-lights');
+    const floorTop = STAGE.h * (1 - (room.floorY || 0.06));
+    const ov = (room.stations || []).find((t) => t.id === 'oven');
+    if (ov) lights.append(el('div', 'rk-firelight', `left:${ov.x * UNIT}px;top:${floorTop - 110}px`));
+    const win = (room.wall || []).find((l) => /window/.test(l.src || ''));
+    if (win) lights.append(el('div', 'rk-daylight', `left:${(win.x + win.w / 2) * STAGE.w}px;top:${(win.y + 0.08) * STAGE.h}px`));
+    stage.append(lights, el('div', 'rk-grade'));
+    for (let i = 0; i < 14; i++) {
+      stage.append(el('i', 'rk-mote', `left:${(i * 137 % 100) * 0.19 * 10}px;top:${300 + (i * 61 % 100) * 6}px;animation-delay:${-(i * 1.9)}s;animation-duration:${12 + (i % 5) * 3}s`));
+    }
     root.append(stage);
 
     function resolvePlatforms() {
@@ -145,7 +159,8 @@
       return s;
     }
 
-    return { room, root, stage, floor, stations, platforms, resolvePlatforms, setTheme, fit, unit: UNIT };
+    const fx = { firelight: lights.querySelector('.rk-firelight'), board: stage.querySelector('.rk-board') };
+    return { room, root, stage, floor, fx, stations, platforms, resolvePlatforms, setTheme, fit, unit: UNIT };
   }
 
   window.ToastRoom = { load, scene };

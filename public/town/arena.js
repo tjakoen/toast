@@ -21,12 +21,16 @@
     .rk-floor .sfx{position:absolute;left:50%;top:-30px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none;z-index:9}
     #arena .chip,.rk-floor .chip{position:absolute;bottom:130px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
     .rk-floor .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
-    .rk-floor .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+    .rk-floor .sp{position:absolute;width:44px;height:44px;margin-left:-22px;font-size:26px;line-height:44px;text-align:center;border-radius:50%;background:radial-gradient(circle,rgb(255 240 170 / .9),rgb(255 200 80 / .35) 55%,rgb(255 200 80 / 0) 72%);transition:opacity .25s,transform .25s;animation:arbob 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 3px rgb(40 20 8 / .45))}
     .rk-floor .sp.off{opacity:0;transform:scale(.3)}
     @keyframes arbob{50%{translate:0 -6px}}
     .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
     .rk-floor .ap .fl{position:relative;transform:scaleX(var(--f,1));transform-origin:50% 100%;transition:transform .12s}
     .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
+    .rk-floor .ap.land .fl{animation:arland .24s ease-out}
+    @keyframes arland{0%{scale:1.22 .74}55%{scale:.94 1.08}100%{scale:1 1}}
+    .rk-floor .ap.run .fl{animation:arbobrun .3s ease-in-out infinite alternate}
+    @keyframes arbobrun{to{translate:0 -4px}}
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
     .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
     .rk-floor .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
@@ -129,10 +133,41 @@
     return e;
   }
 
+  // ---------------------------------------------------------------- feel: particles, shake, light
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  function particle(x, y, o = {}) {
+    if (!sc) return;
+    const p = document.createElement('i');
+    p.className = `pf ${o.cls || ''}`;
+    p.style.cssText = `left:${x}px;bottom:${y}px;--s:${o.s || 10}px;--d:${o.d || 0.5}s;--g:${o.g || 2};--x0:0px;--y0:0px;--x1:${o.dx || 0}px;--y1:${o.dy === undefined ? -20 : o.dy}px;${o.c ? `--c:${o.c};` : ''}`;
+    sc.appendChild(p);
+    setTimeout(() => p.remove(), (o.d || 0.5) * 1000 + 80);
+  }
+  const puff = (x, y, n, big) => { for (let i = 0; i < n; i++) particle(x + rnd(-14, 14), y + 4, { s: rnd(8, big ? 20 : 13), d: rnd(0.35, 0.6), dx: rnd(-34, 34) * (big ? 1.4 : 1), dy: rnd(-24, -6), g: 2.2, c: 'rgb(255 240 210 / .75)' }); };
+  const burst = (x, y, n, c) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = rnd(30, 90); particle(x, y, { cls: 'spark', s: rnd(6, 11), d: rnd(0.4, 0.7), dx: Math.cos(a) * r, dy: Math.sin(a) * r * 0.8, c }); } };
+  function shake() {
+    if (!R) return;
+    R.root.classList.remove('shake'); document.body.classList.remove('rk-shaking'); void R.root.offsetWidth;
+    R.root.classList.add('shake'); document.body.classList.add('rk-shaking');
+    setTimeout(() => { R.root.classList.remove('shake'); document.body.classList.remove('rk-shaking'); }, 340);
+  }
+  function flash() { const f = document.createElement('div'); f.className = 'rk-flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 200); }
+  function pow(x, y, text) { const f = document.createElement('div'); f.className = 'pow'; f.textContent = text; f.style.left = `${x}px`; f.style.bottom = `${y + 60}px`; sc.appendChild(f); setTimeout(() => f.remove(), 560); }
+  const POW = ['POW!', 'BONK!', 'WHAM!', 'CRUNCH!'];
+
   function playStation(id) {
     const el = stationEl[id];
     if (!el) return;
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    const st = STATIONS.find((t) => t.id === id);
+    if (st && R) {
+      const b = R.fx.board;
+      if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 1150); }
+      const fl = R.fx.firelight;
+      if (id === 'oven' && fl) { fl.classList.remove('hit'); void fl.offsetWidth; fl.classList.add('hit'); setTimeout(() => fl.classList.remove('hit'), 850); }
+      if (id === 'oven') for (let i = 0; i < 14; i++) particle(st.x + rnd(-20, 20), 70, { cls: 'spark', s: rnd(4, 8), d: rnd(0.7, 1.3), dx: rnd(-50, 50), dy: rnd(80, 190), c: 'rgb(255 170 60)' });
+      if (id === 'bell') { const r = document.createElement('div'); r.className = 'ring'; r.style.left = `${st.x + 14}px`; r.style.bottom = '150px'; sc.appendChild(r); setTimeout(() => r.remove(), 650); burst(st.x + 14, 150, 8, 'rgb(255 226 110)'); }
+    }
     const f = document.createElement('div');
     f.className = 'sfx';
     f.textContent = id === 'bell' ? 'ding!' : '🔥';
@@ -186,7 +221,7 @@
       if (p.pt && p.pt !== e.pt && !(isMe && me.punchAt && Date.now() - me.punchAt < 400)) { e.el.classList.remove('punch'); void e.el.offsetWidth; e.el.classList.add('punch'); setTimeout(() => e.el.classList.remove('punch'), 300); }
       e.pt = p.pt;
       if (p.e && p.et !== e.et) { if (e.et !== undefined) emoteFx(e, p.e); e.et = p.et; }
-      if (p.st && !e.st) fx(e, '💫');
+      if (p.st && !e.st) { fx(e, '💫'); burst(e.x, e.y + 50, 12, 'rgb(255 226 110)'); pow(e.x, e.y + 40, POW[Math.floor(Math.random() * POW.length)]); shake(); if (isMe) flash(); }
       e.st = p.st;
       e.el.classList.toggle('stun', p.st);
       if (isMe) {
@@ -208,6 +243,7 @@
       if (!el) { el = document.createElement('div'); el.className = 'sp'; el.textContent = '🎁'; sc.appendChild(el); spotEls.set(sp.id, el); }
       el.style.left = `${sp.x}px`;
       el.style.bottom = `${sp.y + 4}px`;
+      if (el.classList.contains('off') !== !sp.on && !sp.on) { burst(sp.x, sp.y + 24, 10, 'rgb(255 226 110)'); }
       el.classList.toggle('off', !sp.on);
     }
   }
@@ -266,6 +302,7 @@
     }
     if (role === 'play' && me.seen) {
       const st = !me.item && me.y < 90 ? STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach) : null;
+      for (const [sid, o] of Object.entries(R.stations)) o.box.classList.toggle('near', !!st && st.id === sid);
       chip.hidden = !st;
       if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; chip.style.bottom = `${me.y + 120}px`; }
     }
@@ -277,6 +314,12 @@
       e.x += dx * k; e.y += (ty - e.y) * k;
       const moving = Math.abs(dx) > 1.2 || (isMe && (me.keys.has('left') || me.keys.has('right')) && !me.stun);
       const air = e.y > groundAt(e.x, e.y) + 3;
+      if (air !== e.wasAir) {
+        if (e.wasAir === false && air) puff(e.x, e.y, 5);                         // took off
+        if (e.wasAir && !air) { puff(e.x, e.y, 9, true); e.el.classList.remove('land'); void e.el.offsetWidth; e.el.classList.add('land'); }
+        e.wasAir = air;
+      }
+      if (moving && !air && now - (e.stepAt || 0) > 190) { e.stepAt = now; puff(e.x - f * 14, e.y, 2); }
       e.el.classList.toggle('run', moving && !air);
       e.el.classList.toggle('air', air);
       e.el.style.setProperty('--f', f);

@@ -27,11 +27,6 @@ body.has-arena::after {
 <rect y='640' width='1600' height='260' fill='%238B5A33'/><rect y='640' width='1600' height='14' fill='%23B98A4B'/>\
 <g stroke='%236B4325' stroke-width='3' opacity='.6'><path d='M0 700H1600M0 770H1600M0 840H1600'/><path d='M120 654V900M360 654V900M600 654V900M840 654V900M1080 654V900M1320 654V900M1560 654V900'/></g>\
 <g><rect x='120' y='110' width='250' height='230' rx='14' fill='%233E2414'/><rect x='132' y='122' width='226' height='206' rx='8' fill='url(%23g)'/><path d='M245 122V328M132 225H358' stroke='%233E2414' stroke-width='8'/><circle cx='300' cy='175' r='34' fill='%23FFF6CF' opacity='.9'/></g>\
-<g><rect x='470' y='250' width='520' height='16' rx='5' fill='%233E2414'/><rect x='470' y='266' width='520' height='8' fill='%235E3B22'/>\
-<g fill='%23D9A253' stroke='%237A4A1E' stroke-width='4'><ellipse cx='530' cy='228' rx='52' ry='24'/><ellipse cx='640' cy='232' rx='40' ry='20'/><path d='M700 250q0-52 42-52t42 52z'/><ellipse cx='860' cy='226' rx='58' ry='26'/><ellipse cx='955' cy='236' rx='26' ry='14'/></g></g>\
-<g><rect x='470' y='400' width='520' height='16' rx='5' fill='%233E2414'/><rect x='470' y='416' width='520' height='8' fill='%235E3B22'/>\
-<g fill='%23E4B96A' stroke='%237A4A1E' stroke-width='4'><ellipse cx='560' cy='378' rx='60' ry='24'/><ellipse cx='690' cy='382' rx='34' ry='18'/><ellipse cx='790' cy='376' rx='56' ry='26'/><path d='M880 400q0-40 38-40t38 40z'/></g></g>\
-<g><path d='M1130 640V330Q1130 190 1260 190T1390 330V640Z' fill='%23A9552B' stroke='%233E2414' stroke-width='10'/><path d='M1170 640V350Q1170 250 1260 250T1350 350V640Z' fill='url(%23o)' stroke='%233E2414' stroke-width='8'/><path d='M1130 330h260M1130 420h260M1130 510h260' stroke='%233E2414' stroke-width='4' opacity='.45'/></g>\
 </svg>") center / cover no-repeat;
 }
 
@@ -102,8 +97,8 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
 .chalk-lineup.warn { color: #F6D36B; }
 
 @keyframes room-in {
-  from { opacity: 0; transform: translateY(18px) scale(0.97); filter: brightness(1.6); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: 0; transform: translateY(18px) scale(0.97) rotate(-0.35deg); filter: brightness(1.6); }
+  to { opacity: 1; transform: rotate(-0.35deg); filter: none; }
 }
 @media (prefers-reduced-motion: reduce) { body.has-arena .stage { animation: none; } }
 
@@ -121,8 +116,6 @@ body.has-arena main {
 }
 body.has-arena #arena .hint { top: auto; bottom: 4px; left: 12px; }
 
-/* A short screen scales the board down so its last button stays above the floor the toasts play on. */
-@media (max-height: 940px) and (min-width: 700px) { body.has-arena .stage { zoom: 0.82; } }
 @media (max-width: 699px) { body.has-arena .toast-appearance { display: none; } }
 
 /* The settings are chalked on the board: two lines with a drop-down each, in the board's own lettering. */
@@ -133,3 +126,208 @@ body.has-arena .chalk-form select {
   border: 1.5px dashed rgb(238 241 230 / 0.55); border-radius: 6px; padding: 4px 8px; box-shadow: none;
 }
 body.has-arena .chalk-form select option { color: #2A4234; background: #EEF1E6; }
+
+
+/* ===================================================================================================
+   The board as an object. It hangs from two chains on the wall, has a wood frame with a grain, a tray
+   with chalk and a rag, and everything on it is chalked by hand: no boxes, no candy buttons, no bars.
+   =================================================================================================== */
+body.has-arena {
+  --hand: "Bradley Hand", "Segoe Print", "Chalkboard SE", "Marker Felt", "Comic Sans MS", cursive;
+  --wobble: 255px 15px 225px 15px / 15px 225px 15px 255px;
+  --wobble2: 15px 255px 15px 225px / 225px 15px 255px 15px;
+  --chalk-green: #B5E08F; --chalk-red: #F6A08E; --chalk-gold: #F6D98A;
+}
+
+body.has-arena main { display: grid; justify-items: center; align-content: start; padding-top: clamp(78px, 11vh, 120px); }
+
+body.has-arena .stage {
+  width: min(780px, 94vw);
+  max-width: 780px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.4vw, 30px) clamp(20px, 3vw, 38px) clamp(20px, 2.4vw, 30px);
+  gap: 10px;
+  /* the slate: dust and old wipes, then the board colour */
+  background:
+    radial-gradient(60% 50% at 18% 22%, rgb(255 255 255 / 0.075), transparent 70%),
+    radial-gradient(50% 40% at 82% 70%, rgb(255 255 255 / 0.05), transparent 70%),
+    repeating-linear-gradient(8deg, transparent 0 46px, rgb(255 255 255 / 0.018) 46px 49px),
+    linear-gradient(180deg, #31503f, #274034) padding-box;
+  background-clip: padding-box;
+  border: 30px solid transparent;
+  border-image: url(../art/plaque-fancy.webp) 58 78 / 30px 38px stretch;
+  border-radius: 0;
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 0.45),
+    inset 0 0 70px rgb(0 0 0 / 0.4);
+  filter: drop-shadow(0 18px 14px rgb(0 0 0 / 0.45));
+  transform: rotate(-0.35deg);
+  transform-origin: 50% 0;
+  font-family: var(--hand);
+  font-size: 1.12rem;
+  text-align: center;
+  align-items: center;
+  justify-items: center;
+}
+/* The two chains the board hangs from, up past the top of the wall. */
+body.has-arena .stage::before {
+  content: "";
+  position: absolute;
+  left: 14%; right: 14%;
+  bottom: calc(100% + 18px);
+  height: 140px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, #6D6D68 0 7px, #3E3E3B 7px 10px, transparent 10px 13px) left / 6px 100% no-repeat,
+    repeating-linear-gradient(180deg, #6D6D68 0 7px, #3E3E3B 7px 10px, transparent 10px 13px) right / 6px 100% no-repeat;
+}
+/* The chalk tray: a wider ledge with the chalk and the rag resting on it. */
+body.has-arena .stage::after {
+  left: -26px; right: -26px; bottom: -40px;
+  height: 20px;
+  border-radius: 3px 3px 8px 8px;
+  background:
+    linear-gradient(#F4F4EA, #F4F4EA) 12% 3px / 38px 7px no-repeat,
+    linear-gradient(#F6D98A, #F6D98A) calc(12% + 46px) 4px / 26px 6px no-repeat,
+    linear-gradient(#F6A08E, #F6A08E) calc(12% + 80px) 5px / 20px 5px no-repeat,
+    linear-gradient(180deg, #8E8A80, #6F6B62) 86% 1px / 70px 12px no-repeat,
+    linear-gradient(180deg, #B27A42, #6A4325);
+  box-shadow: 0 8px 10px rgb(0 0 0 / 0.4), inset 0 2px 0 rgb(255 255 255 / 0.25);
+}
+
+/* Lettering: chalk, by hand. */
+body.has-arena .stage h1, body.has-arena .stage h2, body.has-arena .stage h3 {
+  font-family: var(--hand);
+  font-weight: 700;
+  margin: 0;
+  text-decoration: underline wavy rgb(238 241 230 / 0.45);
+  text-underline-offset: 7px;
+  text-decoration-thickness: 1.5px;
+}
+body.has-arena .stage h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); }
+body.has-arena .stage .eyebrow {
+  font-family: var(--hand); font-weight: 400; letter-spacing: 0.04em; text-transform: none;
+  font-size: 1.05rem; color: var(--chalk-gold);
+}
+body.has-arena .stage > .eyebrow { justify-content: center; }
+body.has-arena .stage > .eyebrow::after { display: none; }
+body.has-arena .stage p, body.has-arena .stage li, body.has-arena .stage label, body.has-arena .stage strong { font-family: var(--hand); }
+body.has-arena .stage .muted, body.has-arena .stage small { font-size: 0.95em; }
+
+/* The take: no card. Big chalk lettering between two hand-drawn quote marks. */
+body.has-arena .stage .take {
+  background: none; border: 0; box-shadow: none; border-radius: 0;
+  position: relative; width: 100%; box-sizing: border-box;
+  padding: 0.2em 1.6em;
+  font-family: var(--hand); font-weight: 700;
+  font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.22;
+  color: var(--chalk); text-wrap: balance; text-align: center;
+}
+body.has-arena .stage .take::before, body.has-arena .stage .take::after {
+  position: absolute; z-index: 0; opacity: 0.4; color: var(--chalk-gold); font-size: 3.4em; line-height: 1;
+}
+body.has-arena .stage .take::before { content: "“" / ""; left: 0; top: -0.12em; inset-inline-end: auto; }
+body.has-arena .stage .take::after { content: "”" / ""; right: 0; bottom: -0.55em; }
+
+/* The votes: chalk outlines filled with hatching, in the board's own colours. */
+body.has-arena .stage .bars { gap: 12px; }
+body.has-arena .stage .bar {
+  background: none; box-shadow: none; overflow: visible;
+  border: 2.5px solid var(--chalk); border-radius: var(--wobble);
+  padding: 10px 20px; font-size: 1.35rem; color: var(--chalk);
+}
+body.has-arena .stage .bar::before {
+  inset: 3px auto 3px 3px; width: calc(var(--p) - 6px); min-width: 0; opacity: 1; border-radius: var(--wobble2);
+}
+body.has-arena .stage .bar.agree { border-color: var(--chalk-green); }
+body.has-arena .stage .bar.disagree { border-color: var(--chalk-red); }
+body.has-arena .stage .bar.agree::before { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.55) 0 3px, transparent 3px 9px); }
+body.has-arena .stage .bar.disagree::before { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.55) 0 3px, transparent 3px 9px); }
+body.has-arena .stage .points { color: var(--chalk-gold); }
+
+/* Scores: a list with dotted leaders, the way a tab is chalked up. */
+body.has-arena .stage .leaderboard { width: min(520px, 100%); display: grid; gap: 4px; padding: 0; margin: 0; list-style: none; }
+body.has-arena .stage .leaderboard li {
+  display: flex; align-items: baseline; gap: 10px; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 2px 4px;
+  font-size: 1.45rem; text-align: left;
+}
+body.has-arena .stage .leaderboard li::after { content: none; }
+body.has-arena .stage .leaderboard li strong { margin-left: auto; padding-left: 8px; color: var(--chalk-gold); }
+body.has-arena .stage .leaderboard li .rank { color: var(--chalk-dim); }
+body.has-arena .stage .leaderboard li .you { color: var(--chalk-red); font-size: 0.85em; transform: rotate(-4deg); display: inline-block; }
+body.has-arena .stage .leaderboard li.you { text-decoration: underline wavy rgb(246 217 138 / 0.5); text-underline-offset: 6px; text-decoration-thickness: 1.5px; }
+body.has-arena .stage .leaderboard li { background-image: radial-gradient(circle, rgb(238 241 230 / 0.35) 1px, transparent 1.4px); background-size: 8px 3px; background-repeat: repeat-x; background-position: 0 calc(100% - 2px); }
+
+/* The seats: names chalked on, each with its little toast. */
+body.has-arena .stage .seat-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 0; margin: 0; list-style: none; }
+body.has-arena .stage .seat-list li { background: none; border: 0; border-bottom: 2px dotted rgb(238 241 230 / 0.4); border-radius: 0; padding: 2px 6px; }
+
+/* Buttons: chalk outlines that fill in when pressed, never candy. */
+body.has-arena .stage button:not(.vote) {
+  font-family: var(--hand); font-weight: 700; font-size: 1.2rem;
+  background: none; color: var(--chalk-gold);
+  border: 2.5px solid var(--chalk-gold); border-radius: var(--wobble);
+  box-shadow: none; padding: 8px 22px; transform: none; text-shadow: none;
+  transition: background 0.15s;
+}
+body.has-arena .stage button:not(.vote):hover { background: rgb(246 217 138 / 0.14); transform: none; }
+body.has-arena .stage button:not(.vote):active { background: rgb(246 217 138 / 0.28); box-shadow: none; transform: none; }
+body.has-arena .stage .vote {
+  font-family: var(--hand); background: none; box-shadow: none; text-shadow: none; transform: none;
+  border-radius: var(--wobble); border-width: 3px; color: var(--chalk);
+}
+body.has-arena .stage .vote.agree { border-color: var(--chalk-green); color: var(--chalk-green); }
+body.has-arena .stage .vote.disagree { border-color: var(--chalk-red); color: var(--chalk-red); }
+body.has-arena .stage .vote.agree.selected { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
+body.has-arena .stage .vote.disagree.selected { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
+body.has-arena .stage .actions, body.has-arena .stage form { justify-content: center; }
+
+/* The setup box is a chalk-drawn rectangle too. */
+.chalk-setup { border: 2px dashed rgb(238 241 230 / 0.45); border-radius: var(--wobble); text-align: left; }
+.chalk-setup h3 { text-decoration: none; }
+body.has-arena .chalk-form select { font-family: var(--hand); font-size: 1.05rem; border-radius: var(--wobble2); }
+
+@media (max-width: 699px) {
+  body.has-arena main { padding-top: 70px; }
+  body.has-arena .stage { border-width: 12px; transform: none; font-size: 1.02rem; }
+  body.has-arena .stage::before { display: none; }
+  body.has-arena .stage::after { left: -16px; right: -16px; bottom: -34px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.has-arena .stage { animation: room-in 0.7s var(--toast-ease-bounce, ease-out) both; }
+}
+
+/* The join code is a small brass tag in the corner, as it is in the town, so nothing hangs in front of the board. */
+body.has-arena .join-bar {
+  position: fixed; left: 14px; top: 40px; z-index: 6; margin: 0; width: auto; max-width: 340px;
+  display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+}
+body.has-arena .join-bar img { width: 64px; height: 64px; }
+body.has-arena .join-bar .room-code { font-size: 24px; }
+body.has-arena .join-bar #join-link, body.has-arena .join-bar .eyebrow { display: none; }
+body.has-arena main { padding-top: clamp(64px, 8vh, 92px); }
+body.has-arena .stage .take { font-size: clamp(1.5rem, 3vw, 2.3rem); }
+body.has-arena .stage { gap: 8px; }
+
+
+/* The wall carries the bakery's own painted things: its bread window and a string of bunting, cut from
+   the same sprites the town uses (tools/art/room-props.py), so the room is the town from the inside. */
+body.has-arena main::before {
+  content: "";
+  position: fixed;
+  right: max(2vw, calc(50% - 700px)); top: 22vh;
+  width: clamp(120px, 11vw, 170px); aspect-ratio: 106 / 102;
+  z-index: 0; pointer-events: none;
+  background: url(../art/room-bread-window.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.35));
+}
+body.has-arena main::after {
+  content: "";
+  position: fixed;
+  right: max(2vw, calc(50% - 700px)); top: calc(22vh + clamp(130px, 12vw, 190px));
+  width: clamp(120px, 11vw, 170px); aspect-ratio: 108 / 102;
+  z-index: 0; pointer-events: none;
+  background: url(../art/room-bread-window-2.webp) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.35));
+}
+@media (max-width: 899px) { body.has-arena main::before, body.has-arena main::after { display: none; } }

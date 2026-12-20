@@ -21,18 +21,25 @@
     #arena .sc{position:absolute;left:0;bottom:0;width:${W}px;height:${H}px;transform-origin:0 100%}
     #arena .wall{position:absolute;left:0;right:0;bottom:30px;top:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 2px,transparent 2px 46px)}
     #arena .floor{position:absolute;left:-400px;right:-400px;bottom:0;height:30px;background:linear-gradient(180deg,#8B5A33,#5E3B22);border-top:4px solid var(--toast-trim,#D9B25C);box-shadow:0 -3px 0 #3E2414}
-    #arena .pr{position:absolute;bottom:30px;z-index:0;pointer-events:none}
-    #arena .pr.shelf{width:130px;height:90px;display:flex;align-items:flex-end;gap:2px;font-size:30px;border-bottom:6px solid #5E3B22}
-    #arena .pr.ctr{width:240px;height:64px;background:linear-gradient(180deg,#B98A4B 0 10px,#7A4A25 10px);border:3px solid #3E2414;border-radius:6px 6px 0 0}
-    #arena .pr.ctr .bell{position:absolute;left:50%;top:-30px;margin-left:-14px;font-size:28px;transform-origin:50% 100%}
-    #arena .pr.oven{width:120px;height:120px;background:#A9552B;border:4px solid #3E2414;border-radius:60px 60px 0 0}
-    #arena .pr.oven .mouth{position:absolute;left:14px;right:14px;top:34px;bottom:0;border-radius:46px 46px 0 0;background:radial-gradient(ellipse at 50% 80%,#FFD27A,#E2792A 60%,#842F14);transition:filter .3s}
+    #arena .pr{position:absolute;bottom:28px;z-index:0;pointer-events:none}
+    #arena .pr img{display:block;max-width:none;filter:drop-shadow(0 4px 3px rgba(0,0,0,.35))}
+    #arena .pr.shelf{width:190px;height:110px}
+    #arena .pr.shelf img{position:absolute;bottom:0}
+    #arena .pr.shelf .p1{left:0;width:50px}
+    #arena .pr.shelf .p2{left:44px;width:82px}
+    #arena .pr.shelf .p3{left:120px;width:60px}
+    #arena .pr.ctr{width:210px;height:200px}
+    #arena .pr.ctr img{position:absolute;left:0;bottom:0;width:210px}
+    #arena .pr.ctr .bell{position:absolute;left:58%;top:26px;margin-left:-14px;font-size:30px;transform-origin:50% 100%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.4))}
+    #arena .pr.stove{width:104px;height:205px}
+    #arena .pr.stove img{position:absolute;left:0;bottom:0;width:104px}
+    #arena .pr.stove .mouth{position:absolute;left:30px;top:104px;width:40px;height:36px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,90,.0),rgba(255,180,60,0) 70%);transition:background .3s}
     #arena .hit.bell,#arena .bell.hit{animation:arbell .7s ease-out}
     @keyframes arbell{20%{transform:rotate(-24deg)}40%{transform:rotate(22deg)}60%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
-    #arena .mouth.hit{animation:arflame .8s ease-out}
-    @keyframes arflame{30%{filter:brightness(1.8) saturate(1.4)}}
+    #arena .mouth.hit{animation:arflame .9s ease-out}
+    @keyframes arflame{0%{background:radial-gradient(circle,rgba(255,220,120,.9),rgba(255,160,40,.6) 60%,rgba(255,160,40,0) 75%);box-shadow:0 0 40px 18px rgba(255,170,60,.7)}100%{background:radial-gradient(circle,rgba(255,220,120,0),rgba(255,160,40,0) 60%);box-shadow:0 0 0 0 rgba(255,170,60,0)}}
     #arena .sfx{position:absolute;left:50%;top:-52px;transform:translateX(-50%);font:700 22px Redaction,Georgia,serif;color:#FFF3C4;text-shadow:0 2px 0 #3E2414;animation:arem .9s ease-out forwards;pointer-events:none}
-    #arena .chip{position:absolute;bottom:130px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
+    #arena .chip{position:absolute;bottom:215px;transform:translateX(-50%);padding:2px 10px;border-radius:10px;background:#FFF3C4;color:#3B2414;font:700 14px Redaction,Georgia,serif;border:2px solid #3E2414;z-index:5;pointer-events:none}
     #arena .pl{position:absolute;height:16px;border-radius:6px;background:linear-gradient(180deg,#B07A45,#7B4F2B);border:3px solid #3E2414;box-shadow:inset 0 2px 0 rgba(255,255,255,.22),0 6px 0 rgba(0,0,0,.28)}
     #arena .sp{position:absolute;width:34px;height:34px;margin-left:-17px;font-size:26px;line-height:34px;text-align:center;transition:opacity .3s,transform .3s;animation:arbob 1.4s ease-in-out infinite;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
     #arena .sp.off{opacity:0;transform:scale(.3)}
@@ -78,9 +85,9 @@
   // bell, and the oven. The room does not stop at the board; this is the same place.
   const props = document.createElement('div');
   props.innerHTML = `
-    <div class="pr shelf" style="left:90px"><i>🌾</i><i>🥖</i><i>🌾</i></div>
-    <div class="pr ctr" style="left:380px"><b class="bell">🔔</b></div>
-    <div class="pr oven" style="left:820px"><b class="mouth"></b></div>
+    <div class="pr shelf" style="left:90px"><img class="p1" src="/art/barrel.webp" alt=""><img class="p2" src="/art/sacks.webp" alt=""><img class="p3" src="/art/sheaf.webp" alt=""></div>
+    <div class="pr ctr" style="left:395px"><img src="/art/stall.webp" alt=""><b class="bell">🔔</b></div>
+    <div class="pr stove" style="left:828px"><img src="/art/room-oven.webp" alt=""><b class="mouth"></b></div>
     <span class="chip" hidden></span>`;
   sc.append(...props.children);
   const stationEl = { bell: sc.querySelector('.bell'), oven: sc.querySelector('.mouth') };

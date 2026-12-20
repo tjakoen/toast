@@ -106,3 +106,7 @@ hat is one image and one line of JSON.
 Nothing blocks the town right now. Next art worth making: faces (so a toast can look surprised
 when it wins), holiday hats for the theme lobbies, and a back view for walking away from the
 camera.
+
+## Camera
+
+The town camera has four modes. Follow is the phone's: it eases in to your toast and keeps it a little below centre. Frame is the host's: it zooms to fit every toast with padding, clamped between the whole-town zoom and a close-up. Map is frame with the clamp removed, so the whole town shows, and the Map button or the M key toggles it. Cinema is the glide through a building's door. The maths for follow, frame and the room's letterbox lives in public/town/camera.js and is tested in src/camera.test.ts.

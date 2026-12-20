@@ -163,13 +163,12 @@
         // wall, and the camera follows your toast.
         s = vh / STAGE.h;
         const cx = camX === undefined ? 500 : camX;
-        tx = Math.min(0, Math.max(vw - STAGE.w * s, vw / 2 - cx * UNIT * s));
+        tx = window.ToastCamera.slide(vw, STAGE.w, s, cx * UNIT);
         ty = (vh - 104) - STAGE.h * (1 - (room.floorY || 0.06)) * s;
         css.setProperty('--scene-h', '104px');
         root.style.cssText = 'background:#7a5230';
       } else {
-        s = Math.min(vw / STAGE.w, vh / STAGE.h);
-        tx = (vw - STAGE.w * s) / 2; ty = (vh - STAGE.h * s) / 2;
+        ({ s, tx, ty } = window.ToastCamera.letterbox(vw, vh, STAGE.w, STAGE.h));
         css.setProperty('--scene-h', '0px');
         root.style.cssText = '';
         // the slate: where the game's own text goes, in screen pixels

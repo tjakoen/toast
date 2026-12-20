@@ -417,7 +417,7 @@
     }
     const aw = v.w, ah = Math.max(120, v.h - inT - inB);
     let r = extent();
-    camera.z = Math.min(aw / r.width, ah / r.height) * 0.97; applyCamera();
+    camera.z = ToastCamera.fitZoom(aw, ah, r.width, r.height, 0.97); applyCamera();
     r = extent();
     camera.x += v.l + aw / 2 - (r.left + r.width / 2);
     camera.y += v.t + inT + ah / 2 - (r.top + r.height / 2);
@@ -426,10 +426,7 @@
     camera.fitZ = camera.z;
   }
 
-  function followZoom() {
-    const v = viewport();
-    return Math.min(2.4, Math.max(1.05, 1.3 * Math.min(v.w / 390, v.h / 844)));
-  }
+  function followZoom() { return ToastCamera.followZoom(viewport()); }
 
   function cameraReset() {
     if (role === 'play' && me.seen) {
@@ -470,14 +467,10 @@
       const pad = 320 * camera.z;
       L -= pad; R += pad; T -= pad * 0.9; B += pad * 0.45;
     }
-    const w = Math.max(1, R - L), h = Math.max(1, B - T);
     const lo = camera.fitZ || 0.3;
     const hi = Math.min(1.5, Math.max(lo * 1.6, 1.1 * Math.min(v.w / 1280, v.h / 720)));
-    let tz = camera.z * Math.min(aw / w, ah / h) * (camera.map ? 0.97 : 1);
-    if (!camera.map) tz = Math.min(hi, Math.max(lo, tz));
-    camera.z += (tz - camera.z) * 0.07;
-    camera.x += (v.l + aw / 2 - (L + w / 2)) * 0.09;
-    camera.y += (v.t + inT + ah / 2 - (T + h / 2)) * 0.09;
+    const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: camera.map, margin: camera.map ? 0.97 : 1 });
+    camera.z = m.z; camera.x += m.dx; camera.y += m.dy;
     applyCamera();
   }
 
@@ -492,8 +485,8 @@
     const r = en.el.querySelector('.bb').getBoundingClientRect();
     const px = r.left + r.width / 2, py = r.top + r.height * 0.55;
     const k = t < 1 ? 0.2 : 0.14;
-    camera.x += (v.l + v.w / 2 - px) * k;
-    camera.y += (v.t + v.h * 0.55 - py) * k;
+    const m = ToastCamera.follow({ view: v, point: { x: px, y: py }, anchorY: 0.55, k });
+    camera.x += m.dx; camera.y += m.dy;
     applyCamera();
   }
 

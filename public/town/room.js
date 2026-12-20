@@ -11,7 +11,7 @@
   const UNIT = STAGE.w / 1000; // stage pixels per arena unit
 
   async function load(id) {
-    const r = await fetch(`/rooms/${id}/room.json`);
+    const r = await fetch(`/rooms/${id}/room.json`, { cache: "no-cache" });
     if (!r.ok) throw new Error(`No room called ${id}`);
     return { id, ...(await r.json()) };
   }
@@ -78,6 +78,9 @@
           e = el('i', 'rk-fire', pos + `background-image:url(${url('fire-strip.webp')})`);
         } else if (part.kind === 'steam') {
           e = el('i', 'rk-steam', pos + `background-image:url(${url('steam-strip.webp')});animation-delay:0s,${part.delay || 0}s`);
+        } else if (part.kind === 'smoke') {
+          e = el('div', 'rk-smoke', pos);
+          for (let i = 0; i < 5; i++) e.append(el('i', '', `animation-delay:${-i * 1.3}s;left:${(i % 3) * 22 + 6}%`));
         } else if (part.kind === 'glow') {
           e = el('b', 'rk-oven-glow', pos);
           stations[part.station] = { el: e, box };

@@ -379,7 +379,7 @@
     const root = document.documentElement.style;
     let f = 1;
     root.setProperty('--fit', f);
-    for (let i = 0; i < 12 && st.scrollHeight > st.clientHeight + 1; i++) { f *= 0.92; root.setProperty('--fit', f.toFixed(3)); }
+    for (let i = 0; i < 12 && st.scrollHeight > st.clientHeight - 10; i++) { f *= 0.92; root.setProperty('--fit', f.toFixed(3)); }
   }
   window.addEventListener('resize', () => requestAnimationFrame(fitText));
 

@@ -37,10 +37,10 @@ export const STATION_WAIT = 1200;
 /** Where items appear, and how long a spot waits before it has a new one. */
 export const ITEM_SPOTS: readonly { id: string; x: number; y: number }[] = [
   { id: 'a', x: 170, y: 0 },
-  { id: 'b', x: 450, y: 128 },
-  { id: 'c', x: 640, y: 128 },
-  { id: 'd', x: 275, y: 66 },
-  { id: 'e', x: 925, y: 77 },
+  { id: 'b', x: 450, y: 118 },
+  { id: 'c', x: 640, y: 118 },
+  { id: 'd', x: 285, y: 84 },
+  { id: 'e', x: 885, y: 84 },
 ];
 export const ITEM_WAIT = 12_000;
 export const ITEMS = ['pepper', 'butter'] as const;

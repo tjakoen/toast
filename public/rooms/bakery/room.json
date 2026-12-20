@@ -10,8 +10,8 @@
     "christmas": "bg-christmas.webp"
   },
   "board": {
-    "width": 0.56,
-    "top": 0.035,
+    "width": 0.47,
+    "top": 0.025,
     "hang": [
       0.206,
       0.79
@@ -103,15 +103,15 @@
         },
         {
           "kind": "fire",
-          "x": 34,
-          "y": 49,
-          "w": 32
+          "x": 29,
+          "y": 43,
+          "w": 42
         },
         {
-          "kind": "steam",
-          "x": 38,
-          "y": -4,
-          "w": 26
+          "kind": "smoke",
+          "x": 42,
+          "y": -6,
+          "w": 18
         }
       ]
     },
@@ -132,14 +132,14 @@
     },
     {
       "id": "stairs-left",
-      "x": 205,
-      "w": 105,
+      "x": 202,
+      "w": 120,
       "base": true,
       "flip": true,
       "parts": [
         {
           "kind": "img",
-          "src": "step-stool.webp",
+          "src": "crates.webp",
           "x": 0,
           "y": 0,
           "w": 100
@@ -147,90 +147,90 @@
       ],
       "platforms": [
         {
-          "x": 5,
-          "w": 55,
-          "y": 73
+          "x": 3,
+          "w": 62,
+          "y": 76
         },
         {
-          "x": 42,
-          "w": 58,
-          "y": 36
+          "x": 60,
+          "w": 40,
+          "y": 50
         }
       ]
     },
     {
       "id": "counter",
-      "x": 320,
-      "w": 520,
-      "h": 134,
+      "x": 318,
+      "w": 524,
+      "h": 145,
       "parts": [
         {
           "kind": "img",
           "src": "counter-end-l.webp",
           "x": 0,
           "y": 0,
-          "w": 25
+          "w": 28
         },
         {
           "kind": "img",
           "src": "counter-mid.webp",
-          "x": 25,
+          "x": 24,
           "y": 0,
-          "w": 25
+          "w": 28
         },
         {
           "kind": "img",
           "src": "counter-case.webp",
-          "x": 50,
+          "x": 48,
           "y": 0,
-          "w": 25
+          "w": 28
         },
         {
           "kind": "img",
           "src": "counter-end-r.webp",
-          "x": 75,
+          "x": 72,
           "y": 0,
-          "w": 25
+          "w": 28
         },
         {
           "kind": "img",
           "src": "dough.webp",
           "x": 4,
-          "y": -8,
+          "y": -7.4,
           "w": 11
         },
         {
           "kind": "img",
           "src": "toaster.webp",
           "x": 20,
-          "y": -15,
+          "y": -13.9,
           "w": 8
         },
         {
           "kind": "img",
           "src": "cloche.webp",
           "x": 34,
-          "y": -16,
+          "y": -14.8,
           "w": 8
         },
         {
           "kind": "img",
           "src": "basket-baguette.webp",
           "x": 50,
-          "y": -27,
+          "y": -25.0,
           "w": 7
         },
         {
           "kind": "img",
           "src": "basket-loaf.webp",
           "x": 58,
-          "y": -15,
+          "y": -13.9,
           "w": 9.5
         },
         {
           "kind": "steam",
           "x": 57,
-          "y": -52,
+          "y": -48.1,
           "w": 9,
           "delay": -1.2
         },
@@ -240,21 +240,21 @@
           "src": "bell.webp",
           "ring": "bell-ring.webp",
           "x": 77,
-          "y": -6,
+          "y": -5.5,
           "w": 5.5
         }
       ],
       "platforms": [
         {
-          "x": 0,
-          "w": 100,
-          "y": 88
+          "x": 1,
+          "w": 98,
+          "y": 81.4
         }
       ]
     },
     {
       "id": "stairs-right",
-      "x": 845,
+      "x": 842,
       "w": 120,
       "base": true,
       "parts": [

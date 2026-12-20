@@ -18,7 +18,8 @@
     "src/games.ts",
     "src/games-doc.ts",
     "src/hot-takes.ts",
-    "src/town-map.json"
+    "src/town-map.json",
+    "public/rooms/bakery/room.json"
   ],
   "exclude": [
     "src/room.test.ts"

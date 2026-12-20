@@ -16,6 +16,7 @@
     "src/room.test.ts",
     "tests/**/*.ts",
     "tools/playtest.ts",
-    "src/town-map.json"
+    "src/town-map.json",
+    "public/rooms/bakery/room.json"
   ]
 }

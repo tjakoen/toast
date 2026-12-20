@@ -5,6 +5,8 @@
 //
 // Pure rules, in the same style as room-state.ts: take a state, return a new one.
 
+import BAKERY from '../public/rooms/bakery/room.json';
+import { surfacesOf, type Scene } from './scene.ts';
 import { RoomError, type ArenaBody, type Player, type RoomState } from './room-state.ts';
 
 export const ARENA = {
@@ -32,6 +34,18 @@ export const STATIONS: readonly { id: 'bell' | 'oven'; x: number; reach: number 
   { id: 'oven', x: 110, reach: 90 },
   { id: 'bell', x: 745, reach: 90 },
 ];
+/** What a toast can stand on. Hot Takes is the only room so far, so this reads the bakery's scene file. */
+export const SURFACES = surfacesOf(BAKERY as unknown as Scene);
+/** The most a jump rises, from the same numbers the screen uses (JUMP 760, GRAVITY 1900), plus a little give for lag. */
+export const JUMP_RISE = 152 + 14;
+
+/** The highest a toast at (x, fromY) can be after one update: the surface under it, plus a jump. Falling is always allowed. */
+export function reachableY(x: number, fromY: number): number {
+  let base = 0;
+  for (const s of SURFACES) if (x >= s.x0 && x <= s.x1 && s.top <= fromY + 2 && s.top > base) base = s.top;
+  return Math.min(ARENA.maxY, base + JUMP_RISE);
+}
+
 export const STATION_WAIT = 1200;
 
 /** Where items appear, and how long a spot waits before it has a new one. */
@@ -88,7 +102,8 @@ export function arenaMove(state: RoomState, id: string, x: number, y: number, fa
   const b = bodyOf(p);
   if (stunned(b, now)) return p.arena ? state : withBody(state, id, b);
   let nx = clamp(x, 0, ARENA.w);
-  const ny = clamp(y, 0, ARENA.maxY);
+  const dx0 = clamp(x, 0, ARENA.w);
+  const ny = Math.min(clamp(y, 0, ARENA.maxY), Math.max(reachableY(dx0, b.y), b.y));
   const dx = nx - b.x;
   if (Math.abs(dx) > ARENA.step) nx = b.x + Math.sign(dx) * ARENA.step;
   const f: 1 | -1 = face < 0 ? -1 : 1;

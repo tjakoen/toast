@@ -114,12 +114,14 @@
 
     function resolvePlatforms() {
       platforms.length = 0;
+      // The surface height is written in the scene file (top, in arena units), so the screen stands on the same
+      // numbers the server checks. Older files without it fall back to the measured picture height.
       for (const p of room.floor || []) {
         const box = floor.querySelector(`[data-id="${p.id}"]`);
         const h = box.offsetHeight;
         for (const q of p.platforms || []) {
           const x0 = p.x + ((p.flip ? 100 - q.x - q.w : q.x) / 100) * p.w;
-          platforms.push({ x0, x1: x0 + (q.w / 100) * p.w, y: (q.y / 100) * h, of: p.id });
+          platforms.push({ x0, x1: x0 + (q.w / 100) * p.w, y: typeof q.top === 'number' ? q.top : (q.y / 100) * h, of: p.id });
         }
       }
       return platforms;

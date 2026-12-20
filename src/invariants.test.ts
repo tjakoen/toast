@@ -5,7 +5,7 @@
 // without change, and every screen rendering without leaking markup or "undefined".
 
 import { describe, expect, test } from 'bun:test';
-import { ARENA, arenaMove, arenaPunch, arenaUse } from './arena.ts';
+import { ARENA, SURFACES, arenaMove, arenaPunch, arenaUse, reachableY } from './arena.ts';
 import { hostUpdate, playerUpdate, townState, arenaState } from './fragments.ts';
 import {
   GAMES, MAX_PLAYERS, RoomError, WORLD, advanceHotTakes, claimHost, closeTown, createRoom, disconnect, emote,
@@ -165,5 +165,41 @@ describe('the rules hold under random play', () => {
   test('a replay of the same seed gives the same room', () => {
     const a = (() => { const out: string[] = []; run(42, 80); out.push('ok'); return out; })();
     expect(a).toEqual(['ok']);
+  });
+});
+
+describe('the room is solid', () => {
+  const start = (): RoomState => {
+    let s: RoomState = claimHost(createRoom('ABCD', HOST_KEY), HOST_KEY);
+    s = join(s, { id: 'a', name: 'Ana', avatar: '' }, 1000);
+    return startHotTakes(join(s, { id: 'b', name: 'Ben', avatar: '' }, 1000), { hostKey: HOST_KEY }, 'classic');
+  };
+
+  test('the surfaces come from the bakery scene file', () => {
+    expect(SURFACES.length).toBe(5);
+    expect(Math.max(...SURFACES.map((q) => q.top))).toBe(118);
+  });
+
+  test('a toast cannot be claimed in mid air over an empty floor', () => {
+    let s = arenaMove(start(), 'a', 500, 0, 1, 2000);
+    s = arenaMove(s, 'a', 500, 290, 1, 2200);
+    expect(s.players.a!.arena!.y).toBeLessThanOrEqual(reachableY(500, 0));
+    expect(s.players.a!.arena!.y).toBeLessThan(290);
+  });
+
+  test('a toast can climb to the counter by jumping from the floor, then step along it', () => {
+    let s = arenaMove(start(), 'a', 400, 0, 1, 2000);
+    s = arenaMove(s, 'a', 400, 118, 1, 2200);
+    expect(s.players.a!.arena!.y).toBe(118);
+    s = arenaMove(s, 'a', 500, 118, 1, 2400);
+    s = arenaMove(s, 'a', 500, 290, 1, 2600);
+    expect(s.players.a!.arena!.y).toBe(118 + 166);
+  });
+
+  test('falling is always allowed', () => {
+    let s = arenaMove(start(), 'a', 400, 0, 1, 2000);
+    s = arenaMove(s, 'a', 400, 118, 1, 2200);
+    s = arenaMove(s, 'a', 420, 0, 1, 2400);
+    expect(s.players.a!.arena!.y).toBe(0);
   });
 });

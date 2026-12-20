@@ -3,7 +3,7 @@ import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconn
 import { ROUND_RANGE, configureHotTakes, setRoomTheme } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
-import { ARENA, ITEM_SPOTS, ITEM_WAIT, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
+import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
 import { BLOCKS, MAX_STEP, PLAYABLE, TOWN_SECONDS, blocked, cleanAvatar, closeTown, emote, jumpTo, openTown, skipTown, walk } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
@@ -620,7 +620,7 @@ describe('the arena under a game', () => {
     s = arenaMove(s, 'a', 900, 999, -1, 0);
     const b = bodyOf(s.players.a!);
     expect(b.x).toBe(100 + ARENA.step);
-    expect(b.y).toBe(ARENA.maxY);
+    expect(b.y).toBe(JUMP_RISE); // from the floor a toast can only be a jump high, however high it claims
     expect(b.f).toBe(-1);
     expect(arenaMove(s, 'a', b.x, b.y, -1, 0)).toBe(s);
   });

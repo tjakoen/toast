@@ -21,8 +21,8 @@ It is not a general game engine. It has no physics beyond what the arena already
 
 ## Order of work
 
-1. Write the scene schema from the existing bakery room.json, and add a test that loads every room file against it.
-2. Move platforms and stations into the schema and have arena.ts read them, so the server validates standing.
+1. Done: the scene schema (src/scene.ts), with a test that loads every room file against it.
+2. Done: platforms carry a surface height in arena units, and arena.ts reads them through surfacesOf, so the server validates standing. Stations and item spots still live in both places, with a test that they match.
 3. Define the clip format and move the toast, the oven fire and the smoke onto it.
 4. Move the town camera into the renderer next to the room camera.
 5. Build the asset command, then use it to produce the next room.

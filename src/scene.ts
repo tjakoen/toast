@@ -3,7 +3,8 @@
 // See design/decisions/0011 and docs/engine.md.
 
 export type Station = { id: string; x: number; reach: number };
-export type Platform = { x: number; w: number; y: number };
+/** x and w are percent of the prop, y is the old percent of its drawn height, top is the surface height in arena units: the one number the server and the screen both use. */
+export type Platform = { x: number; w: number; y: number; top: number };
 export type Part = { kind: 'img' | 'fire' | 'steam' | 'smoke' | 'glow' | 'bell'; x: number; y: number; w: number; src?: string; ring?: string; station?: string };
 export type Prop = { id: string; x: number; w: number; h?: number; base?: boolean; flip?: boolean; parts: Part[]; platforms?: Platform[] };
 export type WallLayer = { kind: 'sprite' | 'sway' | 'beam' | 'dust'; x: number; y: number; w: number; h?: number; src?: string; tilt?: number; themes?: Record<string, string> };
@@ -57,6 +58,7 @@ export function validateScene(input: unknown): string[] {
       if (part.station) played.add(part.station);
     }
     for (const q of p.platforms ?? []) {
+      if (!isNum(q.top) || q.top <= 0 || q.top > 300) errs.push(`Prop "${p.id}" has a platform without a surface height (top, in arena units, up to 300).`);
       if (![q.x, q.w, q.y].every(isNum) || q.x < 0 || q.w <= 0 || q.x + q.w > 100 || q.y <= 0 || q.y > 100) errs.push(`Prop "${p.id}" has a platform outside its prop.`);
     }
   });
@@ -65,4 +67,18 @@ export function validateScene(input: unknown): string[] {
     if (!played.has(st.id)) errs.push(`Station "${st.id}" has no part that plays it.`);
   }
   return errs;
+}
+
+export type Surface = { x0: number; x1: number; top: number };
+
+/** The one-way surfaces of a scene in arena units, flips applied. Server and screen both stand on these. */
+export function surfacesOf(scene: Pick<Scene, 'floor'>): Surface[] {
+  const out: Surface[] = [];
+  for (const p of scene.floor) {
+    for (const q of p.platforms ?? []) {
+      const x0 = p.x + ((p.flip ? 100 - q.x - q.w : q.x) / 100) * p.w;
+      out.push({ x0, x1: x0 + (q.w / 100) * p.w, top: q.top });
+    }
+  }
+  return out;
 }

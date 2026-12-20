@@ -39,9 +39,12 @@
     .rk-floor .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
     @keyframes arpop{from{opacity:1;transform:scale(.5)}to{opacity:0;transform:translateY(-30px) scale(1.4)}}
     .rk-floor .ap .tw .lg{transition:none}
-    #arena .pad{position:absolute;bottom:8px;display:none;gap:10px;z-index:3}
+    #arena .pad{position:absolute;bottom:20px;display:none;gap:10px;z-index:3}
     #arena .pad.l{left:10px}#arena .pad.r{right:10px}
     #arena .pad button{width:52px;height:52px;border-radius:50%;border:3px solid #3E2414;background:radial-gradient(circle at 40% 35%,#FFE7A0,#D9B25C 70%);color:#3B2414;font:400 22px Redaction,Georgia,serif;box-shadow:0 4px 0 #3E2414;touch-action:none}
+    #arena .pad button{position:relative}
+    #arena .pad button::after{content:attr(data-l);position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);font:700 11px Redaction,Georgia,serif;letter-spacing:.03em;color:#FBEFD2;text-shadow:0 1px 0 #3E2414,0 0 3px #3E2414;white-space:nowrap;pointer-events:none}
+    #arena .pad button.empty{opacity:.7}
     #arena .pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #3E2414}
     #arena .pad button.red{background:radial-gradient(circle at 40% 35%,#F59A86,#D9534F 70%);color:#fff}
     #arena .pad button.grn{background:radial-gradient(circle at 40% 35%,#B7E394,#5BAA4A 70%);color:#fff}
@@ -51,8 +54,8 @@
   `;
   document.head.appendChild(css);
 
-  mount.innerHTML = (role === 'play' ? `<div class="pad l"><button data-k="left" aria-label="Left">◀</button><button data-k="right" aria-label="Right">▶</button></div>
-       <div class="pad r"><button class="grn" data-k="up" aria-label="Jump">⤒</button><button class="red" data-k="punch" aria-label="Punch">👊</button><button data-k="use" aria-label="Use item">🌶️</button><button data-k="emote" aria-label="Emote">👋</button></div>` : '')
+  mount.innerHTML = (role === 'play' ? `<div class="pad l"><button data-k="left" data-l="Left" aria-label="Left">◀</button><button data-k="right" data-l="Right" aria-label="Right">▶</button></div>
+       <div class="pad r"><button class="grn" data-k="up" data-l="Jump" aria-label="Jump">⤒</button><button class="red" data-k="punch" data-l="Punch" aria-label="Punch">👊</button><button data-k="use" data-l="Use" aria-label="Use item">🌶️</button><button data-k="emote" data-l="Wave" aria-label="Emote">👋</button></div>` : '')
     + `<div class="hint">A D or ← → run · W ↑ space jump · S drop · F punch · E item or station · H wave · C cheer · V hop</div>`;
   document.body.dataset.role = role === 'play' ? 'play' : 'host';
 
@@ -240,7 +243,7 @@
 
   function updatePad() {
     const b = mount.querySelector('[data-k="use"]');
-    if (b) b.textContent = ITEM[me.item] || '—';
+    if (b) { b.textContent = ITEM[me.item] || '✋'; b.classList.toggle('empty', !me.item); }
   }
 
   // ---------------------------------------------------------------- your own toast

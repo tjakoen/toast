@@ -457,6 +457,11 @@ export async function viewFor(state: RoomState, surface: string, pid: string | n
   return roomUpdate(state);
 }
 
+/** Tells phones whether the host screen is there. Phones show it as a banner, so nobody waits in silence. */
+export function hostAwayUpdate(away: boolean): string {
+  return `<div id="host-away" hx-swap-oob="true" role="status"${away ? '' : ' hidden'}>The host screen is offline. The game carries on when it comes back.</div>`;
+}
+
 export function errorUpdate(text: string): string {
   return `<div id="toast-error" hx-swap-oob="innerHTML" role="alert">${esc(text)}</div>`;
 }

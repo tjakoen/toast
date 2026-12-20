@@ -250,7 +250,7 @@ body.has-arena .stage .leaderboard li { background-image: radial-gradient(circle
 
 /* The seats: names chalked on, each with its little toast. */
 body.has-arena .stage .seat-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 0; margin: 0; list-style: none; }
-body.has-arena .stage .seat-list li { background: none; border: 0; border-bottom: 2px dotted rgb(238 241 230 / 0.4); border-radius: 0; padding: 2px 6px; }
+body.has-arena .stage .seat-list li { gap: 14px; background: none; border: 0; border-bottom: 2px dotted rgb(238 241 230 / 0.4); border-radius: 0; padding: 2px 6px; }
 
 /* Buttons: chalk outlines that fill in when pressed, never candy. */
 body.has-arena .stage button:not(.vote) {
@@ -323,6 +323,15 @@ body.has-arena[data-role="host"] { --bw: 100vw; }
 @media (prefers-reduced-motion: no-preference) { body.has-arena[data-role="host"] .stage { animation: chalk-in 0.5s ease-out both; } }
 @keyframes chalk-in { from { opacity: 0; } to { opacity: 1; } }
 body.has-arena[data-role="play"] { --bw: min(94vw, 480px); }
+/* The frame is drawn at the same width as the border the text is inset by. Left at auto it is drawn at the picture's
+   own pixel size, which is thicker than the border on a small board, so the chalk ran over the wood and the corners. */
+body.has-arena[data-role="play"] .stage {
+  border-image-width: calc(var(--bw) * 0.095) calc(var(--bw) * 0.07) calc(var(--bw) * 0.07);
+  padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.03) calc(var(--bw) * 0.02);
+  overflow-wrap: anywhere;
+}
+body.has-arena[data-role="play"] .stage h2 { font-size: 1.35em; line-height: 1.15; }
+body.has-arena[data-role="play"] .stage > .eyebrow { font-size: 0.9rem; }
 body.has-arena[data-role="play"] .stage .take { font-size: 1.5em; overflow-wrap: normal; word-break: normal; hyphens: none; }
 
 /* The host's backdrop is the scene itself, so the page paints none. A phone has the wall above its
@@ -369,3 +378,6 @@ body.board-full[data-role="host"] .stage {
 body.board-full[data-role="host"] .stage .take { font-size: 3.4rem; }
 body.board-full[data-role="host"] .stage .bar, body.board-full[data-role="host"] .stage .bar * { font-size: 1.9rem; }
 body.board-full .fsbtn { top: 14px; z-index: 80; }
+/* A hat on a lobby avatar leans out past its box; keep the name clear of it. */
+body.has-arena .stage .seat-list .seat-mascot { margin-right: 8px; }
+body.has-arena .stage .seat-list li > span { text-align: left; min-width: 0; padding-left: 4px; }

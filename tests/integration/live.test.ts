@@ -34,6 +34,39 @@ describe('the live Worker', () => {
   });
 });
 
+describe('a phone knows when the host screen is gone', () => {
+  const visible = (frame: string | undefined) => !!frame && frame.includes('id="host-away"') && !/id="host-away"[^>]*hidden/.test(frame);
+  test('it is told when the host drops, and told again when the host is back', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('id="stage"');
+    const phone = await Client.open(code, 'play');
+    phone.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana-away' });
+    await phone.waitFor('Ana');
+    host.close();
+    await phone.waitFor('id="host-away"');
+    expect(visible(phone.last('id="host-away"'))).toBe(true);
+    const back = await Client.open(code, 'host');
+    back.send({ t: 'claim_host', key: hostKey });
+    for (let i = 0; i < 80 && visible(phone.last('id="host-away"')); i++) await new Promise((r) => setTimeout(r, 25));
+    expect(visible(phone.last('id="host-away"'))).toBe(false);
+    for (const c of [phone, back]) c.close();
+  });
+  test('a phone that joins while the host is away is told at once', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('id="stage"');
+    host.close();
+    await new Promise((r) => setTimeout(r, 300));
+    const late = await Client.open(code, 'play');
+    await late.waitFor('id="host-away"');
+    expect(visible(late.last('id="host-away"'))).toBe(true);
+    late.close();
+  });
+});
+
 describe('a room over real sockets', () => {
   test('the host view is held back until the host key is proven', async () => {
     const { code, hostKey } = await newRoom();

@@ -50,6 +50,8 @@
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-jam); font-weight: 700; }
   #toast-error:empty { display: none; }
+  #host-away { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30; max-width: 92vw; padding: 8px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 600 0.95rem Redaction, Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgb(0 0 0 / 0.4); }
+  #host-away[hidden] { display: none; }
   #joins { display: grid; gap: 12px; }
   #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
@@ -115,6 +117,7 @@
       </form>
     </div>
     <div id="toast-error" role="alert"></div>
+    <div id="host-away" role="status" hidden>The host screen is offline. The game carries on when it comes back.</div>
     <div id="town-state" hidden></div>
     <div id="arena-state" hidden></div>
     <div id="stage" class="stage"><p class="muted">Connecting to the room...</p></div>

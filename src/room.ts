@@ -3,7 +3,7 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
-import { arenaState, errorUpdate, townState, viewFor } from './fragments.ts';
+import { arenaState, errorUpdate, hostAwayUpdate, townState, viewFor } from './fragments.ts';
 import {
   EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, configureHotTakes, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
@@ -145,6 +145,25 @@ export class RoomDO extends DurableObject<Env> {
     if (state) return state;
     this.state = createRoom(code);
     return this.state;
+  }
+
+  /** Is a proven host screen connected? Anything other than the closing socket counts. */
+  private hostHere(state: RoomState | null, except?: WebSocket): boolean {
+    if (!state?.hostKey) return false;
+    return this.ctx.getWebSockets().some((o) => {
+      if (o === except) return false;
+      const a = attachment(o);
+      return a.surface === 'host' && !a.revoked && a.hostKey === state.hostKey;
+    });
+  }
+
+  /** Phones are told when the host screen drops and when it returns. */
+  private tellPhones(away: boolean) {
+    const text = hostAwayUpdate(away);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (attachment(ws).surface !== 'play') continue;
+      try { ws.send(text); } catch { /* a socket that just closed is skipped */ }
+    }
   }
 
   private async push(ws: WebSocket, state: RoomState) {
@@ -295,6 +314,7 @@ export class RoomDO extends DurableObject<Env> {
     // A screen that just connected sees the room as it stands; the host screen waits to
     // claim the host key before it receives the host view.
     if (surface !== 'host') pair[1].send(await viewFor(state, surface, null));
+    if (surface === 'play' && state.hostKey && !this.hostHere(state)) pair[1].send(hostAwayUpdate(true));
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -318,6 +338,7 @@ export class RoomDO extends DurableObject<Env> {
         ws.serializeAttachment({ ...att, hostKey: msg.key } satisfies Attachment);
         if (next !== s) await this.save(next);
         else await this.push(ws, next);
+        this.tellPhones(false);
         return;
       }
       if (msg.t === 'join') {
@@ -392,6 +413,7 @@ export class RoomDO extends DurableObject<Env> {
 
   override async webSocketClose(ws: WebSocket) {
     const att = attachment(ws);
+    if (att.surface === 'host' && att.hostKey && !att.revoked && !this.hostHere(this.state ?? (await this.existing()), ws)) this.tellPhones(true);
     if (!att.playerId || att.revoked) return;
     const pid = att.playerId;
     // A refreshed page opens its new socket before the old one closes: stay online if any

@@ -464,6 +464,38 @@ export function startHotTakes(
   return launchHotTakes(state, mode, options);
 }
 
+/** The rounds a host may choose on the board, the same range the catalog declares for Hot Takes. */
+export const ROUND_RANGE = { min: 3, max: 12 } as const;
+
+/**
+ * The host sets the game on the chalkboard while everyone waits in the lobby: the mode and the number
+ * of rounds. The game keeps its serial, so a stale tap from an earlier game is still refused.
+ */
+export function configureHotTakes(
+  state: RoomState,
+  actor: HostActor,
+  options: { mode?: HotTakesMode; rounds?: number },
+): RoomState {
+  requireHost(state, actor);
+  const game = state.hotTakes;
+  if (state.game !== 'hot-takes' || !game || state.phase !== 'lobby') {
+    throw new RoomError('wrong-phase', 'The game can only be set up in its lobby.');
+  }
+  const mode = options.mode ?? game.mode;
+  const order = playerOrder(state);
+  if (mode === 'split' && order.length < 2) {
+    throw new RoomError('wrong-phase', 'Split Decision needs at least two players so someone can vote.');
+  }
+  const rounds = options.rounds ?? (options.mode && options.mode !== game.mode && mode === 'split' ? Math.min(order.length * 2, ROUND_RANGE.max) : game.totalRounds);
+  if (!Number.isInteger(rounds) || rounds < ROUND_RANGE.min || rounds > ROUND_RANGE.max) {
+    throw new RoomError('wrong-phase', `Pick between ${ROUND_RANGE.min} and ${ROUND_RANGE.max} rounds.`);
+  }
+  return {
+    ...state,
+    hotTakes: { ...game, mode, totalRounds: rounds, round: 1, authorId: mode === 'split' ? authorForRound(state, 1) : null },
+  };
+}
+
 function launchHotTakes(
   state: RoomState,
   mode: HotTakesMode,

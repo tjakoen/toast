@@ -2,7 +2,7 @@
 // the browser never holds game state: it shows whatever the server sent last.
 
 import { ITEM_SPOTS, STATIONS, arenaOpen, bodyOf, stunned } from './arena.ts';
-import { lineup, specOf, type HostControl } from './games.ts';
+import { lineup, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
 import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
 
@@ -165,12 +165,6 @@ function seatList(state: RoomState): string {
   ).join('')}</ul>`;
 }
 
-function controlText(c: HostControl): string {
-  if (c.kind === 'choice') return (c.options ?? []).join(' or ');
-  if (c.kind === 'number') return `${c.default} (${c.min} to ${c.max})`;
-  return c.default ? 'on' : 'off';
-}
-
 /**
  * What the game's own room chalks up before it starts: who it is for, how this many toasts line up
  * (one table, teams, heats), and the settings the host can choose. It reads the catalog, so a new
@@ -178,14 +172,30 @@ function controlText(c: HostControl): string {
  */
 export function chalkSetup(state: RoomState): string {
   const spec = specOf('hot-takes');
+  const game = state.hotTakes;
   const n = Object.values(state.players).filter((p) => p.online).length;
   const l = lineup('hot-takes', n);
   const groups = l.groups.length > 0 ? ` (${l.groups.join(', ')})` : '';
-  const controls = spec.host.map((c) => `<dt>${esc(c.label)}</dt><dd>${esc(controlText(c))}</dd>`).join('');
+  const rounds = spec.host.find((c) => c.key === 'rounds');
+  const pickRounds = Array.from({ length: (rounds?.max ?? 12) - (rounds?.min ?? 3) + 1 }, (_, i) => (rounds?.min ?? 3) + i);
+  const pack = spec.host.find((c) => c.key === 'pack');
+  const choose = game
+    ? `<form ws-send class="chalk-form" aria-label="Set up the game">
+        <input type="hidden" name="t" value="set_game">
+        <label>Mode <select name="mode" onchange="this.form.requestSubmit()">
+          <option value="classic"${game.mode === 'classic' ? ' selected' : ''}>Classic</option>
+          <option value="split"${game.mode === 'split' ? ' selected' : ''}>Split Decision</option>
+        </select></label>
+        <label>Rounds <select name="rounds" onchange="this.form.requestSubmit()">
+          ${pickRounds.map((r) => `<option value="${r}"${game.totalRounds === r ? ' selected' : ''}>${r}</option>`).join('')}
+        </select></label>
+      </form>`
+    : '';
   return `<div class="chalk-setup" aria-label="Setup for ${esc(spec.title)}">
     <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
     <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}${l.mode === 'teams' || l.mode === 'heats' ? esc(groups) : ''}</p>
-    <dl>${controls}</dl>
+    ${choose}
+    ${pack ? `<dl><dt>${esc(pack.label)}</dt><dd>${esc(String(pack.default))}, more packs on the way</dd></dl>` : ''}
   </div>`;
 }
 

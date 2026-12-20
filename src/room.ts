@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, createRoom, disconnect, emote,
+  EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, configureHotTakes, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -29,6 +29,7 @@ type Msg =
   | { t: 'claim_host'; key: string }
   | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
+  | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
   | { t: 'vote'; choice: Vote; round: number; serial: number };
@@ -104,6 +105,11 @@ function parse(raw: string): Msg {
   if (m.t === 'start_hot_takes' && (m.mode === 'classic' || m.mode === 'split')) {
     const game = wholeNumber(m.game);
     if (game !== null) return { t: 'start_hot_takes', mode: m.mode, game };
+  }
+  if (m.t === 'set_game') {
+    const mode = m.mode === 'classic' || m.mode === 'split' ? m.mode : undefined;
+    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
+    if (rounds !== null) return { t: 'set_game', mode, rounds };
   }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
@@ -362,6 +368,9 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
       else if (msg.t === 'start_hot_takes') {
         await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));
+      }
+      else if (msg.t === 'set_game') {
+        await this.save(configureHotTakes(s, hostActor, { mode: msg.mode, rounds: msg.rounds }));
       }
       else if (msg.t === 'advance') {
         await this.save(advanceHotTakes(s, hostActor, { phase: msg.phase, round: msg.round, serial: msg.serial }));

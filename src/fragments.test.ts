@@ -383,7 +383,10 @@ describe('the chalkboard in the bakery', () => {
     const html = hostStage(startHotTakes(s, { hostKey: HOST_KEY }, 'classic'));
     expect(html).toContain('class="chalk-setup"');
     expect(html).toContain('Hot Takes · 3 to 30 players, best 6 to 24');
-    expect(html).toContain('<dt>Mode</dt><dd>Classic or Split Decision</dd>');
+    expect(html).toContain('<select name="mode"');
+    expect(html).toContain('<option value="classic" selected>Classic</option>');
+    expect(html).toContain('<option value="5" selected>5</option>');
+    expect(html).toContain('Content pack');
     expect(html).toContain('12 here:');
   });
   test('too few toasts is chalked as a warning, not hidden', () => {

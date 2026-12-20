@@ -124,3 +124,12 @@ body.has-arena #arena .hint { top: auto; bottom: 4px; left: 12px; }
 /* A short screen scales the board down so its last button stays above the floor the toasts play on. */
 @media (max-height: 940px) and (min-width: 700px) { body.has-arena .stage { zoom: 0.82; } }
 @media (max-width: 699px) { body.has-arena .toast-appearance { display: none; } }
+
+/* The settings are chalked on the board: two lines with a drop-down each, in the board's own lettering. */
+.chalk-form { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }
+.chalk-form label { display: inline-flex; align-items: center; gap: 8px; color: var(--chalk, #EEF1E6); }
+body.has-arena .chalk-form select {
+  font: inherit; color: var(--chalk, #EEF1E6); background: rgb(255 255 255 / 0.06);
+  border: 1.5px dashed rgb(238 241 230 / 0.55); border-radius: 6px; padding: 4px 8px; box-shadow: none;
+}
+body.has-arena .chalk-form select option { color: #2A4234; background: #EEF1E6; }

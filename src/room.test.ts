@@ -349,6 +349,22 @@ describe('a whole game through the socket', () => {
   });
 });
 
+describe('the board settings', () => {
+  test('the host sets mode and rounds in the lobby, a player cannot, and the board shows the choice', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    await player('Ben', 'ben');
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'set_game', mode: 'split', rounds: '8' });
+    const s = await stored();
+    expect(s.hotTakes!.mode).toBe('split');
+    expect(s.hotTakes!.totalRounds).toBe(8);
+    expect(h.last('<option value="split" selected>')).toBeDefined();
+    await say(a, { t: 'set_game', rounds: 4 });
+    expect((await stored()).hotTakes!.totalRounds).toBe(8);
+  });
+});
+
 describe('a burst of votes', () => {
   test('is applied at once but fans out to the other screens in one batch', async () => {
     const h = await host();

@@ -132,7 +132,7 @@ function run(seed: number, steps: number) {
 describe('the rules hold under random play', () => {
   test('300 seeded rooms of 160 random actions keep every invariant', () => {
     for (let seed = 1; seed <= 300; seed++) run(seed, 160);
-  });
+  }, 60_000); // about 6 s on a laptop: past bun's 5 s default, so it is given room
 
   test('the random play really reached the interesting states', () => {
     // A property test that never leaves the lobby proves nothing, so say what it covered.

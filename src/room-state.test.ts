@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { setRoomTheme } from './room-state.ts';
+import { ROUND_RANGE, configureHotTakes, setRoomTheme } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -720,5 +720,36 @@ describe('emotes in a game room', () => {
     expect(s.players.ana!.emote).toEqual({ kind: 'cheer', at: 5000 });
     expect(arenaState(s, null, 5000)).toContain('data-e="cheer" data-et="5000"');
     expect(emote(s, 'ana', 'wave', 5100)).toBe(s); // still held to one a second
+  });
+});
+
+describe('setting the game up on the board', () => {
+  const lobby = (n = 4) => {
+    let s = createRoom('BORD', HOST_KEY);
+    for (let i = 0; i < n; i++) s = join(s, { id: `p${i}`, name: `P${i}`, avatar: '' }, i);
+    return startHotTakes(s, { hostKey: HOST_KEY }, 'classic');
+  };
+  const host = { hostKey: HOST_KEY };
+
+  test('the host picks the mode and the rounds in the lobby', () => {
+    const s = configureHotTakes(lobby(), host, { mode: 'split', rounds: 8 });
+    expect(s.hotTakes!.mode).toBe('split');
+    expect(s.hotTakes!.totalRounds).toBe(8);
+    expect(s.hotTakes!.serial).toBe(lobby().hotTakes!.serial);
+    expect(s.hotTakes!.authorId).not.toBeNull();
+    expect(configureHotTakes(s, host, { mode: 'classic' }).hotTakes!.authorId).toBeNull();
+  });
+  test('switching to Split Decision without rounds picks a fair number, capped', () => {
+    expect(configureHotTakes(lobby(4), host, { mode: 'split' }).hotTakes!.totalRounds).toBe(8);
+    expect(configureHotTakes(lobby(9), host, { mode: 'split' }).hotTakes!.totalRounds).toBe(ROUND_RANGE.max);
+  });
+  test('only the host, only in the lobby, only within the range', () => {
+    expect(() => configureHotTakes(lobby(), { hostKey: 'wrong-key-0123456789' }, { rounds: 4 })).toThrow('Only the host');
+    expect(() => configureHotTakes(lobby(), host, { rounds: 2 })).toThrow('between 3 and 12');
+    expect(() => configureHotTakes(lobby(), host, { rounds: 13 })).toThrow('between 3 and 12');
+    expect(() => configureHotTakes(lobby(1), host, { mode: 'split' })).toThrow('at least two players');
+    const playing = advanceHotTakes(lobby(), host, { phase: 'lobby', round: 1, serial: 1 });
+    expect(() => configureHotTakes(playing, host, { rounds: 4 })).toThrow('only be set up in its lobby');
+    expect(() => configureHotTakes(createRoom('NONE', HOST_KEY), host, { rounds: 4 })).toThrow('lobby');
   });
 });

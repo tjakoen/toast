@@ -33,6 +33,8 @@ class Bot {
   echo: number[] = [];
   probe: { x: number; at: number } | null = null;
   needle = '';
+  total = 0;
+  sendEvery = 1;
   mine = /data-x="(\d+)" data-y="(\d+)"/;
   constructor(readonly code: string, readonly pid: string, readonly name: string, readonly role: Role) {
     this.needle = `data-id="${pid}"`;
@@ -46,6 +48,12 @@ class Bot {
   hear(t: string) {
     const ph = /data-phase="(\w+)"/.exec(t);
     if (ph) this.phase = ph[1]!;
+    const tot = /data-total="(\d+)"/.exec(t);
+    if (tot) {
+      this.total = Number(tot[1]);
+      // Match the real phone client: a crowd sends its position less often, one spammer still floods.
+      this.sendEvery = this.total > 100 ? 3 : this.total > 60 ? 2 : 1;
+    }
     if (t.includes('id="town-state"')) {
       const at = t.indexOf(this.needle);
       if (at >= 0) {
@@ -75,6 +83,7 @@ class Bot {
   }
   tick(voting: boolean, n: number) {
     if (this.c.closed) return;
+    if (this.role !== 'hog' && n % this.sendEvery !== 0) return;
     if (this.phase === 'town') {
       if (this.role === 'hog') return;
       if (this.role === 'idle') {

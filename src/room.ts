@@ -54,10 +54,9 @@ const SOFT_MS = 90;
 /** Votes in a burst refresh everyone else's screen once per this window. */
 const VOTE_FAN_MS = 150;
 const PERSIST_MS = 3000;
-/** Up to this many sockets, a joining player pushes straight away. Past it, joins coalesce. */
+/** Up to this many sockets, a join or disconnect pushes every screen; past it, only the screens that need it. */
 const IMMEDIATE_FANOUT = 16;
-/** How long a crowd waits for one combined full push after a join. */
-const CROWD_PUSH_MS = 30;
+type SavePush = 'all' | 'join' | 'host';
 /** A repeated identical error on one socket is not sent again inside this window. */
 const ERROR_REPEAT_MS = 2000;
 const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
@@ -212,17 +211,7 @@ export class RoomDO extends DurableObject<Env> {
     else await this.ctx.storage.deleteAlarm();
   }
 
-  /** Push the current state to every socket once, off the hot path of a crowd join or phase change. */
-  private queueFullPush() {
-    if (this.pushTimer) return;
-    this.pushTimer = setTimeout(() => {
-      this.pushTimer = null;
-      const s = this.state;
-      if (!s) return;
-      const sockets = this.ctx.getWebSockets();
-      for (const ws of sockets) void this.push(ws, s);
-    }, CROWD_PUSH_MS);
-  }
+
 
   /** Phones are told when the host screen drops and when it returns. */
   private tellPhones(away: boolean) {
@@ -256,7 +245,7 @@ export class RoomDO extends DurableObject<Env> {
     }
   }
 
-  private async save(next: RoomState, coalesce = false) {
+  private async save(next: RoomState, push: SavePush = 'all', actor?: WebSocket) {
     this.state = next;
     this.dirty = false;
     this.lastPut = Date.now();
@@ -264,21 +253,28 @@ export class RoomDO extends DurableObject<Env> {
     await this.ctx.storage.put('state', next);
     await this.syncAlarm(next);
     const sockets = this.ctx.getWebSockets();
-    if (coalesce && sockets.length > IMMEDIATE_FANOUT) {
-      // A crowd joining or leaving at once would otherwise send one full screen per event to
-      // every screen.
-      this.queueFullPush();
+    const isHost = (ws: WebSocket) => {
+      const a = attachment(ws);
+      return a.surface === 'host' && !a.revoked && !!a.hostKey && a.hostKey === next.hostKey;
+    };
+    const hosts = sockets.filter(isHost);
+    if (push === 'host') {
+      await Promise.all(hosts.map((ws) => this.push(ws, next)));
+      return;
+    }
+    if (push === 'join' && sockets.length > IMMEDIATE_FANOUT) {
+      // In a crowd a join only changes the new player's screen and the host's roster; the
+      // other phones hear about the new toast through the soft town and arena updates.
+      const targets = new Set<WebSocket>(hosts);
+      if (actor) targets.add(actor);
+      await Promise.all([...targets].map((ws) => this.push(ws, next)));
       return;
     }
     this.fullPushing++;
     try {
       // The host's board must land before the crowd's screens update, so a host click always
       // carries the phase the room is actually on.
-      const isHost = (ws: WebSocket) => {
-        const a = attachment(ws);
-        return a.surface === 'host' && !a.revoked && !!a.hostKey && a.hostKey === next.hostKey;
-      };
-      await Promise.all(sockets.filter(isHost).map((ws) => this.push(ws, next)));
+      await Promise.all(hosts.map((ws) => this.push(ws, next)));
       await Promise.all(sockets.filter((ws) => !isHost(ws)).map((ws) => this.push(ws, next)));
     } finally {
       this.fullPushing--;
@@ -343,7 +339,6 @@ export class RoomDO extends DurableObject<Env> {
   private lastErrorText = new WeakMap<WebSocket, { text: string; at: number }>();
   /** Phones that currently show the host-vote dialog, so it is cleared when the vote ends. */
   private voteShown = new WeakSet<WebSocket>();
-  private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
   private fullPushing = 0;
@@ -482,9 +477,10 @@ export class RoomDO extends DurableObject<Env> {
     const id = crypto.randomUUID();
     this.ctx.acceptWebSocket(pair[1], [id]);
     pair[1].serializeAttachment({ playerId: null, surface, hostKey: null, revoked: false } satisfies Attachment);
-    // A screen that just connected sees the room as it stands; the host screen waits to
-    // claim the host key before it receives the host view.
-    if (surface !== 'host') pair[1].send(await viewFor(state, surface, null));
+    // A counter screen sees the room as it stands. The host waits to prove its key. A phone
+    // waits for its join: sending the unseated view meant building and shipping every toast on
+    // the map to every socket that connected, which stalled reconnects in a crowd.
+    if (surface === 'counter') pair[1].send(await viewFor(state, surface, null));
     if (surface === 'play' && state.hostKey && !this.hostHere(state)) {
       pair[1].send(hostAwayUpdate(true));
       const next = state.election ? state : scheduleElection(state, Date.now() + this.graceMs());
@@ -534,7 +530,7 @@ export class RoomDO extends DurableObject<Env> {
             // Already closing.
           }
         }
-        await this.save(next, true);
+        await this.save(next, 'join', ws);
         return;
       }
       const pid = att.playerId ?? socketId;
@@ -635,7 +631,7 @@ export class RoomDO extends DurableObject<Env> {
         }
       }
     }
-    if (next !== s) await this.save(next, true);
+    if (next !== s) await this.save(next, 'host');
   }
 }
 

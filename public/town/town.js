@@ -674,7 +674,10 @@
     const fm = camera.mode === 'follow' ? followMeasure() : null;
     if (role === 'play' && me.seen) {
       stepMe(dt);
-      if (now - me.lastSent > SEND_MS && (me.x !== me.sentX || me.y !== me.sentY)) {
+      // In a crowd, phones send their position less often so the room can keep up.
+      const total = lastSync?.total ?? 0;
+      const sendMs = total > 100 ? 260 : total > 60 ? 180 : SEND_MS;
+      if (now - me.lastSent > sendMs && (me.x !== me.sentX || me.y !== me.sentY)) {
         if (send({ t: 'move', x: Math.round(me.x), y: Math.round(me.y) })) { me.sentX = me.x; me.sentY = me.y; me.lastSent = now; }
       }
     }

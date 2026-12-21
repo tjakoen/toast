@@ -87,7 +87,7 @@
   // ---------------------------------------------------------------- reading the room's fragment
   const num = (v) => Number(v) || 0;
   function parse(el) {
-    const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), people: [], spots: [], stations: [] };
+    const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), total: num(el.dataset.total), people: [], spots: [], stations: [] };
     for (const i of el.querySelectorAll('i')) {
       s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, e: i.dataset.e || '', et: num(i.dataset.et), st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
     }
@@ -290,7 +290,8 @@
       if (me.vy <= 0 && ny <= g2) { ny = g2; me.vy = 0; }
       me.y = Math.min(ny, MAXY);
       if (me.y >= MAXY && me.vy > 0) me.vy = 0;
-      if (now - me.lastSent > SEND_MS && (Math.abs(me.x - me.sentX) > 0.5 || Math.abs(me.y - me.sentY) > 0.5 || me.f !== me.sentF)) {
+      const sendMs = (state.total ?? 0) > 100 ? 260 : (state.total ?? 0) > 60 ? 180 : SEND_MS;
+      if (now - me.lastSent > sendMs && (Math.abs(me.x - me.sentX) > 0.5 || Math.abs(me.y - me.sentY) > 0.5 || me.f !== me.sentF)) {
         me.lastSent = now; me.sentX = me.x; me.sentY = me.y; me.sentF = me.f;
         send({ t: 'arena', x: Math.round(me.x), y: Math.round(me.y), f: me.f });
       }

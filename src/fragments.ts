@@ -95,7 +95,7 @@ export function arenaState(state: RoomState, pid: string | null, now: number): s
   }).join('');
   const spots = ITEM_SPOTS.map((s) => `<b data-s="${s.id}" data-x="${s.x}" data-y="${s.y}" data-on="${(state.arenaSpots?.[s.id] ?? 0) <= now ? 1 : 0}"></b>`).join('');
   const stations = STATIONS.map((t) => `<u data-t="${t.id}" data-x="${t.x}" data-at="${state.stations?.[t.id] ?? 0}"></u>`).join('');
-  return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}">${people}${spots}${stations}</div>`;
+  return `<div id="arena-state" hx-swap-oob="true" hidden data-on="1" data-you="${esc(pid ?? '')}" data-now="${now}" data-total="${online.length}">${people}${spots}${stations}</div>`;
 }
 
 export function townState(state: RoomState, pid: string | null, now: number): string {

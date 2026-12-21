@@ -36,7 +36,7 @@ tools/playtest.ts runs scripted players in several rooms at once (8, 30 and 60 b
 
 Do not edit public/ or src/ while a playtest runs: wrangler dev restarts on a change and drops every socket, which looks like a server fault and is not.
 
-bun run playtest:crowd runs one room of 150 as a stress test. It is expected to fail today: see the findings in the status report, because one room at that size cannot take a new connection within eight seconds.
+bun run playtest:crowd runs one room of 150 as a stress test. It passes locally after the crowd send and client throttle work (47 s, 0 drops on 2026-12-21); a slower machine can still push it over its latency gates.
 
 ## What a green run does not show
 

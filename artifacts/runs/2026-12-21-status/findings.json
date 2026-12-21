@@ -1,5 +1,5 @@
 {
-  "code": "HMFN",
+  "code": "XGJB",
   "shots": [
     "01-landing",
     "02-avatar-builder",
@@ -25,7 +25,15 @@
     "19-host-scores",
     "20-phone-scores",
     "21-phone-arena-moving",
-    "22-host-arena"
+    "22-host-arena",
+    "23-host-trivia-lobby",
+    "24-phone-trivia-lobby",
+    "25-host-trivia-question",
+    "26-phone-trivia-answer",
+    "27-host-trivia-voting",
+    "28-host-trivia-reveal",
+    "29-phone-trivia-reveal",
+    "30-host-trivia-scores"
   ],
   "findings": []
 }

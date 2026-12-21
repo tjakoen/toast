@@ -144,6 +144,42 @@ try {
   await snap(phones[0]!, '21-phone-arena-moving');
   await snap(host, '22-host-arena');
 
+  // Finish the Hot Takes game and tour the Trivia screens in the same room.
+  for (let round = 2; round <= 5; round++) {
+    await hostClick(host, `Next take (${round} of 5)`);
+    await waitText(host, 'The take');
+    await hostClick(host, 'Open voting');
+    await Promise.all(phones.map((p) => p.locator('button.vote.agree').waitFor()));
+    await Promise.all(phones.map((p) => p.locator('button.vote.agree').click()));
+    await waitText(host, '3 of 3 voted');
+    await hostClick(host, 'Reveal result');
+    await waitText(host, 'Agree');
+    await hostClick(host, 'Show scores');
+    await waitText(host, 'Scores');
+  }
+  await hostClick(host, 'Back to town');
+  await waitText(host, 'Walk the town');
+  await hostClick(host, 'Start Trivia');
+  await waitText(host, 'Lobby');
+  await snap(host, '23-host-trivia-lobby', 'Lobby');
+  await snap(phones[0]!, '24-phone-trivia-lobby');
+  await hostClick(host, 'Start round 1');
+  await waitText(host, 'Open answers');
+  await snap(host, '25-host-trivia-question', 'Open answers');
+  await hostClick(host, 'Open answers');
+  await Promise.all(phones.map((p) => p.locator('button.answer-choice').first().waitFor()));
+  await snap(phones[0]!, '26-phone-trivia-answer');
+  await snap(host, '27-host-trivia-voting');
+  await Promise.all(phones.map((p) => p.locator('button.answer-choice').first().click()));
+  await waitText(host, '3 of 3 answered');
+  await hostClick(host, 'Reveal answer');
+  await host.locator('#stage .trivia-answers li.correct').waitFor();
+  await snap(host, '28-host-trivia-reveal');
+  await snap(phones[0]!, '29-phone-trivia-reveal');
+  await hostClick(host, 'Show scores');
+  await waitText(host, 'Scores');
+  await snap(host, '30-host-trivia-scores');
+
   if (errors.length) for (const e of [...new Set(errors)]) findings.push({ screen: 'console', problem: e });
   writeFileSync(`${OUT}/findings.json`, JSON.stringify({ code, shots, findings }, null, 2) + '\n');
   console.log(`\n${shots.length} screens, ${findings.length} findings`);

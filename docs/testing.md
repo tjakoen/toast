@@ -29,6 +29,7 @@ TOAST is tested in five layers, from the fastest and narrowest to the slowest an
 - tools/e2e-game.ts plays Hot Takes classic and Split Decision with a host and three phones, including refreshes, a wrong host key, a rejected rejoin and theme changes.
 - tools/e2e-town.ts walks the town, votes by standing in a circle, plays through to the town again, and checks that the arena runs under the game.
 - tools/e2e-trivia.ts plays three Trivia questions with a host and two phones, checks the countdown, the reveal and the return to town.
+- tools/screens.ts screenshots every screen into artifacts/runs/<date>-status/, now including the Trivia lobby, question, answer, reveal and score screens.
 - tools/a11y.ts runs axe-core against the landing page, avatar builder, host and phone entry, town, and a live Trivia lobby, question and answer screen.
 
 ## Playtest

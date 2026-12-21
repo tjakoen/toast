@@ -101,7 +101,7 @@ export function arenaState(state: RoomState, pid: string | null, now: number): s
 export function townState(state: RoomState, pid: string | null, now: number): string {
   const town = state.phase === 'town';
   const lead = town ? leader(state, PLAYABLE) : null;
-  const head = `id="town-state" hx-swap-oob="true" hidden data-phase="${state.phase}" data-theme="${state.theme}" data-room="${esc(state.code)}" data-you="${esc(pid ?? '')}" data-now="${now}" data-ends="${state.townEndsAt ?? ''}" data-lead="${lead?.game ?? ''}" data-lead-count="${lead?.count ?? 0}" data-total="${lead?.total ?? Object.values(state.players).filter((p) => p.online).length}"`;
+  const head = `id="town-state" hx-swap-oob="true" hidden data-phase="${state.phase}" data-theme="${state.theme}" data-room="${esc(state.code)}" data-you="${esc(pid ?? '')}" data-now="${now}" data-ends="${state.townEndsAt ?? ''}" data-game="${state.game ?? ''}" data-lead="${lead?.game ?? ''}" data-lead-count="${lead?.count ?? 0}" data-total="${lead?.total ?? Object.values(state.players).filter((p) => p.online).length}"`;
   if (!town) return `<div ${head}></div>`;
   const everyone = Object.values(state.players);
   const me = pid ? state.players[pid] : undefined;
@@ -182,18 +182,20 @@ function hostTriviaStage(state: RoomState, game: TriviaGame, open: string): stri
     return `${open}
       ${head}
       <h2>Lobby</h2>
-      <p>${Object.keys(state.players).length} players ready. Everyone joins on their phone with room ${esc(state.code)}.</p>
+      <p>${Object.keys(state.players).length} players ready · room ${esc(state.code)}</p>
       <div class="chalk-setup" aria-label="Setup for Trivia">
         <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
         <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}</p>
-        <form ws-send class="chalk-form" aria-label="Set up the game">
-          <input type="hidden" name="t" value="set_trivia">
-          <label>Questions <select name="rounds" onchange="this.form.requestSubmit()">
-            ${picks.map((r) => `<option value="${r}"${game.totalRounds === r ? ' selected' : ''}>${r}</option>`).join('')}
-          </select></label>
-        </form>
-        ${autoForm(state)}
-        <dl><dt>Content pack</dt><dd>Team classics, more packs on the way</dd></dl>
+        <div class="chalk-controls">
+          <form ws-send class="chalk-form" aria-label="Set up the game">
+            <input type="hidden" name="t" value="set_trivia">
+            <label>Questions <select name="rounds" onchange="this.form.requestSubmit()">
+              ${picks.map((r) => `<option value="${r}"${game.totalRounds === r ? ' selected' : ''}>${r}</option>`).join('')}
+            </select></label>
+          </form>
+          ${autoForm(state)}
+        </div>
+        <dl class="chalk-pack"><dt>Content pack</dt><dd>Team classics, more packs on the way</dd></dl>
       </div>
       ${seatList(state)}
       ${advanceForm(state, 'Start round 1')}
@@ -364,9 +366,8 @@ export function chalkSetup(state: RoomState): string {
   return `<div class="chalk-setup" aria-label="Setup for ${esc(spec.title)}">
     <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
     <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}${l.mode === 'teams' || l.mode === 'heats' ? esc(groups) : ''}</p>
-    ${choose}
-    ${auto}
-    ${pack ? `<dl><dt>${esc(pack.label)}</dt><dd>${esc(String(pack.default))}, more packs on the way</dd></dl>` : ''}
+    <div class="chalk-controls">${choose}${auto}</div>
+    ${pack ? `<dl class="chalk-pack"><dt>${esc(pack.label)}</dt><dd>${esc(String(pack.default))}, more packs on the way</dd></dl>` : ''}
   </div>`;
 }
 
@@ -417,7 +418,7 @@ export function hostStage(state: RoomState): string {
     return `${open}
       ${head}
       <h2>Lobby</h2>
-      <p>${Object.keys(state.players).length} players ready. Everyone joins on their phone with room ${esc(state.code)}.</p>
+      <p>${Object.keys(state.players).length} players ready · room ${esc(state.code)}</p>
       ${chalkSetup(state)}
       ${seatList(state)}
       ${advanceForm(state, 'Start round 1')}

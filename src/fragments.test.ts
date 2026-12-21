@@ -510,3 +510,11 @@ test('the host lobby has an auto-reveal switch and it defaults off', () => {
   expect(hostStage(s)).toContain('Reveal when all voted <select name="on" onchange="this.form.requestSubmit()"><option value="1">On</option><option value="0" selected>Off</option>');
   expect(hostStage({ ...s, autoReveal: true })).toContain('<option value="1" selected>On</option>');
 });
+
+test('the town fragment names the game that just started for the door transition', () => {
+  const t = startTrivia(hotTakesRoom('Ana', 'Ben'), HOST, { rounds: 3 });
+  expect(townState(t, 'ana', 0)).toContain('data-game="trivia"');
+  const h = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  expect(townState(h, 'ana', 0)).toContain('data-game="hot-takes"');
+  expect(townState(hotTakesRoom('Ana'), 'ana', 0)).toContain('data-game=""');
+});

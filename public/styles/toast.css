@@ -116,6 +116,13 @@
   padding: 6px;
 }
 
+/* While the town camera walks through a door, hide the room and game panels so they do not
+   flash on top of the town during the transition. */
+body.leaving-town #stage,
+body.leaving-town #arena,
+body.leaving-town .rk-scene,
+body.leaving-town .join-bar { display: none !important; }
+
 /* The live phase countdown, drawn by public/town/clock.js outside the swapped board. */
 #turn-clock {
   position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 35;

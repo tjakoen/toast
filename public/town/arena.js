@@ -300,7 +300,7 @@
       const st = !me.item && me.y < 90 ? STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach) : null;
       for (const [sid, o] of Object.entries(R.stations)) o.box.classList.toggle('near', !!st && st.id === sid);
       chip.hidden = !st;
-      if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; chip.style.bottom = `${me.y + 120}px`; }
+      if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; chip.style.bottom = `${me.y + 160}px`; }
     }
     for (const [id, e] of people) {
       const isMe = role === 'play' && id === state.you && me.seen;
@@ -394,14 +394,26 @@
   }
 
   // The host's board has a fixed amount of slate. A long take shrinks its own chalk until it fits.
+  let fitStage = null;
   function fitText() {
     const st = document.getElementById('stage');
     if (!st || role === 'play' || !on) return;
+    if (fitStage !== st) {
+      fitStage = st;
+      // The stage arrives before its seat avatars and fonts do; re-fit as they land.
+      st.addEventListener('load', () => requestAnimationFrame(fitText), true);
+      st.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', () => requestAnimationFrame(fitText), { once: true });
+      });
+      setTimeout(() => { if (document.getElementById('stage') === st) fitText(); }, 180);
+      setTimeout(() => { if (document.getElementById('stage') === st) fitText(); }, 600);
+    }
     const root = document.documentElement.style;
     let f = 1;
     root.setProperty('--fit', f);
-    for (let i = 0; i < 12 && st.scrollHeight > st.clientHeight + 1; i++) { f *= 0.92; root.setProperty('--fit', f.toFixed(3)); }
+    for (let i = 0; i < 16 && st.scrollHeight > st.clientHeight + 1; i++) { f *= 0.94; root.setProperty('--fit', f.toFixed(3)); }
   }
+  if (document.fonts?.ready) document.fonts.ready.then(() => requestAnimationFrame(fitText));
   window.addEventListener('resize', () => requestAnimationFrame(fitText));
 
   // ---------------------------------------------------------------- start
@@ -410,8 +422,10 @@
     for (const r of records) for (const n of r.addedNodes) {
       const el = seenNode(n);
       if (el) apply(parse(el));
-      if (n.nodeType === 1 && (n.id === 'stage' || n.querySelector?.('#stage'))) requestAnimationFrame(fitText);
     }
+    // Always re-check the host board after a swap: the arena state may have arrived in the
+    // same batch as the stage, and fitText needs `on` to be true before it measures.
+    requestAnimationFrame(fitText);
   }).observe(document.body, { childList: true, subtree: true });
   const first = document.getElementById('arena-state');
   if (first) apply(parse(first));

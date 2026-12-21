@@ -115,6 +115,7 @@ try {
 
   await hostClick(host, 'Start Hot Takes');
   await waitText(host, 'Lobby');
+  await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await snap(host, '12-host-game-lobby', 'Lobby');
   await snap(phones[0]!, '13-phone-game-lobby');
   await hostClick(host, 'Start round 1');
@@ -161,6 +162,7 @@ try {
   await waitText(host, 'Walk the town');
   await hostClick(host, 'Start Trivia');
   await waitText(host, 'Lobby');
+  await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await snap(host, '23-host-trivia-lobby', 'Lobby');
   await snap(phones[0]!, '24-phone-trivia-lobby');
   await hostClick(host, 'Start round 1');

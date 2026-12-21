@@ -13,7 +13,7 @@ could not see later joiners. The e2e tools also had short hard-coded timeouts th
 the machine load.
 
 ## Decision
-Phase clocks are retuned to 45 s prompt, 90 s answer, 30 s reveal and 30 s score. Crowd joins
+Phase clocks are retuned to 60 s prompt, 90 s answer, 30 s reveal and 60 s score. Crowd joins
 and disconnects push to host sockets, counter sockets and (for joins) the joining socket;
 counter pages keep their full roster and counter updates. `e2e:town` opens the town map from
 the minimap button instead of the removed jump button. The browser tools use longer default

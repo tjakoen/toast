@@ -285,7 +285,7 @@
     const d = el.dataset;
     return {
       phase: d.phase || '', theme: d.theme || 'oven', you: d.you || '', now: Number(d.now) || Date.now(),
-      ends: d.ends ? Number(d.ends) : 0, lead: d.lead || '', leadCount: Number(d.leadCount) || 0, total: Number(d.total) || 0,
+      ends: d.ends ? Number(d.ends) : 0, game: d.game || '', lead: d.lead || '', leadCount: Number(d.leadCount) || 0, total: Number(d.total) || 0,
       room: d.room || '',
       people: [...el.querySelectorAll('i')].map((i) => ({ ...i.dataset })),
       counts: new Map([...el.querySelectorAll('b')].map((b) => [b.dataset.g, Number(b.dataset.c) || 0])),
@@ -314,7 +314,8 @@
       if (!camera.fitted || (wasPhase && wasPhase !== 'town')) cameraReset();
     } else if (!hidden && wasPhase === 'town' && !fromCache) {
       leaving = true;
-      announcePick(prevLead); // the vote closed and a game started
+      // The room names the game it actually started; a host pick may differ from the town lead.
+      announcePick(s.game || prevLead);
     } else if (!hidden && !leaving) {
       setHidden(true); // a game is already running: the panels are the screen
     }
@@ -337,6 +338,7 @@
    */
   let leaving = false; // the camera is still walking through the door: later updates must not cut it short
   function announcePick(game) {
+    document.body.classList.add('leaving-town');
     const title = titleOf(game || 'hot-takes');
     const banner = document.createElement('div');
     banner.className = 'banner';
@@ -367,6 +369,7 @@
       banner.remove();
       leaving = false;
       setHidden(true);
+      document.body.classList.remove('leaving-town');
       camera.mode = 'fit';
       requestAnimationFrame(() => fade.classList.remove('shut'));
       setTimeout(() => fade.remove(), 700);

@@ -60,6 +60,9 @@
     .sheet .card{position:relative;width:min(400px,100%);max-height:84%;overflow:auto;background:#F7E7C4;color:#3B2414;border:4px solid var(--toast-wood-edge,#3E2414);border-radius:20px;box-shadow:inset 0 0 0 3px var(--toast-trim,#D9B25C),0 10px 30px rgba(0,0,0,.45);padding:18px 18px 16px;font-family:Redaction,serif;animation:rise .25s ease-out}
     .card .x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--toast-trim,#D9B25C);color:#3B2414;font:400 22px/1 Redaction,serif;cursor:pointer;padding:0}
     .card .sub{margin:-6px 0 10px;font-size:14px;color:#7E5232}
+    .how{list-style:none;margin:0 0 6px;padding:0;font-size:16px;line-height:1.3}
+    .how li{margin:7px 0}
+    .how b{display:block;font:400 17px 'Redaction 70',Redaction,serif;color:#7E5232}
     .card h3{margin:0 40px 10px 0;font:400 24px 'Redaction 70',Redaction,serif}
     .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;font:400 18px Redaction,serif;color:#3B2414;cursor:pointer;text-align:left}
     .card .row[disabled]{opacity:.5;cursor:default}
@@ -233,6 +236,7 @@
     if (role === 'play' && me.seen && !hadMe) {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur(); // so the arrow keys walk, not type
       if (ready) cameraReset();
+      setTimeout(() => ui.firstHelp?.(), 2800); // after the swoop-in, not under the loader
     }
   }
 
@@ -253,6 +257,7 @@
         if (badge && badge.textContent !== String(n)) {
           badge.textContent = String(n);
           label.classList.remove('pop'); void label.offsetWidth; label.classList.add('pop');
+          window.Sfx?.play('pop');
         }
       }
     }
@@ -395,9 +400,12 @@
   function townExtent() {
     const ground = root.querySelector('.ground');
     let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    const g = ground.getBoundingClientRect();
     for (const el of [ground, ...root.querySelectorAll('.bb')]) {
       const q = el.getBoundingClientRect();
       if (!q.width) continue;
+      // Only things that stand on the ground count: the wide apron of hills and forest around it must not shrink the fit.
+      if (el !== ground && (q.left + q.width / 2 < g.left || q.left + q.width / 2 > g.right || q.bottom < g.top || q.bottom > g.bottom + 40)) continue;
       L = Math.min(L, q.left); T = Math.min(T, q.top); R = Math.max(R, q.right); B = Math.max(B, q.bottom);
     }
     return { left: L, top: T, width: R - L, height: B - T };
@@ -415,19 +423,23 @@
     }
     const extent = townExtent;
     // The host keeps clear of its HUD at the top and, on a tall screen, of the control tray at the bottom.
-    let inT = 0, inB = 0;
+    let inT = 0, inB = 0, inR = 0;
     if (role === 'host') {
       inT = v.w <= 900 ? 108 : 70;
       const tray = document.getElementById('stage');
-      if (v.h > v.w && tray) inB = tray.getBoundingClientRect().height + 28;
+      if (tray && v.h > v.w) inB = tray.getBoundingClientRect().height + 28;
+      else if (tray && v.w > 900) inR = tray.getBoundingClientRect().width + 28;
     }
-    const aw = v.w, ah = Math.max(120, v.h - inT - inB);
+    const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
     let r = extent();
     camera.z = ToastCamera.fitZoom(aw, ah, r.width, r.height, 0.97); applyCamera();
-    r = extent();
-    camera.x += v.l + aw / 2 - (r.left + r.width / 2);
-    camera.y += v.t + inT + ah / 2 - (r.top + r.height / 2);
-    applyCamera();
+    // The ground is tilted in 3D, so one shift lands close but not exact: measure and shift again.
+    for (let i = 0; i < 3; i++) {
+      r = extent();
+      camera.x += v.l + aw / 2 - (r.left + r.width / 2);
+      camera.y += v.t + inT + ah / 2 - (r.top + r.height / 2);
+      applyCamera();
+    }
     camera.fitted = true;
     camera.fitZ = camera.z;
   }
@@ -586,7 +598,10 @@
     const left = remaining();
     const text = left === null ? 'not open yet' : left === 0 ? 'Picking…' : fmt(left);
     if (ui.clockText.textContent !== text) ui.clockText.textContent = text;
-    ui.clock.classList.toggle('urgent', left !== null && left > 0 && left <= 5);
+    const urgent = left !== null && left > 0 && left <= 5;
+    if (urgent && role === 'play' && ui.lastTick !== left) window.Sfx?.play('tick');
+    ui.lastTick = urgent ? left : null;
+    ui.clock.classList.toggle('urgent', urgent);
     if (ui.clockLabel) ui.clockLabel.textContent = left === null ? 'Vote' : 'Vote closes';
   }
 
@@ -621,7 +636,7 @@
     } else {
       hud.innerHTML = `
         <div class="ui top">
-          <div class="plq s" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden"><div style="font-size:20px">Toast Town</div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></div>
+          <button class="plq s title" type="button" aria-label="How to play and sound" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:20px;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
           <button class="me plq s" aria-label="Change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
           <button class="mini" aria-label="Open the town map" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
         </div>
@@ -633,7 +648,10 @@
           <button class="btn b" type="button" data-emote="wave"><b>B</b>Wave</button>
           <button class="btn y" type="button" data-emote="cheer"><b>Y</b>Cheer</button>
         </div>
-        <div class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Town map"><button class="x" type="button" aria-label="Close">&times;</button><h3>Town map</h3><p class="sub">Tap a building to go there.</p><div class="list"></div></div></div>`;
+        <div class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Town map"><button class="x" type="button" aria-label="Close">&times;</button><h3>Town map</h3><p class="sub">Tap a building to go there.</p><div class="list"></div></div></div>
+        <div class="sheet help" hidden><div class="card" role="dialog" aria-modal="true" aria-label="How to play"><button class="x" type="button" aria-label="Close">&times;</button><h3>How to play</h3>
+          <ul class="how"><li><b>Walk</b> Drag the stick, use the arrow keys or WASD, or tap the ground.</li><li><b>Vote</b> Stand in a glowing circle. The game with the most toasts wins.</li><li><b>Say hi</b> A hops, B waves, Y cheers.</li><li><b>In a game</b> Run, jump, punch and grab items while the host's board asks the questions.</li></ul>
+          <button class="row snd" type="button"><span>Sound</span><small></small></button></div></div>`;
     }
     root.querySelector('.stage').appendChild(hud);
     ui.clock = hud.querySelector('.clock') || hud.querySelector('.plq .t')?.closest('.plq');
@@ -691,7 +709,7 @@
     window.addEventListener('keyup', (e) => { const k = KEYS[e.key]; if (k) me.keys.delete(k); });
     window.addEventListener('blur', () => me.keys.clear());
 
-    hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => send({ t: 'emote', kind: b.dataset.emote })));
+    hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { window.Sfx?.play(b.dataset.emote); send({ t: 'emote', kind: b.dataset.emote }); }));
 
     const sheet = hud.querySelector('.sheet'), list = hud.querySelector('.list');
     const open = () => {
@@ -713,6 +731,18 @@
     ui.mini.addEventListener('click', open);
     hud.querySelector('.card .x').addEventListener('click', () => { sheet.hidden = true; });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
+    // The help card: how to play, and the sound switch. It opens by itself the first time on a device.
+    const help = hud.querySelector('.sheet.help'), snd = help.querySelector('.snd small');
+    const paintSnd = () => { snd.textContent = window.Sfx?.muted ? 'Off' : 'On'; };
+    paintSnd();
+    window.addEventListener('toast:mute', paintSnd);
+    help.querySelector('.snd').addEventListener('click', () => { window.Sfx?.toggle(); paintSnd(); });
+    const closeHelp = () => { help.hidden = true; try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } };
+    hud.querySelector('.title').addEventListener('click', () => { help.hidden = false; window.Sfx?.play('click'); });
+    help.querySelector('.x').addEventListener('click', closeHelp);
+    help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !help.hidden) closeHelp(); });
+    ui.firstHelp = () => { try { if (!localStorage.getItem('toast:help')) help.hidden = false; } catch { /* ignore */ } };
     sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
   }
 

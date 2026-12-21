@@ -114,3 +114,7 @@ The town camera has four modes. Follow is the phone's: it eases in to your toast
 ## Modals
 
 Every panel that asks something of a player uses one modal: a dim backdrop, a centred cream card with a wood border and a gold ring, a title, a round close button where closing is allowed, and one primary button. The page's version is public/styles/modal.css (classes tm, tm-card, tm-row, tm-primary, tm-secondary, tm-x); the town map draws the same card with the same numbers inside the town's own shadow DOM. The toast editor, the host vote, the new-host prompt and the town map all use it, so a new panel adds the classes and never restyles them. Panels that sit inside the page's pointer-events: none layer must set pointer-events: auto, or taps fall through to the town.
+
+## Sound and help
+
+Sound is synthesized in the browser by public/town/sfx.js: a few oscillator notes and bursts of noise, no audio files. The audio context starts on the first tap, and the mute choice is kept per device in localStorage under toast:mute. Every sound has a visible twin, so a muted or blocked phone loses nothing. Tapping the title plank in the town HUD opens the How to play card, which also holds the Sound switch. The card opens by itself once per device, after the town has loaded.

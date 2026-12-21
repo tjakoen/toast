@@ -359,6 +359,7 @@ export class RoomDO extends DurableObject<Env> {
         ws.serializeAttachment({ ...att, hostKey: msg.key } satisfies Attachment);
         if (next !== s) await this.save(next);
         else await this.push(ws, next);
+        if (this.electionTimer) { clearTimeout(this.electionTimer); this.electionTimer = null; }
         this.tellPhones(false);
         return;
       }

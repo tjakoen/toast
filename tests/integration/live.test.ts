@@ -110,7 +110,7 @@ describe('the host vote over real sockets', () => {
     const back = await Client.open(code, 'host');
     back.send({ t: 'claim_host', key: hostKey });
     for (let i = 0; i < 80 && !/id="host-vote" hx-swap-oob="true" hidden/.test(a.last('id="host-vote"') ?? ''); i++) await new Promise((r) => setTimeout(r, 25));
-    expect(a.last('id="host-vote"') ?? '').toContain('hidden');
+    expect(a.last('id="host-vote"') ?? '').toMatch(/id="host-vote" hx-swap-oob="true" hidden/);
     for (const c of [a, back]) c.close();
   }, 20_000);
 });

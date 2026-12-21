@@ -477,7 +477,7 @@ export function hostVoteUpdate(state: RoomState, viewerId: string | null): strin
 
 /** Tells the winner they are the host and carries the new key; only their own phone ever gets it. */
 export function hostPromoUpdate(code: string, key: string): string {
-  return `<div id="host-promo" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="You are the new host" class="tm" data-code="${esc(code)}" data-key="${esc(key)}"><div class="tm-card"><h2>You are the new host</h2><p>Open the host screen on this device to run the room.</p><div class="tm-actions"><button type="button" class="tm-primary">Open the host screen</button></div></div></div>`;
+  return `<div id="host-promo" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="You are the new host" class="tm" data-code="${esc(code)}" data-key="${esc(key)}"><div class="tm-card"><h2>You are the new host</h2><p>Open the host screen on this device to run the room.</p><div class="tm-actions"><button type="button" class="tm-primary">Open the host screen</button><button type="button" class="tm-secondary" data-dismiss>Not now</button></div></div></div>`;
 }
 
 export function errorUpdate(text: string): string {

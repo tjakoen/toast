@@ -14,6 +14,7 @@
 <script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
+<script src="town/sfx.js" defer></script>
 <script src="town/camera.js" defer></script>
 <script src="town/town.js" defer></script>
 <script src="town/room.js" defer></script>
@@ -208,8 +209,11 @@
       // The player who wins the host vote gets the new key here and takes it to the host screen.
       document.getElementById('host-promo').addEventListener('click', (e) => {
         const box = e.currentTarget;
-        if (!(e.target instanceof HTMLButtonElement) || !e.target.classList.contains('tm-primary') || !box.dataset.key) return;
+        if (!(e.target instanceof HTMLButtonElement) || !box.dataset.key) return;
+        // Keep the key on this device either way, so a reload does not lose the host seat.
         localStorage.setItem('toast:host:' + box.dataset.code, box.dataset.key);
+        if (e.target.hasAttribute('data-dismiss')) { box.hidden = true; return; }
+        if (!e.target.classList.contains('tm-primary')) return;
         location.href = '/host?code=' + encodeURIComponent(box.dataset.code);
       });
       // Once seated, the toast and the name stay editable: re-joining with the same id swaps the look and keeps the spot.

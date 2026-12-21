@@ -27,7 +27,7 @@
     .rk-floor .sp{position:absolute;width:44px;height:44px;margin-left:-22px;display:grid;place-items:center;text-align:center;border-radius:50%;background:radial-gradient(circle,rgb(255 240 170 / .9),rgb(255 200 80 / .35) 55%,rgb(255 200 80 / 0) 72%);transition:opacity .25s,transform .25s;animation:arbob 1.1s ease-in-out infinite;filter:drop-shadow(0 6px 3px rgb(40 20 8 / .45))}
     .rk-floor .sp.off{opacity:0;transform:scale(.3)}
     @keyframes arbob{50%{translate:0 -6px}}
-    .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
+    .rk-floor .ap{position:absolute;left:0;bottom:0;width:92px;margin-left:-46px;will-change:transform}
     .rk-floor .ap .fl{position:relative;transform:scaleX(calc(var(--f,1) * -1));transform-origin:50% 100%;transition:transform .12s}
     .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
@@ -119,7 +119,7 @@
     el.className = 'ap';
     el.innerHTML = '<div class="sh"></div><div class="fl"></div><span class="nt"></span>';
     el.querySelector('.nt').textContent = p.n;
-    if (toastFn) el.querySelector('.fl').appendChild(toastFn(p.a, 64));
+    if (toastFn) el.querySelector('.fl').appendChild(toastFn(p.a, 92));
     sc.appendChild(el);
     e = { el, x: p.x, y: p.y, pt: p.pt, st: false, a: p.a };
     people.set(p.id, e);
@@ -152,6 +152,7 @@
     const el = stationEl[id];
     if (!el) return;
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    window.Sfx?.play(id === 'bell' ? 'bell' : 'oven');
     const st = STATIONS.find((t) => t.id === id);
     if (st && R) {
       const b = R.fx.board;
@@ -222,6 +223,7 @@
         me.seen = true; me.item = p.it;
         if (first) { me.x = p.x; me.y = p.y; me.f = p.f; }
         if (p.st) { me.x = p.x; me.y = p.y; me.vy = 0; me.f = p.f; } // knocked back: the room moved you
+        if (p.st && !me.stun) window.Sfx?.play('stun');
         me.stun = p.st;
         updatePad();
       }
@@ -281,7 +283,7 @@
       me.x = Math.min(Math.max(me.x + vx * SPEED * dt, 0), W);
       const ground = groundAt(me.x, me.y);
       if (me.keys.has('down') && me.y > 0 && me.y <= ground + 1) { dropUntil = performance.now() + 260; }
-      if (me.keys.has('up') && !me.stun && me.y <= ground + 1 && me.vy === 0) me.vy = JUMP;
+      if (me.keys.has('up') && !me.stun && me.y <= ground + 1 && me.vy === 0) { me.vy = JUMP; window.Sfx?.play('jump'); }
       me.vy -= GRAVITY * dt;
       let ny = me.y + me.vy * dt;
       const g2 = groundAt(me.x, me.y);
@@ -309,7 +311,7 @@
       const air = e.y > groundAt(e.x, e.y) + 3;
       if (air !== e.wasAir) {
         if (e.wasAir === false && air) puff(e.x, e.y, 5);                         // took off
-        if (e.wasAir && !air) { puff(e.x, e.y, 9, true); e.el.classList.remove('land'); void e.el.offsetWidth; e.el.classList.add('land'); }
+        if (e.wasAir && !air) { if (isMe) window.Sfx?.play('land'); puff(e.x, e.y, 9, true); e.el.classList.remove('land'); void e.el.offsetWidth; e.el.classList.add('land'); }
         e.wasAir = air;
       }
       if (moving && !air && now - (e.stepAt || 0) > 190) { e.stepAt = now; puff(e.x - f * 14, e.y, 2); }
@@ -328,6 +330,7 @@
   function punch() {
     if (!me.seen || me.stun) return;
     me.punchAt = Date.now();
+    window.Sfx?.play('punch');
     const e = people.get(state.you);
     if (e) { e.el.classList.remove('punch'); void e.el.offsetWidth; e.el.classList.add('punch'); setTimeout(() => e.el.classList.remove('punch'), 300); }
     send({ t: 'punch' });
@@ -335,6 +338,7 @@
   function useItem() {
     if (!me.seen || me.stun || !me.item) return;
     if (me.item === 'butter') me.x = Math.min(Math.max(me.x + me.f * 260, 0), W);
+    window.Sfx?.play('item');
     send({ t: 'use' });
   }
 
@@ -416,7 +420,7 @@
     // Toasts drawn before the art metadata arrived get their sprites now.
     for (const [id, e] of people) {
       const fl = e.el.querySelector('.fl');
-      if (toastFn && !fl.firstChild) fl.appendChild(toastFn(e.a, 64));
+      if (toastFn && !fl.firstChild) fl.appendChild(toastFn(e.a, 92));
     }
   });
   requestAnimationFrame(loop);

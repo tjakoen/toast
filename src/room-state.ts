@@ -4,6 +4,7 @@
 
 import { HOT_TAKES } from './hot-takes.ts';
 import { TRIVIA_QUESTIONS, type TriviaQuestion } from './trivia.ts';
+import { ESTIMATE_QUESTIONS, type EstimateQuestion } from './estimate.ts';
 import TOWN_MAP from './town-map.json';
 
 export const GAMES = [
@@ -28,7 +29,7 @@ export const AVATAR_HAT_BASES: readonly string[] = TOWN_MAP.hatBases;
 export const AVATAR_HATS: readonly string[] = TOWN_MAP.hats;
 export const DEFAULT_AVATAR = 'toast-butter';
 /** Games a room can actually run today; the town only counts votes for these. */
-export const PLAYABLE: readonly GameId[] = ['hot-takes', 'trivia'];
+export const PLAYABLE: readonly GameId[] = ['hot-takes', 'trivia', 'estimate-it'];
 export const TOWN_SECONDS = 45;
 /** The farthest one walk message may carry a toast, so a refresh or a cheat cannot teleport. */
 export const MAX_STEP = 140;
@@ -158,6 +159,23 @@ export interface TriviaResult {
   points: Record<string, number>;
 }
 
+export interface EstimateGame {
+  serial: number;
+  round: number;
+  totalRounds: number;
+  question: EstimateQuestion | null;
+  /** Player id to their numeric guess; they may change it until the reveal. */
+  guesses: Record<string, number>;
+  result: EstimateResult | null;
+}
+
+export interface EstimateResult {
+  question: EstimateQuestion;
+  /** Player ids sorted closest first, then by id. */
+  order: string[];
+  points: Record<string, number>;
+}
+
 export interface RoomState {
   code: string;
   theme: RoomTheme;
@@ -175,6 +193,7 @@ export interface RoomState {
   lastBump: Bump | null;
   hotTakes: HotTakesGame | null;
   trivia?: TriviaGame | null;
+  estimate?: EstimateGame | null;
   /** When the town vote closes (epoch ms), or null while no vote is open. */
   townEndsAt: number | null;
   /** When each item spot in the arena has a new item ready, by spot id. */
@@ -216,7 +235,7 @@ export class RoomError extends Error {
 export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
-    counter: 0, lastBump: null, hotTakes: null, trivia: null, townEndsAt: null, electionDueAt: null,
+    counter: 0, lastBump: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null, electionDueAt: null,
     autoAdvance: true, phaseEndsAt: null, autoReveal: false,
   };
 }
@@ -261,6 +280,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     lastBump: stored.lastBump ?? null,
     hotTakes,
     trivia: stored.trivia ?? null,
+    estimate: stored.estimate ?? null,
     townEndsAt: stored.townEndsAt ?? null,
     electionDueAt: stored.electionDueAt ?? null,
     election,
@@ -452,6 +472,7 @@ function finishTown(state: RoomState): RoomState {
   const start = (): RoomState => {
     if (game === 'hot-takes') return launchHotTakes(closed, 'classic', {});
     if (game === 'trivia') return launchTrivia(closed, {});
+    if (game === 'estimate-it') return launchEstimate(closed, {});
     return startNextGame(closed, game);
   };
   try {
@@ -542,6 +563,10 @@ export function allAnswered(state: RoomState): boolean {
     const game = state.trivia;
     return online.every((p) => ownValue(game.answers, p.id) !== undefined);
   }
+  if (state.game === 'estimate-it' && state.estimate) {
+    const game = state.estimate;
+    return online.every((p) => ownValue(game.guesses, p.id) !== undefined);
+  }
   return false;
 }
 
@@ -557,6 +582,7 @@ export function autoReveal(state: RoomState, now?: number): RoomState {
   try {
     if (state.game === 'hot-takes') return stepHotTakes(state, now);
     if (state.game === 'trivia') return stepTrivia(state, now);
+    if (state.game === 'estimate-it') return stepEstimate(state, now);
   } catch {
     return state;
   }
@@ -570,6 +596,7 @@ export function autoAdvance(state: RoomState, now: number): RoomState {
   try {
     if (state.game === 'hot-takes') return stepHotTakes(state, now);
     if (state.game === 'trivia') return stepTrivia(state, now);
+    if (state.game === 'estimate-it') return stepEstimate(state, now);
   } catch {
     // A split author dropped or the phase is no longer valid: clear the timer rather than loop.
     return { ...state, phaseEndsAt: null };
@@ -769,6 +796,7 @@ function launchHotTakes(
     phase: 'lobby',
     game: 'hot-takes',
     trivia: null,
+    estimate: null,
     phaseEndsAt: null,
     hotTakes: {
       serial, mode, round: 1, totalRounds, take: null,
@@ -970,6 +998,7 @@ function launchTrivia(state: RoomState, options: { rounds?: number; gameCount?: 
     phase: 'lobby',
     game: 'trivia',
     hotTakes: null,
+    estimate: null,
     phaseEndsAt: null,
     trivia: { serial, round: 1, totalRounds, question: null, answers: {}, result: null },
   };
@@ -1078,7 +1107,7 @@ function stepTrivia(state: RoomState, now?: number): RoomState {
         return beginTriviaRound(state, { ...game, round: game.round + 1, question: null, answers: {}, result: null }, now);
       }
       return withDeadline({
-        ...state, phase: 'town', game: null, hotTakes: null, trivia: null, townEndsAt: null,
+        ...state, phase: 'town', game: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null,
         players: respawn(state.players),
       }, now);
     }
@@ -1103,4 +1132,158 @@ export function answerTrivia(
   if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before answering.');
   if (!Number.isInteger(choice) || choice < 0 || choice > 3) throw new RoomError('bad-vote', 'Pick one of the four answers.');
   return { ...state, trivia: { ...game, answers: { ...game.answers, [id]: choice } } };
+}
+
+/** Estimate It round bounds: the bundled deck has twelve questions and no game repeats one. */
+export const ESTIMATE_ROUND_RANGE = { min: 3, max: Math.min(12, ESTIMATE_QUESTIONS.length) } as const;
+export const ESTIMATE_DEFAULT_ROUNDS = Math.min(6, ESTIMATE_ROUND_RANGE.max);
+
+function estimateQuestion(serial: number, round: number): EstimateQuestion {
+  const n = ESTIMATE_QUESTIONS.length;
+  return ESTIMATE_QUESTIONS[((serial - 1) * 2 + (round - 1)) % n]!;
+}
+
+function launchEstimate(state: RoomState, options: { rounds?: number; gameCount?: number }): RoomState {
+  const online = Object.values(state.players).filter((p) => p.online);
+  if (online.length < 2) throw new RoomError('no-such-player', 'Estimate It needs at least two players.');
+  const totalRounds = options.rounds ?? ESTIMATE_DEFAULT_ROUNDS;
+  if (!Number.isInteger(totalRounds) || totalRounds < ESTIMATE_ROUND_RANGE.min || totalRounds > ESTIMATE_ROUND_RANGE.max) {
+    throw new RoomError('wrong-phase', `Pick between ${ESTIMATE_ROUND_RANGE.min} and ${ESTIMATE_ROUND_RANGE.max} questions.`);
+  }
+  const serial = state.gameCount + 1;
+  return {
+    ...state,
+    gameCount: serial,
+    townEndsAt: null,
+    phase: 'lobby',
+    game: 'estimate-it',
+    hotTakes: null,
+    trivia: null,
+    estimate: { serial, round: 1, totalRounds, question: null, guesses: {}, result: null },
+    phaseEndsAt: null,
+  };
+}
+
+/** Host starts Estimate It from town. */
+export function startEstimate(
+  state: RoomState,
+  actor: HostActor,
+  options: { rounds?: number; gameCount?: number } = {},
+): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town') throw new RoomError('wrong-phase', 'A game is already running.');
+  if (options.gameCount !== undefined && options.gameCount !== state.gameCount) {
+    throw new RoomError('stale', 'That start was for an earlier game.');
+  }
+  return launchEstimate(state, options);
+}
+
+/** Host sets the number of Estimate It questions in its lobby. */
+export function configureEstimate(state: RoomState, actor: HostActor, options: { rounds?: number }): RoomState {
+  requireHost(state, actor);
+  const game = state.estimate;
+  if (state.game !== 'estimate-it' || !game || state.phase !== 'lobby') {
+    throw new RoomError('wrong-phase', 'Estimate It can only be set up in its lobby.');
+  }
+  const rounds = options.rounds ?? game.totalRounds;
+  if (!Number.isInteger(rounds) || rounds < ESTIMATE_ROUND_RANGE.min || rounds > ESTIMATE_ROUND_RANGE.max) {
+    throw new RoomError('wrong-phase', `Pick between ${ESTIMATE_ROUND_RANGE.min} and ${ESTIMATE_ROUND_RANGE.max} questions.`);
+  }
+  return { ...state, phaseEndsAt: null, estimate: { ...game, totalRounds: rounds, round: 1, question: null, guesses: {}, result: null } };
+}
+
+function beginEstimateRound(state: RoomState, game: EstimateGame, now?: number): RoomState {
+  return withDeadline({
+    ...state,
+    phase: 'prompt',
+    estimate: { ...game, question: estimateQuestion(game.serial, game.round), guesses: {}, result: null },
+  }, now);
+}
+
+/** Closest estimate pays 100, second 70, third 40 and the rest 10; ties share a rank. */
+export function scoreEstimate(
+  question: EstimateQuestion,
+  guesses: Record<string, number>,
+  players: Record<string, Player>,
+): EstimateResult {
+  const entries = Object.entries(guesses)
+    .filter(([id, value]) => Object.hasOwn(players, id) && Number.isFinite(value))
+    .map(([id, value]) => ({ id, error: Math.abs(value - question.answer) }))
+    .sort((a, b) => a.error - b.error || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const errors = [...new Set(entries.map((e) => e.error))].sort((a, b) => a - b);
+  const points: Record<string, number> = {};
+  for (const entry of entries) {
+    const rank = errors.indexOf(entry.error);
+    points[entry.id] = rank === 0 ? 100 : rank === 1 ? 70 : rank === 2 ? 40 : 10;
+  }
+  return { question, order: entries.map((e) => e.id), points };
+}
+
+function stepEstimate(state: RoomState, now?: number): RoomState {
+  const game = state.estimate!;
+  switch (state.phase) {
+    case 'lobby':
+      return beginEstimateRound(state, game, now);
+    case 'prompt':
+      return withDeadline({ ...state, phase: 'answer' }, now);
+    case 'answer': {
+      const question = game.question;
+      if (!question) throw new RoomError('wrong-phase', 'There is no question to score.');
+      const result = scoreEstimate(question, game.guesses, state.players);
+      const players: Record<string, Player> = Object.fromEntries(
+        Object.entries(state.players).map(([id, p]) => {
+          const pts = ownValue(result.points, id) ?? 0;
+          return [id, pts === 0 ? p : { ...p, score: p.score + pts }];
+        }),
+      );
+      return withDeadline({ ...state, players, phase: 'reveal', estimate: { ...game, result } }, now);
+    }
+    case 'reveal':
+      return withDeadline({ ...state, phase: 'score' }, now);
+    case 'score': {
+      if (game.round < game.totalRounds) {
+        return beginEstimateRound(state, { ...game, round: game.round + 1, question: null, guesses: {}, result: null }, now);
+      }
+      return withDeadline({
+        ...state, phase: 'town', game: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null,
+        players: respawn(state.players),
+      }, now);
+    }
+    default:
+      throw new RoomError('no-game', 'No Estimate It game is running.');
+  }
+}
+
+export function advanceEstimate(
+  state: RoomState,
+  actor: HostActor,
+  expect?: { phase: Phase; round: number; serial?: number },
+  now?: number,
+): RoomState {
+  requireHost(state, actor);
+  const game = state.estimate;
+  if (state.game !== 'estimate-it' || !game) throw new RoomError('no-game', 'No Estimate It game is running.');
+  if (expect && (expect.phase !== state.phase || expect.round !== game.round
+    || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That move was for an earlier phase.');
+  }
+  return stepEstimate(state, now);
+}
+
+/** A phone locks in a numeric estimate, and may change it until the host reveals. */
+export function submitEstimate(
+  state: RoomState,
+  id: string,
+  value: number,
+  expect?: { round: number; serial?: number },
+): RoomState {
+  const game = state.estimate;
+  if (state.game !== 'estimate-it' || !game) throw new RoomError('no-game', 'No Estimate It game is running.');
+  if (expect && (expect.round !== game.round || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That estimate was for an earlier question.');
+  }
+  if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Estimates are not open right now.');
+  if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before estimating.');
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new RoomError('bad-vote', 'Enter a number.');
+  return { ...state, estimate: { ...game, guesses: { ...game.guesses, [id]: value } } };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ELECTION_SECONDS, PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
+import { ELECTION_SECONDS, ESTIMATE_ROUND_RANGE, PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceEstimate, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureEstimate, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreEstimate, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startEstimate, startTrivia, submitEstimate, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -564,7 +564,7 @@ describe('the town vote', () => {
   });
 
   test('a circle for a game the room cannot run yet counts for nothing', () => {
-    expect(PLAYABLE).toEqual(['hot-takes', 'trivia']);
+    expect(PLAYABLE).toEqual(['hot-takes', 'trivia', 'estimate-it']);
     let s = room('Ana');
     s = jumpTo(s, 'ana', 'category-clash');
     expect(tally(s, PLAYABLE).size).toBe(0);
@@ -1109,5 +1109,79 @@ describe('audit fixes in the rules', () => {
     let t = room('Ana', 'Ben');
     t = disconnect(t, 'ben');
     expect(() => startTrivia(t, HOST)).toThrow('at least two');
+  });
+});
+
+describe('Estimate It', () => {
+  test('the Windmill wins the town vote and starts Estimate It', () => {
+    let s = room('Ana', 'Ben');
+    s = jumpTo(jumpTo(s, 'ana', 'estimate-it'), 'ben', 'estimate-it');
+    const next = closeTown(openTown(s, HOST, 0, 10), 10_000);
+    expect(next.game).toBe('estimate-it');
+    expect(next.phase).toBe('lobby');
+    expect(next.estimate?.round).toBe(1);
+    expect(next.trivia).toBeNull();
+  });
+  test('starts with two online players, configures rounds, and scores closest guesses', () => {
+    let s = room('Ana', 'Ben', 'Carla');
+    expect(() => startEstimate(s, OTHER, {})).toThrow('Only the host');
+    expect(() => startEstimate(room('Ana'), HOST, {})).toThrow('at least two');
+    let lobby = startEstimate(s, HOST, { rounds: 3 });
+    expect(lobby.game).toBe('estimate-it');
+    expect(() => configureEstimate(lobby, HOST, { rounds: 2 })).toThrow('between 3 and 12');
+    lobby = configureEstimate(lobby, HOST, { rounds: 4 });
+    expect(lobby.estimate!.totalRounds).toBe(4);
+    let g = advanceEstimate(lobby, HOST, undefined, 1000);
+    expect(g.phase).toBe('prompt');
+    const q = g.estimate!.question!;
+    g = advanceEstimate(g, HOST, undefined, 2000);
+    expect(() => submitEstimate(g, 'ana', Number.NaN)).toThrow('Enter a number');
+    g = submitEstimate(g, 'ana', q.answer, { round: 1, serial: g.estimate!.serial });
+    g = submitEstimate(g, 'ben', q.answer + 10);
+    g = submitEstimate(g, 'carla', q.answer + 10);
+    g = submitEstimate(g, 'ben', q.answer + 2); // can change until reveal
+    expect(() => submitEstimate(g, 'ana', 1, { round: 2 })).toThrow('earlier question');
+    g = advanceEstimate(g, HOST);
+    expect(g.phase).toBe('reveal');
+    expect(g.estimate!.result!.order).toEqual(['ana', 'ben', 'carla']);
+    expect(g.players.ana!.score).toBe(100);
+    expect(g.players.ben!.score).toBe(70);
+    expect(g.players.carla!.score).toBe(40);
+    expect(g.estimate!.result!.points.carla).toBe(40);
+    // Ties share the same rank and points.
+    expect(scoreEstimate(q, { ana: q.answer + 5, ben: q.answer - 5, carla: q.answer + 1 }, s.players).points)
+      .toEqual({ carla: 100, ana: 70, ben: 70 });
+    g = advanceEstimate(g, HOST);
+    expect(g.phase).toBe('score');
+  });
+  test('auto-reveal and auto-advance cover Estimate It', () => {
+    let s = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 4 });
+    s = advanceEstimate(s, HOST, undefined, 1000);
+    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000);
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('answer');
+    s = setAutoReveal(s, HOST, true);
+    s = submitEstimate(s, 'ana', 1);
+    expect(autoReveal(s, 5000)).toBe(s);
+    s = submitEstimate(s, 'ben', 2);
+    expect(autoReveal(s, 5000).phase).toBe('reveal');
+    s = autoAdvance(autoReveal(s, 5000), 5000 + PHASE_SECONDS.reveal * 1000);
+    expect(s.phase).toBe('score');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('prompt');
+    expect(s.estimate!.round).toBe(2);
+  });
+  test('no Estimate It question repeats in a full game', () => {
+    let s = startEstimate(room('Ana', 'Ben'), HOST, { rounds: ESTIMATE_ROUND_RANGE.max });
+    s = advanceEstimate(s, HOST);
+    const seen = new Set<string>();
+    for (let r = 1; r <= ESTIMATE_ROUND_RANGE.max; r++) {
+      expect(s.phase).toBe('prompt');
+      expect(s.estimate!.round).toBe(r);
+      seen.add(s.estimate!.question!.id);
+      for (let i = 0; i < 4; i++) s = advanceEstimate(s, HOST);
+    }
+    expect(s.phase).toBe('town');
+    expect(seen.size).toBe(ESTIMATE_ROUND_RANGE.max);
   });
 });

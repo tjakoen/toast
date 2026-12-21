@@ -668,3 +668,39 @@ describe('audit fixes in the room', () => {
     expect(a.last('id="host-vote"')).toContain('hidden');
   });
 });
+
+describe('an Estimate It game through the socket', () => {
+  test('the host starts it, phones submit numbers, and the reveal ranks them', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    await say(h, { t: 'start_estimate', game: 0 });
+    let s = await stored();
+    expect(s.game).toBe('estimate-it');
+    expect(s.phase).toBe('lobby');
+    await say(h, { t: 'set_estimate', rounds: 3 });
+    expect((await stored()).estimate!.totalRounds).toBe(3);
+    await say(a, { t: 'set_estimate', rounds: 5 });
+    expect(a.last('Only the host')).toBeDefined();
+    const click = async () => {
+      const now = await stored();
+      await say(h, { t: 'advance', phase: now.phase, round: now.estimate!.round, game: now.estimate!.serial });
+    };
+    await click();
+    s = await stored();
+    const q = s.estimate!.question!;
+    await click();
+    const serial = (await stored()).estimate!.serial;
+    await say(a, { t: 'estimate_submit', value: String(q.answer), round: 1, game: serial });
+    await say(b, { t: 'estimate_submit', value: q.answer + 3, round: 1, game: serial });
+    await sleep(250);
+    expect(a.last('Your estimate is')).toBeDefined();
+    expect(h.last('2 of 2 estimated')).toBeDefined();
+    await click();
+    s = await stored();
+    expect(s.phase).toBe('reveal');
+    expect(s.players.ana!.score).toBe(100);
+    expect(s.players.ben!.score).toBe(70);
+    expect(a.last('Closest!')).toBeDefined();
+  });
+});

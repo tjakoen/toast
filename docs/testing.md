@@ -7,7 +7,7 @@ TOAST is tested in five layers, from the fastest and narrowest to the slowest an
 | Unit | bun run test | The pure rules are right, and stay right under random play | No |
 | Integration, in process | bun run test | The Worker and the room's Durable Object handle every message, with a fake Cloudflare runtime | No |
 | Integration, live | bun run test:integration | The real Worker and real sockets agree with the in-process tests | Starts wrangler dev |
-| Behavioral | bun run e2e:counter, e2e:game, e2e:town, e2e:trivia | A host and phones in real browsers do what a team would do | Starts wrangler dev |
+| Behavioral | bun run e2e:counter, e2e:game, e2e:town, e2e:trivia, e2e:estimate | A host and phones in real browsers do what a team would do | Starts wrangler dev |
 | Playtest | bun run playtest | Many players at once, in rooms of different sizes, do not break the room | Starts wrangler dev |
 | Accessibility | bun run a11y | axe-core passes the main static pages, town, Trivia screens and phone answer buttons | Starts wrangler dev |
 
@@ -29,6 +29,7 @@ TOAST is tested in five layers, from the fastest and narrowest to the slowest an
 - tools/e2e-game.ts plays Hot Takes classic and Split Decision with a host and three phones, including refreshes, a wrong host key, a rejected rejoin and theme changes.
 - tools/e2e-town.ts walks the town, votes by standing in a circle, plays through to the town again, and checks that the arena runs under the game.
 - tools/e2e-trivia.ts plays three Trivia questions with a host and two phones, checks the countdown, the reveal and the return to town.
+- tools/e2e-estimate.ts plays three Estimate It questions with a host and two phones, checks lobby setup, numeric guesses, ranked reveal and return to town.
 - tools/screens.ts screenshots every screen into artifacts/runs/<date>-status/, now including the Trivia lobby, question, answer, reveal and score screens.
 - tools/a11y.ts runs axe-core against the landing page, avatar builder, host and phone entry, town, and a live Trivia lobby, question and answer screen.
 

@@ -52,8 +52,8 @@ function check(s: RoomState) {
     }
   }
   expect(s.phase === 'town'
-    ? s.hotTakes === null && (s.trivia ?? null) === null
-    : (s.game === 'hot-takes' && s.hotTakes !== null) || (s.game === 'trivia' && s.trivia != null)).toBe(true);
+    ? s.hotTakes === null && (s.trivia ?? null) === null && (s.estimate ?? null) === null
+    : (s.game === 'hot-takes' && s.hotTakes !== null) || (s.game === 'trivia' && s.trivia != null) || (s.game === 'estimate-it' && s.estimate != null)).toBe(true);
   if (s.townEndsAt !== null) expect(s.phase).toBe('town');
   // The room survives being stored and loaded.
   expect(hydrate(JSON.parse(JSON.stringify(s)))).toEqual(s);

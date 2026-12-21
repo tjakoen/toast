@@ -17,7 +17,7 @@ Most games are built for one table of up to 30 players. Past that, a game splits
 | Top Answers | Bandstand | planned | 4 | 8 to 30 | 30 | Past a full table it splits into balanced teams of about 8. |
 | Bad Answers | Crumb Club | planned | 3 | 6 to 20 | 24 | Past a full table it runs in heats of up to 12, then a final. |
 | Who Broke Prod | Cellar Door | planned | 6 | 8 to 20 | 24 | One hidden saboteur for every 5 players. |
-| Estimate It | Windmill | planned | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
+| Estimate It | Windmill | playable | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
 | The Toasties | Toastie Hall | planned | 4 | 8 to 30 | 30 | Everyone plays at once, however many join. |
 | Name That Stack Trace | not placed yet | planned | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
 | Commit Message Roulette | not placed yet | planned | 3 | 6 to 20 | 24 | Past a full table it runs in heats of up to 12, then a final. |
@@ -111,9 +111,8 @@ What each game does at four sample crowds.
 
 ### Estimate It
 
-- Rounds: 3 to 20, default 8
-- Seconds per round: 10 to 120, default 30
-- Content pack: Team classics / Spicy / Seasonal / Custom
+- Questions: 3 to 12, default 6
+- Content pack: Team classics
 
 ### The Toasties
 

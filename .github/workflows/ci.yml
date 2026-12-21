@@ -24,5 +24,6 @@ jobs:
       - run: bun run e2e:counter
       - run: bun run e2e:game
       - run: bun run e2e:trivia
+      - run: bun run e2e:estimate
       - run: bun run e2e:town
       - run: bun run playtest

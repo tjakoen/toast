@@ -75,7 +75,7 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 });
 
 // Hot Takes host and phone fragments.
-import { advanceHotTakes, advanceTrivia, answerTrivia, disconnect, startHotTakes, startTrivia, submitTake, voteHotTakes } from './room-state.ts';
+import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, disconnect, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './room-state.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
 import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
@@ -438,7 +438,7 @@ describe('Trivia screens', () => {
     const town = hostStage(hotTakesRoom('Ana', 'Ben'));
     expect(town).toContain('value="start_trivia"');
     expect(town).toContain('Start Trivia');
-    expect(town).toContain('The Oven or The Library');
+    expect(town).toContain('The Oven, The Library or the Windmill');
     let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 5 });
     const lobby = hostStage(s);
     expect(lobby).toContain('Trivia · Round 1 of 5');
@@ -527,4 +527,57 @@ test('the host Trivia reveal states the correct answer in words as well as styli
   s = answerTrivia(s, 'ana', q.answer);
   s = advanceTrivia(s, HOST);
   expect(hostStage(s)).toContain(`Correct answer: <strong>${['A', 'B', 'C', 'D'][q.answer]}. ${q.options[q.answer]}</strong>`);
+});
+
+describe('Estimate It screens', () => {
+  test('the town offers Start Estimate It and the lobby hosts the setup', () => {
+    const town = hostStage(hotTakesRoom('Ana', 'Ben'));
+    expect(town).toContain('value="start_estimate"');
+    expect(town).toContain('Start Estimate It');
+    let s = startEstimate(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 6 });
+    const lobby = hostStage(s);
+    expect(lobby).toContain('Estimate It · Round 1 of 6');
+    expect(lobby).toContain('name="t" value="set_estimate"');
+    expect(lobby).toContain('<option value="6" selected>6</option>');
+    expect(playerStage(s, 'ana')).toContain('Get ready');
+    expect(playerStage(s, 'ana')).toContain('Closest guess earns +100');
+  });
+  test('the question, phone estimate field, reveal and winner render correctly', () => {
+    let s = startEstimate(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 3 });
+    s = advanceEstimate(s, HOST);
+    const q = s.estimate!.question!;
+    expect(hostStage(s)).toContain(esc(q.text));
+    expect(playerStage(s, 'ana')).toContain('Estimates open in a moment');
+    s = advanceEstimate(s, HOST);
+    expect(hostStage(s)).toContain('0 of 3 estimated');
+    const phone = playerStage(s, 'ana');
+    expect(phone).toContain('value="estimate_submit"');
+    expect(phone).toContain('name="value" type="number"');
+    s = submitEstimate(s, 'ana', q.answer);
+    s = submitEstimate(s, 'ben', q.answer + 4);
+    expect(hostStage(s)).toContain('2 of 3 estimated');
+    expect(playerStage(s, 'ana')).toContain(`Your estimate is ${q.answer}`);
+    s = advanceEstimate(s, HOST);
+    const hostReveal = hostStage(s);
+    expect(hostReveal).toContain(`Answer: <strong>${q.answer} ${q.unit}</strong>`);
+    expect(hostReveal).toContain('Estimate It');
+    expect(playerStage(s, 'ana')).toContain('Closest!');
+    expect(playerStage(s, 'ana')).toContain('+100');
+    expect(playerStage(s, 'carla')).toContain('You did not estimate');
+  });
+  test('the last Estimate It score names the winner and returns to town', () => {
+    let s = startEstimate(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 3 });
+    for (let r = 1; r <= 3; r++) {
+      s = advanceEstimate(s, HOST);
+      const q = s.estimate!.question!;
+      s = advanceEstimate(s, HOST);
+      s = submitEstimate(s, 'ana', q.answer);
+      s = advanceEstimate(s, HOST);
+      s = advanceEstimate(s, HOST);
+    }
+    expect(s.phase).toBe('score');
+    expect(hostStage(s)).toContain('Ana wins with 300!');
+    expect(hostStage(s)).toContain('Back to town');
+    expect(playerStage(s, 'ben')).toContain('Ana wins with 300!');
+  });
 });

@@ -46,8 +46,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
 - Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`; accessibility is
   checked by `bun run a11y` (axe-core) over the main pages, town and Trivia screens.
-- Three games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race); arena
-  items are still emoji rather than painted sprites.
+- Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
+  Truths); arena items are painted jam and butter sprites.
 
 ## Tools that exist
 
@@ -61,8 +61,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 ## Next steps, in order
 
 1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
-2. Hot Takes and Trivia are playable through the town vote and the host buttons; both pass
-   browser e2e locally. The live team session is the remaining gate for M1, then the next games
-   and the MILL content pack format for M2.
-3. Remaining art/map work: buildings and rings for the three unplaced games, a decision for the
-   shared Gossip Cafe circle, and painted arena item sprites.
+2. Hot Takes, Trivia and Estimate It are playable through the town vote and the host buttons;
+   all three pass browser e2e locally. The live team session is the remaining gate for M1,
+   then the next games and the MILL content pack format for M2.
+3. Remaining art/map work: buildings and rings for the four unplaced games.

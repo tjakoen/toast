@@ -163,6 +163,8 @@ try {
   await hostClick(host, 'Start Trivia');
   await waitText(host, 'Lobby');
   await host.waitForFunction(() => !document.body.classList.contains('in-town'));
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
   await snap(host, '23-host-trivia-lobby', 'Lobby');
   await snap(phones[0]!, '24-phone-trivia-lobby');
   await hostClick(host, 'Start round 1');
@@ -181,6 +183,49 @@ try {
   await hostClick(host, 'Show scores');
   await waitText(host, 'Scores');
   await snap(host, '30-host-trivia-scores');
+  for (let round = 2; round <= 3; round++) {
+    await hostClick(host, `Next question (${round} of 3)`);
+    await waitText(host, 'Open answers');
+    await hostClick(host, 'Open answers');
+    await Promise.all(phones.map((p) => p.locator('button.answer-choice').first().waitFor()));
+    await Promise.all(phones.map((p) => p.locator('button.answer-choice').first().click()));
+    await waitText(host, '3 of 3 answered');
+    await hostClick(host, 'Reveal answer');
+    await host.locator('#stage .trivia-answers li.correct').waitFor();
+    await hostClick(host, 'Show scores');
+    await waitText(host, 'Scores');
+  }
+  await hostClick(host, 'Back to town');
+  await waitText(host, 'Walk the town');
+
+  // Estimate It screens in the same room.
+  await hostClick(host, 'Start Estimate It');
+  await waitText(host, 'Lobby');
+  await host.waitForFunction(() => !document.body.classList.contains('in-town'));
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
+  await snap(host, '31-host-estimate-lobby', 'Lobby');
+  await snap(phones[0]!, '32-phone-estimate-lobby');
+  await hostClick(host, 'Start round 1');
+  await waitText(host, 'Open estimates');
+  await snap(host, '33-host-estimate-question', 'Open estimates');
+  await hostClick(host, 'Open estimates');
+  for (const [i, p] of phones.entries()) {
+    const input = p.locator('#stage input[name="value"]');
+    await input.waitFor();
+    await input.fill(String(100 + i * 100));
+  }
+  await snap(phones[0]!, '34-phone-estimate-guess');
+  await Promise.all(phones.map((p) => p.locator('#stage .estimate-form button').click()));
+  await waitText(host, '3 of 3 estimated');
+  await snap(host, '35-host-estimate-guessing');
+  await hostClick(host, 'Reveal estimates');
+  await host.locator('#stage .estimate-list li').first().waitFor();
+  await snap(host, '36-host-estimate-reveal');
+  await snap(phones[0]!, '37-phone-estimate-reveal');
+  await hostClick(host, 'Show scores');
+  await waitText(host, 'Scores');
+  await snap(host, '38-host-estimate-scores');
 
   if (errors.length) for (const e of [...new Set(errors)]) findings.push({ screen: 'console', problem: e });
   writeFileSync(`${OUT}/findings.json`, JSON.stringify({ code, shots, findings }, null, 2) + '\n');

@@ -5,8 +5,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
-  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, startTrivia, submitTake, voteHotTakes, walk,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureEstimate, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
+  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
 
@@ -34,14 +34,17 @@ type Msg =
   | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
   | { t: 'start_trivia'; game: number }
+  | { t: 'start_estimate'; game: number }
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
   | { t: 'set_trivia'; rounds?: number }
+  | { t: 'set_estimate'; rounds?: number }
   | { t: 'set_auto'; on: boolean }
   | { t: 'set_auto_reveal'; on: boolean }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
   | { t: 'vote'; choice: Vote; round: number; serial: number }
-  | { t: 'trivia_answer'; choice: number; round: number; serial: number };
+  | { t: 'trivia_answer'; choice: number; round: number; serial: number }
+  | { t: 'estimate_submit'; value: number; round: number; serial: number };
 
 interface Attachment {
   playerId: string | null;
@@ -129,6 +132,10 @@ function parse(raw: string): Msg {
     const game = wholeNumber(m.game);
     if (game !== null) return { t: 'start_trivia', game };
   }
+  if (m.t === 'start_estimate') {
+    const game = wholeNumber(m.game);
+    if (game !== null) return { t: 'start_estimate', game };
+  }
   if (m.t === 'set_game') {
     const mode = m.mode === 'classic' || m.mode === 'split' ? m.mode : undefined;
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
@@ -137,6 +144,10 @@ function parse(raw: string): Msg {
   if (m.t === 'set_trivia') {
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
     if (rounds !== null) return { t: 'set_trivia', rounds };
+  }
+  if (m.t === 'set_estimate') {
+    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
+    if (rounds !== null) return { t: 'set_estimate', rounds };
   }
   if (m.t === 'set_auto') {
     const raw = m.on;
@@ -166,6 +177,11 @@ function parse(raw: string): Msg {
   if (m.t === 'trivia_answer') {
     const choice = wholeNumber(m.choice), round = wholeNumber(m.round), serial = wholeNumber(m.game);
     if (choice !== null && round !== null && serial !== null) return { t: 'trivia_answer', choice, round, serial };
+  }
+  if (m.t === 'estimate_submit') {
+    const value = typeof m.value === 'number' ? m.value : typeof m.value === 'string' && m.value.trim() !== '' ? Number(m.value) : NaN;
+    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
+    if (Number.isFinite(value) && round !== null && serial !== null) return { t: 'estimate_submit', value, round, serial };
   }
   throw new Error(`Unknown message: ${raw.slice(0, 80)}`);
 }
@@ -590,11 +606,17 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'start_trivia') {
         await this.save(startTrivia(s, hostActor, { gameCount: msg.game }));
       }
+      else if (msg.t === 'start_estimate') {
+        await this.save(startEstimate(s, hostActor, { gameCount: msg.game }));
+      }
       else if (msg.t === 'set_game') {
         await this.save(configureHotTakes(s, hostActor, { mode: msg.mode, rounds: msg.rounds }));
       }
       else if (msg.t === 'set_trivia') {
         await this.save(configureTrivia(s, hostActor, { rounds: msg.rounds }));
+      }
+      else if (msg.t === 'set_estimate') {
+        await this.save(configureEstimate(s, hostActor, { rounds: msg.rounds }));
       }
       else if (msg.t === 'set_auto') {
         await this.save(setAutoAdvance(s, hostActor, msg.on, Date.now()));
@@ -607,6 +629,7 @@ export class RoomDO extends DurableObject<Env> {
         const expect = { phase: msg.phase, round: msg.round, serial: msg.serial };
         const at = Date.now();
         if (s.game === 'trivia') await this.save(advanceTrivia(s, hostActor, expect, at));
+        else if (s.game === 'estimate-it') await this.save(advanceEstimate(s, hostActor, expect, at));
         else await this.save(advanceHotTakes(s, hostActor, expect, at));
       } else if (msg.t === 'submit_take') {
         await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }, Date.now()));
@@ -617,6 +640,11 @@ export class RoomDO extends DurableObject<Env> {
         else await this.saveVote(next, ws);
       } else if (msg.t === 'trivia_answer') {
         const next = answerTrivia(s, pid, msg.choice, { round: msg.round, serial: msg.serial });
+        const revealed = autoReveal(next, Date.now());
+        if (revealed !== next) await this.save(revealed);
+        else await this.saveVote(next, ws);
+      } else if (msg.t === 'estimate_submit') {
+        const next = submitEstimate(s, pid, msg.value, { round: msg.round, serial: msg.serial });
         const revealed = autoReveal(next, Date.now());
         if (revealed !== next) await this.save(revealed);
         else await this.saveVote(next, ws);

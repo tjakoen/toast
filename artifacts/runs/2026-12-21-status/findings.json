@@ -1,5 +1,5 @@
 {
-  "code": "BJTV",
+  "code": "JPMN",
   "shots": [
     "01-landing",
     "02-avatar-builder",
@@ -33,7 +33,15 @@
     "27-host-trivia-voting",
     "28-host-trivia-reveal",
     "29-phone-trivia-reveal",
-    "30-host-trivia-scores"
+    "30-host-trivia-scores",
+    "31-host-estimate-lobby",
+    "32-phone-estimate-lobby",
+    "33-host-estimate-question",
+    "34-phone-estimate-guess",
+    "35-host-estimate-guessing",
+    "36-host-estimate-reveal",
+    "37-phone-estimate-reveal",
+    "38-host-estimate-scores"
   ],
   "findings": []
 }

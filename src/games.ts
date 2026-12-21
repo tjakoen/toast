@@ -116,9 +116,9 @@ export const CATALOG: readonly GameSpec[] = [
     scene: { interior: 'the cellar, barrels and one flickering lamp', board: 'a night ledger of what broke and when', waiting: 'toasts huddle in the dark between barrels', during: 'night falls on the cellar; at day the toasts gather round the lamp to argue' },
   },
   {
-    id: 'estimate-it', title: 'Estimate It', building: 'Windmill', status: 'planned',
+    id: 'estimate-it', title: 'Estimate It', building: 'Windmill', status: 'playable',
     players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'everyone' },
-    host: [rounds(8, 20), timer(30), pack()],
+    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 6 }, { key: 'pack', label: 'Content pack', kind: 'choice', options: ['Team classics'], default: 'Team classics' }],
     scene: { interior: 'the mill floor, sacks stacked to the rafters', board: 'a hanging scale of sacks that shows the true number', waiting: 'toasts count sacks and lean on the grindstone', during: 'toasts hop between sack stacks while the sails turn overhead' },
   },
   {

@@ -52,18 +52,20 @@
     .btn.b{left:0;top:0;width:64px;height:64px;background:var(--toast-jam,#D9534F)}
     .btn.y{left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:#3B2414}
     .btn.b b,.btn.y b{font-size:19px}
-    .ui.foot{left:12px;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;gap:8px}
-    .foot button{flex:1;height:30px;font:400 16px Redaction,serif;color:#FBEFD2;background:none;justify-content:center;cursor:pointer}
-    .sheet{position:absolute;inset:0;z-index:20;background:rgba(40,24,12,.55);display:flex;align-items:flex-end;justify-content:center;animation:fadein .2s}
+    .me{background-color:transparent;width:64px;height:70px;flex:none;flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font:400 14px/1.05 Redaction,serif;color:#FBEFD2;cursor:pointer;text-align:center}
+    .me .gold{font-size:20px}
+    /* The modal: the same cream card, wood border, gold ring and round close button as every other panel (public/styles/modal.css). */
+    .sheet{position:absolute;inset:0;z-index:20;background:rgba(40,24,12,.6);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadein .2s}
     .sheet[hidden]{display:none}
-    .sheet .card{width:min(440px,100%);max-height:70%;overflow:auto;background:#F7E7C4;color:#3B2414;border:4px solid var(--toast-wood-edge,#3E2414);border-radius:20px 20px 0 0;box-shadow:inset 0 0 0 3px var(--toast-trim,#D9B25C);padding:16px;font-family:Redaction,serif;animation:rise .25s ease-out}
-    .card h3{margin:0 0 10px;font:400 24px 'Redaction 70',Redaction,serif}
+    .sheet .card{position:relative;width:min(400px,100%);max-height:84%;overflow:auto;background:#F7E7C4;color:#3B2414;border:4px solid var(--toast-wood-edge,#3E2414);border-radius:20px;box-shadow:inset 0 0 0 3px var(--toast-trim,#D9B25C),0 10px 30px rgba(0,0,0,.45);padding:18px 18px 16px;font-family:Redaction,serif;animation:rise .25s ease-out}
+    .card .x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--toast-trim,#D9B25C);color:#3B2414;font:400 22px/1 Redaction,serif;cursor:pointer;padding:0}
+    .card .sub{margin:-6px 0 10px;font-size:14px;color:#7E5232}
+    .card h3{margin:0 40px 10px 0;font:400 24px 'Redaction 70',Redaction,serif}
     .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;font:400 18px Redaction,serif;color:#3B2414;cursor:pointer;text-align:left}
     .card .row[disabled]{opacity:.5;cursor:default}
     .card .row small{color:#7E5232;font-size:13px}
-    .card .close{margin-top:8px;width:100%;padding:10px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--toast-trim,#D9B25C);font:400 17px Redaction,serif;color:#3B2414;cursor:pointer}
     @keyframes fadein{from{opacity:0}}
-    @keyframes rise{from{transform:translateY(40px)}}
+    @keyframes rise{from{transform:translateY(20px) scale(.97);opacity:0}}
     .banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;pointer-events:none;animation:bannerin 1.7s ease-out forwards}
     .banner .big{font:400 54px 'Redaction 70',Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 4px 0 var(--toast-wood-edge,#3E2414),0 0 24px rgba(0,0,0,.4);white-space:nowrap}
     .banner .sub{font:400 22px Redaction,serif;color:#FBEFD2;text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414);margin-top:4px}
@@ -582,7 +584,7 @@
   function clockTick() {
     if (!ui.clock) return;
     const left = remaining();
-    const text = left === null ? (role === 'play' ? 'waiting for the host to open it' : 'not open yet') : left === 0 ? 'Picking…' : fmt(left);
+    const text = left === null ? 'not open yet' : left === 0 ? 'Picking…' : fmt(left);
     if (ui.clockText.textContent !== text) ui.clockText.textContent = text;
     ui.clock.classList.toggle('urgent', left !== null && left > 0 && left <= 5);
     if (ui.clockLabel) ui.clockLabel.textContent = left === null ? 'Vote' : 'Vote closes';
@@ -619,8 +621,9 @@
     } else {
       hud.innerHTML = `
         <div class="ui top">
-          <div class="plq s" style="flex:1;height:46px;flex-direction:column;align-items:flex-start;justify-content:center"><div style="font-size:20px">Toast Town</div><div style="font-size:14px;color:#F3DDB0"><span class="clock-label"></span> <span class="t gold"></span></div></div>
-          <button class="mini" aria-label="Open the map and jump to a building" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
+          <div class="plq s" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden"><div style="font-size:20px">Toast Town</div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></div>
+          <button class="me plq s" aria-label="Change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
+          <button class="mini" aria-label="Open the town map" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
         </div>
         <div class="ui strip plq s" style="height:40px;font-size:15px;gap:8px" aria-live="polite"><span class="gold" style="font-size:20px">&#8592;</span><span class="lead-text"></span></div>
         <div class="shade"></div>
@@ -630,8 +633,7 @@
           <button class="btn b" type="button" data-emote="wave"><b>B</b>Wave</button>
           <button class="btn y" type="button" data-emote="cheer"><b>Y</b>Cheer</button>
         </div>
-        <div class="ui foot"><button class="plq s jump" type="button">Jump to a building</button></div>
-        <div class="sheet" hidden><div class="card" role="dialog" aria-label="Jump to a building"><h3>Jump to a building</h3><div class="list"></div><button class="close" type="button">Close</button></div></div>`;
+        <div class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Town map"><button class="x" type="button" aria-label="Close">&times;</button><h3>Town map</h3><p class="sub">Tap a building to go there.</p><div class="list"></div></div></div>`;
     }
     root.querySelector('.stage').appendChild(hud);
     ui.clock = hud.querySelector('.clock') || hud.querySelector('.plq .t')?.closest('.plq');
@@ -707,9 +709,10 @@
         }));
       sheet.hidden = false;
     };
-    hud.querySelector('.jump').addEventListener('click', open);
+    hud.querySelector('.me').addEventListener('click', () => window.dispatchEvent(new CustomEvent('toast:look')));
     ui.mini.addEventListener('click', open);
-    hud.querySelector('.close').addEventListener('click', () => { sheet.hidden = true; });
+    hud.querySelector('.card .x').addEventListener('click', () => { sheet.hidden = true; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
     sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
   }
 

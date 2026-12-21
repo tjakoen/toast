@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="styles/toast.css">
 <link rel="stylesheet" href="styles/oven.css">
 <link rel="stylesheet" href="styles/bakery.css"><link rel="stylesheet" href="styles/room.css"><link rel="stylesheet" href="styles/room-kit.css">
+<link rel="stylesheet" href="styles/modal.css">
 <script src="styles/appearance.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
@@ -50,21 +51,10 @@
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-jam); font-weight: 700; }
   #toast-error:empty { display: none; }
-  #host-away { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 30; max-width: 92vw; padding: 8px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 600 0.95rem Redaction, Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgb(0 0 0 / 0.4); }
+  #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
   #host-away[hidden] { display: none; }
-  #host-vote, #host-promo { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 70; width: min(92vw, 380px); max-height: 80vh; overflow: auto; padding: 16px; border-radius: 16px; background: #3E2414; color: #FBEFD2; border: 3px solid #D9B25C; box-shadow: 0 8px 28px rgb(0 0 0 / 0.55); text-align: center; font-family: Redaction, Georgia, serif; }
-  #host-vote[hidden], #host-promo[hidden], #host-promo:empty { display: none; }
-  #host-vote h2, #host-promo p { margin: 0 0 6px; font-size: 1.25rem; }
-  #host-vote p { margin: 0 0 10px; font-size: 0.95rem; }
-  #host-vote form { margin: 6px 0; }
-  #host-vote button, #host-promo button { width: 100%; padding: 10px 12px; border-radius: 12px; border: 2px solid #D9B25C; background: #6A4126; color: #FBEFD2; font: 700 1.05rem Redaction, Georgia, serif; }
-  #host-vote button.picked, #host-promo button { background: #7FB069; color: #1d2c22; }
-  #host-vote button span { margin-left: 8px; opacity: 0.8; }
-  #look-btn { position: fixed; right: 12px; top: 96px; z-index: 40; padding: 8px 12px; border-radius: 999px; border: 3px solid var(--toast-wood-edge); background: var(--toast-matcha); color: var(--toast-wood-edge); font: 700 0.95rem Redaction, Georgia, serif; box-shadow: 0 3px 0 var(--toast-wood-edge); }
-  #look-btn[hidden] { display: none; }
-  body.customizing #joins { position: fixed; inset: 0; z-index: 60; overflow: auto; background: rgb(40 24 12 / 0.9); display: block; padding: 16px; }
-  body.customizing #join-form { max-width: 440px; margin: 0 auto; }
-  body.customizing #look-btn { display: none; }
+  /* The vote and the new-host prompt are modals: see styles/modal.css. */
+  #host-vote[hidden], #host-promo[hidden] { display: none; }
   #joins { display: grid; gap: 12px; }
   #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
@@ -119,9 +109,10 @@
         <input type="hidden" name="avatar" id="join-avatar" value="toast-butter">
         <h2>Take a seat</h2>
         <label>Your name <input name="name" id="player-name" maxlength="24" autocomplete="nickname" required></label>
-        <div class="picker" id="picker" hidden><h3>Pick your toast</h3><div class="bases" role="radiogroup" aria-label="Pick your toast"></div><h3>Pick a hat</h3><div class="hats" role="radiogroup" aria-label="Pick a hat"></div></div>
+        <div class="picker" id="picker" hidden><h3>Toast and spread</h3><div class="bases" role="radiogroup" aria-label="Pick your toast"></div><h3>Hat</h3><div class="hats" role="radiogroup" aria-label="Pick a hat"></div></div>
         <button type="submit">Join room</button>
         <button type="button" id="look-cancel" hidden>Cancel</button>
+        <button type="button" id="look-x" aria-label="Close">&times;</button>
       </form>
       <form id="auto-join" data-room-send hidden>
         <input type="hidden" name="t" value="join">
@@ -130,7 +121,6 @@
         <input type="hidden" name="avatar" id="auto-avatar" value="toast-butter">
       </form>
     </div>
-    <button type="button" id="look-btn" hidden aria-label="Change your name, toast or hat">&#9998; My toast</button>
     <div id="toast-error" role="alert"></div>
     <div id="host-vote" hidden></div>
     <div id="host-promo" hidden></div>
@@ -179,7 +169,11 @@
             return btn;
           }));
           const canHat = T.hatBases.includes(b);
-          hats.hidden = !canHat; picker.querySelectorAll('h3')[1].hidden = !canHat;
+          hats.hidden = false; picker.querySelectorAll('h3')[1].hidden = false;
+          if (!canHat) {
+            hats.replaceChildren(Object.assign(document.createElement('p'), { className: 'nohat', textContent: 'This toast keeps its own look, so it has no hat. Pick a plain, butter, strawberry, chocolate, avocado or peanut toast to wear one.' }));
+            return;
+          }
           hats.replaceChildren(...['', ...T.hats].map((hat) => {
             const btn = Object.assign(document.createElement('button'), { type: 'button' });
             btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String((h || '') === hat)); btn.setAttribute('aria-label', hat || 'no hat');
@@ -214,13 +208,14 @@
       // The player who wins the host vote gets the new key here and takes it to the host screen.
       document.getElementById('host-promo').addEventListener('click', (e) => {
         const box = e.currentTarget;
-        if (!(e.target instanceof HTMLButtonElement) || !box.dataset.key) return;
+        if (!(e.target instanceof HTMLButtonElement) || !e.target.classList.contains('tm-primary') || !box.dataset.key) return;
         localStorage.setItem('toast:host:' + box.dataset.code, box.dataset.key);
         location.href = '/host?code=' + encodeURIComponent(box.dataset.code);
       });
       // Once seated, the toast and the name stay editable: re-joining with the same id swaps the look and keeps the spot.
-      const closeLook = () => { document.body.classList.remove('customizing'); joinForm.hidden = true; joins.hidden = true; document.getElementById('look-btn').hidden = false; };
-      document.getElementById('look-btn').addEventListener('click', () => {
+      const closeLook = () => { document.body.classList.remove('customizing'); joinForm.hidden = true; joins.hidden = true; };
+      window.addEventListener('toast:look', () => {
+        if (!joined) return;
         document.body.classList.add('customizing');
         joinForm.hidden = false; joins.hidden = false;
         joinForm.querySelector('h2').textContent = 'Your toast';
@@ -228,9 +223,10 @@
         document.getElementById('look-cancel').hidden = false;
       });
       document.getElementById('look-cancel').addEventListener('click', closeLook);
+      document.getElementById('look-x').addEventListener('click', closeLook);
+      addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('customizing')) closeLook(); });
       joinForm.addEventListener('submit', () => {
         document.body.classList.remove('customizing');
-        document.getElementById('look-btn').hidden = false;
         const name = nameInput.value.trim();
         if (name) { localStorage.setItem('toast:name', name); savedName = name; }
         joined = false;
@@ -245,7 +241,7 @@
         const stageReplaced = records.some((r) =>
           r.type === 'childList'
           && Array.from(r.addedNodes).some((n) => n instanceof Element && (n.id === 'stage' || n.querySelector('#stage') !== null)));
-        if (stageReplaced && stage?.dataset.joined === 'true') { joined = true; document.getElementById('look-btn').hidden = document.body.classList.contains('customizing'); }
+        if (stageReplaced && stage?.dataset.joined === 'true') joined = true;
         if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
       }).observe(room, { childList: true, subtree: true, characterData: true });
       room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));

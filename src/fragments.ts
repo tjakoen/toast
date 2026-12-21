@@ -462,7 +462,7 @@ export function hostAwayUpdate(away: boolean): string {
   return `<div id="host-away" hx-swap-oob="true" role="status"${away ? '' : ' hidden'}>The host screen is offline. The game carries on when it comes back.</div>`;
 }
 
-/** The host vote, shown on phones while it is open and hidden otherwise. */
+/** The host vote, shown on phones while it is open and hidden otherwise. It uses the shared modal. */
 export function hostVoteUpdate(state: RoomState, viewerId: string | null): string {
   const e = state.election;
   if (!e) return '<div id="host-vote" hx-swap-oob="true" hidden></div>';
@@ -470,14 +470,14 @@ export function hostVoteUpdate(state: RoomState, viewerId: string | null): strin
   const mine = viewerId ? e.votes[viewerId] : undefined;
   const rows = Object.values(state.players)
     .filter((p) => p.online)
-    .map((p) => `<form ws-send><input type="hidden" name="t" value="vote_host"><input type="hidden" name="candidate" value="${esc(p.id)}"><button type="submit"${mine === p.id ? ' class="picked" aria-pressed="true"' : ''}>${esc(p.name)} <span>${counts[p.id] ?? 0}</span></button></form>`)
+    .map((p) => `<form ws-send><input type="hidden" name="t" value="vote_host"><input type="hidden" name="candidate" value="${esc(p.id)}"><button type="submit" class="tm-row${mine === p.id ? ' picked' : ''}"${mine === p.id ? ' aria-pressed="true"' : ''}><span>${esc(p.name)}</span><small>${counts[p.id] ?? 0}</small></button></form>`)
     .join('');
-  return `<div id="host-vote" hx-swap-oob="true" role="dialog" aria-label="Choose a new host"><h2>The host left. Who hosts next?</h2><p>The most votes wins, once more than half of us agree.</p>${rows}</div>`;
+  return `<div id="host-vote" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="Choose a new host" class="tm"><div class="tm-card"><h2>The host left</h2><p>Who should host next? The most votes wins, once more than half of us agree.</p>${rows}</div></div>`;
 }
 
 /** Tells the winner they are the host and carries the new key; only their own phone ever gets it. */
 export function hostPromoUpdate(code: string, key: string): string {
-  return `<div id="host-promo" hx-swap-oob="true" role="status" data-code="${esc(code)}" data-key="${esc(key)}"><p>You are the new host.</p><button type="button">Open the host screen</button></div>`;
+  return `<div id="host-promo" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="You are the new host" class="tm" data-code="${esc(code)}" data-key="${esc(key)}"><div class="tm-card"><h2>You are the new host</h2><p>Open the host screen on this device to run the room.</p><div class="tm-actions"><button type="button" class="tm-primary">Open the host screen</button></div></div></div>`;
 }
 
 export function errorUpdate(text: string): string {

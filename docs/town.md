@@ -110,3 +110,7 @@ camera.
 ## Camera
 
 The town camera has four modes. Follow is the phone's: it eases in to your toast and keeps it a little below centre. Frame is the host's: it zooms to fit every toast with padding, clamped between the whole-town zoom and a close-up. Map is frame with the clamp removed, so the whole town shows, and the Map button or the M key toggles it. Cinema is the glide through a building's door. The maths for follow, frame and the room's letterbox lives in public/town/camera.js and is tested in src/camera.test.ts.
+
+## Modals
+
+Every panel that asks something of a player uses one modal: a dim backdrop, a centred cream card with a wood border and a gold ring, a title, a round close button where closing is allowed, and one primary button. The page's version is public/styles/modal.css (classes tm, tm-card, tm-row, tm-primary, tm-secondary, tm-x); the town map draws the same card with the same numbers inside the town's own shadow DOM. The toast editor, the host vote, the new-host prompt and the town map all use it, so a new panel adds the classes and never restyles them. Panels that sit inside the page's pointer-events: none layer must set pointer-events: auto, or taps fall through to the town.

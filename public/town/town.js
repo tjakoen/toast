@@ -476,18 +476,23 @@
     applyCamera();
   }
 
-  function followStep(now) {
+  /** Read where your toast is on screen. Reads come first in a frame, while layout is clean, so a step never forces a second layout. */
+  function followMeasure() {
     const en = entries.get(youId);
-    if (!en) return;
+    if (!en) return null;
     const v = viewport();
+    const r = en.el.querySelector('.bb').getBoundingClientRect();
+    return { v, px: r.left + r.width / 2, py: r.top + r.height * 0.55 };
+  }
+
+  function followApply(f, now, dt) {
     const t = Math.min(1, (now - camera.intro) / 2400);
     const ease = t < 1 ? 1 - Math.pow(1 - t, 3) : 1;
     const target = followZoom();
     camera.z = (camera.z0 || 0.4) + (target - (camera.z0 || 0.4)) * ease;
-    const r = en.el.querySelector('.bb').getBoundingClientRect();
-    const px = r.left + r.width / 2, py = r.top + r.height * 0.55;
-    const k = t < 1 ? 0.2 : 0.14;
-    const m = ToastCamera.follow({ view: v, point: { x: px, y: py }, anchorY: 0.55, k });
+    // Time-based easing: the same feel at 30, 60 or 120 frames a second (the old per-frame 0.14 slowed down on a slow screen).
+    const k = 1 - Math.exp(-dt * (t < 1 ? 13.4 : 13));
+    const m = ToastCamera.follow({ view: f.v, point: { x: f.px, y: f.py }, anchorY: 0.55, k });
     camera.x += m.dx; camera.y += m.dy;
     applyCamera();
   }
@@ -546,13 +551,14 @@
     if (hidden || !ready) { looping = false; return; }
     const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
     lastFrame = now;
+    const fm = camera.mode === 'follow' ? followMeasure() : null;
     if (role === 'play' && me.seen) {
       stepMe(dt);
       if (now - me.lastSent > SEND_MS && (me.x !== me.sentX || me.y !== me.sentY)) {
         if (send({ t: 'move', x: Math.round(me.x), y: Math.round(me.y) })) { me.sentX = me.x; me.sentY = me.y; me.lastSent = now; }
       }
     }
-    if (camera.mode === 'follow') followStep(now);
+    if (camera.mode === 'follow') { if (fm) followApply(fm, now, dt); }
     else if (camera.mode === 'frame') frameStep();
     clockTick();
     requestAnimationFrame(loop);

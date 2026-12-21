@@ -133,6 +133,8 @@ export interface RoomState {
   /** How many Hot Takes games this room has started; the next game gets this plus one. */
   gameCount: number;
   players: Record<string, Player>;
+  /** Seat secrets by player id, kept server-side only. A player id is public, so the secret is what proves a seat is yours. */
+  seats?: Record<string, string>;
   phase: Phase;
   game: GameId | null;
   counter: number;
@@ -159,7 +161,7 @@ export class RoomError extends Error {
   constructor(
     readonly code:
       | 'name-empty' | 'name-taken' | 'room-full' | 'no-such-player' | 'not-in-town'
-      | 'not-host' | 'no-election' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote' | 'stale',
+      | 'not-host' | 'seat-taken' | 'no-election' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote' | 'stale',
     message: string,
   ) {
     super(message);
@@ -244,10 +246,12 @@ function spawnPoint(id: string): { x: number; y: number } {
   return { x: SPAWN.x - 90 + (h % 180), y: SPAWN.y - 10 + ((h >>> 8) % 70) };
 }
 
-export function join(state: RoomState, p: { id: string; name: string; avatar: string }, now: number): RoomState {
+export function join(state: RoomState, p: { id: string; name: string; avatar: string; seat?: string }, now: number): RoomState {
   const name = p.name.trim().slice(0, MAX_NAME);
   if (!name) throw new RoomError('name-empty', 'Pick a name first.');
   const prev = playerOf(state, p.id);
+  const held = state.seats?.[p.id];
+  if (held && held !== p.seat) throw new RoomError('seat-taken', 'That seat belongs to someone else.');
   const others = Object.values(state.players).filter((o) => o.id !== p.id);
   if (others.some((o) => o.name.toLowerCase() === name.toLowerCase())) {
     throw new RoomError('name-taken', `${name} is already here. Try another name.`);
@@ -256,17 +260,19 @@ export function join(state: RoomState, p: { id: string; name: string; avatar: st
   const player: Player = prev
     ? { ...prev, name, avatar: cleanAvatar(p.avatar), online: true }
     : { id: p.id, name, avatar: cleanAvatar(p.avatar), ...spawnPoint(p.id), joinedAt: now, score: 0, online: true };
-  return { ...state, hostId: state.hostId ?? p.id, players: { ...state.players, [p.id]: player } };
+  const seats = p.seat && !held ? { ...state.seats, [p.id]: p.seat } : state.seats;
+  return { ...state, hostId: state.hostId ?? p.id, players: { ...state.players, [p.id]: player }, ...(seats ? { seats } : {}) };
 }
 
 /** Explicit leave removes the seat and passes the host role to the longest-standing player. */
 export function leave(state: RoomState, id: string): RoomState {
   if (!playerOf(state, id)) return state; // a second close for the same socket is normal, not an error
   const { [id]: _gone, ...players } = state.players;
+  const { [id]: _seat, ...seats } = state.seats ?? {};
   const hostId = state.hostId === id
     ? (Object.values(players).sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
     : state.hostId;
-  return { ...state, players, hostId };
+  return { ...state, players, seats, hostId };
 }
 
 /** A dropped socket keeps the seat, the score and the host role so a refresh gets right back in. */

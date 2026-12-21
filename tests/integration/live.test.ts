@@ -191,4 +191,18 @@ describe('a room over real sockets', () => {
     await c.waitFor('You are in as Ana');
     c.close();
   });
+  test('a seat cannot be taken by someone who only knows the player id', async () => {
+    const { code } = await newRoom();
+    const owner = await Client.open(code, 'play');
+    owner.send({ t: 'join', name: 'Ana', avatar: 'toast-jam', pid: 'ana-id', seat: 'ana-secret' });
+    await new Promise((r) => setTimeout(r, 300));
+    const thief = await Client.open(code, 'play');
+    thief.send({ t: 'join', name: 'Ana', avatar: 'toast-jam', pid: 'ana-id', seat: 'guess' });
+    for (let i = 0; i < 80 && !thief.last('toast-error')?.includes('belongs to someone else'); i++) await new Promise((r) => setTimeout(r, 25));
+    expect(thief.last('toast-error') ?? '').toContain('belongs to someone else');
+    // The owner's socket was not replaced, so it can still act.
+    owner.send({ t: 'move', x: 600, y: 600 });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(owner.closed).toBeNull();
+  }, 20_000);
 });

@@ -107,6 +107,7 @@
       <form id="join-form" data-room-send>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="join-pid">
+        <input type="hidden" name="seat" id="join-seat">
         <input type="hidden" name="avatar" id="join-avatar" value="toast-butter">
         <h2>Take a seat</h2>
         <label>Your name <input name="name" id="player-name" maxlength="24" autocomplete="nickname" required></label>
@@ -118,6 +119,7 @@
       <form id="auto-join" data-room-send hidden>
         <input type="hidden" name="t" value="join">
         <input type="hidden" name="pid" id="auto-pid">
+        <input type="hidden" name="seat" id="auto-seat">
         <input type="hidden" name="name" id="auto-name">
         <input type="hidden" name="avatar" id="auto-avatar" value="toast-butter">
       </form>
@@ -147,6 +149,9 @@
 
       let pid = localStorage.getItem('toast:pid');
       if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
+      // The id is public to the room; the seat secret never leaves this device except to prove the seat is yours.
+      let seat = localStorage.getItem('toast:seat');
+      if (!seat) { seat = crypto.randomUUID(); localStorage.setItem('toast:seat', seat); }
       let savedName = localStorage.getItem('toast:name') || '';
       let avatar = localStorage.getItem('toast:avatar') || 'toast-butter';
       const setAvatar = (a) => {
@@ -188,6 +193,8 @@
       });
       document.getElementById('join-pid').value = pid;
       document.getElementById('auto-pid').value = pid;
+      document.getElementById('join-seat').value = seat;
+      document.getElementById('auto-seat').value = seat;
       const nameInput = document.getElementById('player-name');
       nameInput.value = savedName;
       const joinForm = document.getElementById('join-form');

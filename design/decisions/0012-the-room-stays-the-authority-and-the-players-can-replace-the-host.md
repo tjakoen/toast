@@ -28,3 +28,7 @@ A room outlives its host. A game never has to end because one laptop closed. The
 
 ## Open questions
 Whether a returning old host should be able to challenge a handover. Whether a vote should also open when the host screen is present but idle. Whether the signed snapshot should be built when the first real storage-loss case appears.
+
+## Update: seats carry a secret
+
+An independent audit on 2026-12-21 found that a player id is public to everyone in the room, so any phone could join under another player's id, take that seat and its vote, and with enough of them win the host vote and receive the new host key. A seat now has a secret. The phone makes one and keeps it in localStorage under toast:seat, sends it with every join, and the room keeps it server-side in RoomState.seats, never in a fragment. Joining an existing id with the wrong or a missing secret fails with "That seat belongs to someone else." A socket that moves to another id also frees the old seat, so one client cannot build a majority from ghost seats. A seat created without a secret, which only tests and bots do, stays open.

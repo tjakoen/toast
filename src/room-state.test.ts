@@ -804,3 +804,26 @@ describe('the host vote', () => {
     expect(closeElection(openElection(room(), 5)).election).toBeNull();
   });
 });
+
+describe('seat secrets', () => {
+  const a = { id: 'ana', name: 'Ana', avatar: 'toast-jam', seat: 'secret-a' };
+
+  test('a seat with a secret refuses a join that does not know it', () => {
+    const s = join(createRoom('X'), a, 0);
+    expect(() => join(s, { ...a, seat: 'guess' }, 1)).toThrow('belongs to someone else');
+    expect(() => join(s, { id: 'ana', name: 'Ana', avatar: '' }, 1)).toThrow(RoomError);
+  });
+
+  test('the owner can rejoin and change the look', () => {
+    const s = join(createRoom('X'), a, 0);
+    const back = join(s, { ...a, name: 'Ana B', avatar: 'toast-choco' }, 5);
+    expect(back.players.ana?.name).toBe('Ana B');
+  });
+
+  test('the secret is never part of a player and leaving frees the seat', () => {
+    const s = join(createRoom('X'), a, 0);
+    expect(JSON.stringify(s.players)).not.toContain('secret-a');
+    const gone = leave(s, 'ana');
+    expect(() => join(gone, { ...a, seat: 'other' }, 2)).not.toThrow();
+  });
+});

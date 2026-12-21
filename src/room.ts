@@ -18,7 +18,7 @@ export interface Env {
 }
 
 type Msg =
-  | { t: 'join'; name: string; avatar: string; pid?: string }
+  | { t: 'join'; name: string; avatar: string; pid?: string; seat?: string }
   | { t: 'move'; x: number; y: number }
   | { t: 'jump'; game: GameId }
   | { t: 'emote'; kind: Emote }
@@ -82,7 +82,8 @@ function parse(raw: string): Msg {
   }
   if (m.t === 'join' && typeof m.name === 'string') {
     const pid = typeof m.pid === 'string' && VALID_PID.test(m.pid) ? m.pid : undefined;
-    return { t: 'join', name: m.name, avatar: String(m.avatar ?? ''), pid };
+    const seat = typeof m.seat === 'string' && VALID_PID.test(m.seat) ? m.seat : undefined;
+    return { t: 'join', name: m.name, avatar: String(m.avatar ?? ''), pid, seat };
   }
   if (m.t === 'move' && Number.isFinite(m.x) && Number.isFinite(m.y)) {
     return { t: 'move', x: m.x as number, y: m.y as number };
@@ -365,7 +366,9 @@ export class RoomDO extends DurableObject<Env> {
       }
       if (msg.t === 'join') {
         const pid = msg.pid ?? att.playerId ?? socketId;
-        const next = join(s, { id: pid, name: msg.name, avatar: msg.avatar }, Date.now());
+        let next = join(s, { id: pid, name: msg.name, avatar: msg.avatar, seat: msg.seat }, Date.now());
+        // One socket holds one seat: moving to another id frees the old one instead of leaving a ghost that can vote.
+        if (att.playerId && att.playerId !== pid) next = disconnect(next, att.playerId);
         // Bind only after the join is accepted, then revoke any older socket on this seat.
         ws.serializeAttachment({ ...att, playerId: pid } satisfies Attachment);
         for (const other of this.ctx.getWebSockets()) {

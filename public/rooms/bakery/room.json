@@ -121,13 +121,13 @@
           "kind": "glow",
           "station": "oven",
           "x": 18,
-          "y": 36,
+          "y": 45,
           "w": 64
         },
         {
           "kind": "clip",
           "x": 29,
-          "y": 43,
+          "y": 56,
           "w": 42,
           "clip": "fire"
         },
@@ -188,75 +188,75 @@
       "id": "counter",
       "x": 318,
       "w": 524,
-      "h": 145,
+      "h": 131.641,
       "parts": [
         {
           "kind": "img",
           "src": "counter-end-l.webp",
-          "x": 0,
+          "x": 0.0,
           "y": 0,
-          "w": 28
+          "w": 25.2018
         },
         {
           "kind": "img",
           "src": "counter-mid.webp",
-          "x": 24,
+          "x": 25.2018,
           "y": 0,
-          "w": 28
+          "w": 24.5551
         },
         {
           "kind": "img",
           "src": "counter-case.webp",
-          "x": 48,
+          "x": 49.7569,
           "y": 0,
-          "w": 28
+          "w": 25.0413
         },
         {
           "kind": "img",
           "src": "counter-end-r.webp",
-          "x": 72,
+          "x": 74.7982,
           "y": 0,
-          "w": 28
+          "w": 25.2018
         },
         {
           "kind": "img",
           "src": "dough.webp",
           "x": 4,
-          "y": -7.4,
+          "y": -18.3,
           "w": 11
         },
         {
           "kind": "img",
           "src": "toaster.webp",
           "x": 20,
-          "y": -13.9,
+          "y": -25.46,
           "w": 8
         },
         {
           "kind": "img",
           "src": "cloche.webp",
           "x": 34,
-          "y": -14.8,
+          "y": -26.45,
           "w": 8
         },
         {
           "kind": "img",
           "src": "basket-baguette.webp",
           "x": 50,
-          "y": -25.0,
+          "y": -37.69,
           "w": 7
         },
         {
           "kind": "img",
           "src": "basket-loaf.webp",
           "x": 58,
-          "y": -13.9,
+          "y": -25.46,
           "w": 9.5
         },
         {
           "kind": "clip",
           "x": 57,
-          "y": -48.1,
+          "y": -63.13,
           "w": 9,
           "delay": -1.2,
           "clip": "steam"
@@ -267,7 +267,7 @@
           "src": "bell.webp",
           "ring": "bell-ring.webp",
           "x": 77,
-          "y": -5.5,
+          "y": -16.21,
           "w": 5.5
         }
       ],

@@ -451,8 +451,10 @@
     const inT = v.w <= 900 ? 108 : 70;
     let inB = 0;
     const tray = document.getElementById('stage');
-    if (v.h > v.w && tray) inB = tray.getBoundingClientRect().height + 28;
-    const aw = v.w, ah = Math.max(120, v.h - inT - inB);
+    let inR = 0;
+    if (tray && v.h > v.w) inB = tray.getBoundingClientRect().height + 28;
+    else if (tray && v.w > 900) inR = tray.getBoundingClientRect().width + 28;
+    const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
     let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
     if (camera.map) {
       const r = townExtent();
@@ -469,7 +471,7 @@
     }
     const lo = camera.fitZ || 0.3;
     const hi = Math.min(1.5, Math.max(lo * 1.6, 1.1 * Math.min(v.w / 1280, v.h / 720)));
-    const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: camera.map, margin: camera.map ? 0.97 : 1 });
+    const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB, r: inR }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: camera.map, margin: camera.map ? 0.97 : 1 });
     camera.z = m.z; camera.x += m.dx; camera.y += m.dy;
     applyCamera();
   }
@@ -603,7 +605,7 @@
         <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px"><span class="tit">TOAST</span><span style="font-size:24px">Toast Town</span></div>
         <div class="hud plq lead" style="height:28px;font-size:20px" aria-live="polite"><span class="lead-text"></span></div>
         <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>
-        <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="left:14px;top:84px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>`;
+        <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="right:14px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>`;
     } else {
       hud.innerHTML = `
         <div class="ui top">

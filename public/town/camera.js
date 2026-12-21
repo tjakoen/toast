@@ -15,12 +15,12 @@
   /**
    * Frame a rect: ease the zoom toward the one that fits it, and give the shift that centres it.
    * cur is the current zoom. lo and hi clamp the target zoom (skip with free: true, for the map).
-   * inset keeps clear of a HUD at the top and a tray at the bottom. Returns the new zoom and a
+   * inset keeps clear of a HUD at the top, a tray at the bottom and a panel on the right. Returns the new zoom and a
    * screen-pixel shift to add to the camera position.
    */
   function frame({ view, inset, rect, z, lo, hi, free, margin, kz, kp }) {
-    const inT = (inset && inset.t) || 0, inB = (inset && inset.b) || 0;
-    const aw = view.w, ah = Math.max(120, view.h - inT - inB);
+    const inT = (inset && inset.t) || 0, inB = (inset && inset.b) || 0, inR = (inset && inset.r) || 0;
+    const aw = Math.max(120, view.w - inR), ah = Math.max(120, view.h - inT - inB);
     const w = Math.max(1, rect.R - rect.L), h = Math.max(1, rect.B - rect.T);
     let tz = z * fitZoom(aw, ah, w, h, margin);
     if (!free) tz = Math.min(hi, Math.max(lo, tz));

@@ -31,3 +31,11 @@ Rounds two to five and the final scores screen; Split Decision; the seasonal the
 ## Next
 
 Fix findings 1 to 4 first. They are small, and the first one is seen by every player every round.
+
+## Follow-up: findings 5 to 7
+
+Fixed in code, not yet seen live. The machine's load average was above 150 and the browser pane timed out, so the lobby, the town and the vote bars were not re-screenshotted after these changes.
+
+- Finding 5: on the host the lobby roster, settings, labels and eyebrow are larger, and the avatars scale up.
+- Finding 6: the Map button moved to the top right under the clock, and the frame camera now keeps clear of the host controls panel on a wide screen (tested in camera.test.ts).
+- Finding 7: the vote labels are white with a dark halo, and the hatching is lighter behind them.

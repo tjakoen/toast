@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const cam = createRequire(import.meta.url)('../public/town/camera.js') as {
   fitZoom(aw: number, ah: number, w: number, h: number, margin?: number): number;
   followZoom(v: { w: number; h: number }): number;
-  frame(o: { view: { l: number; t: number; w: number; h: number }; inset?: { t?: number; b?: number }; rect: { L: number; T: number; R: number; B: number }; z: number; lo: number; hi: number; free?: boolean; margin?: number }): { z: number; dx: number; dy: number };
+  frame(o: { view: { l: number; t: number; w: number; h: number }; inset?: { t?: number; b?: number; r?: number }; rect: { L: number; T: number; R: number; B: number }; z: number; lo: number; hi: number; free?: boolean; margin?: number; kz?: number; kp?: number }): { z: number; dx: number; dy: number };
   follow(o: { view: { l: number; t: number; w: number; h: number }; point: { x: number; y: number }; anchorY?: number; k: number }): { dx: number; dy: number };
   letterbox(vw: number, vh: number, sw: number, sh: number): { s: number; tx: number; ty: number };
   slide(vw: number, span: number, scale: number, center: number): number;
@@ -40,6 +40,11 @@ describe('camera maths', () => {
     expect(m.z).toBeLessThan(0.4 + 1);
   });
 
+  test('framing keeps clear of a panel on the right by centring in what is left', () => {
+    const free = cam.frame({ view, rect: { L: 0, T: 0, R: 100, B: 100 }, z: 1, lo: 0.4, hi: 1.5, kp: 1 });
+    const side = cam.frame({ view, inset: { r: 300 }, rect: { L: 0, T: 0, R: 100, B: 100 }, z: 1, lo: 0.4, hi: 1.5, kp: 1 });
+    expect(free.dx - side.dx).toBeCloseTo(150, 5);
+  });
   test('framing shifts toward the centre of the rect, keeping clear of the top inset', () => {
     const m = cam.frame({ view, inset: { t: 100 }, rect: { L: 0, T: 0, R: 100, B: 100 }, z: 1, lo: 0.4, hi: 1.5 });
     expect(m.dx).toBeGreaterThan(0);

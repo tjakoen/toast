@@ -231,8 +231,8 @@ body.has-arena .stage .bar::before {
 }
 body.has-arena .stage .bar.agree { border-color: var(--chalk-green); }
 body.has-arena .stage .bar.disagree { border-color: var(--chalk-red); }
-body.has-arena .stage .bar.agree::before { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.55) 0 3px, transparent 3px 9px); }
-body.has-arena .stage .bar.disagree::before { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.55) 0 3px, transparent 3px 9px); }
+body.has-arena .stage .bar.agree::before { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.38) 0 3px, transparent 3px 9px); }
+body.has-arena .stage .bar.disagree::before { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.38) 0 3px, transparent 3px 9px); }
 body.has-arena .stage .points { color: var(--chalk-gold); }
 
 /* Scores: a list with dotted leaders, the way a tab is chalked up. */
@@ -381,3 +381,11 @@ body.board-full .fsbtn { top: 14px; z-index: 80; }
 /* A hat on a lobby avatar leans out past its box; keep the name clear of it. */
 body.has-arena .stage .seat-list .seat-mascot { margin-right: 8px; }
 body.has-arena .stage .seat-list li > span { text-align: left; min-width: 0; padding-left: 4px; }
+
+/* The vote labels are chalk-white with a dark halo, so they read over the hatching on a projector. */
+body.has-arena[data-role="host"] .stage .bar { color: #FFFFFF; font-weight: 800; text-shadow: 0 0 2px #13201a, 0 0 5px #13201a, 0 0 9px #13201a, 0 1px 0 #13201a; }
+/* The lobby is read from across a room too: the roster and the settings fill the slate like the take does. */
+body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list li { font-size: 1.7rem; }
+body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list .seat-mascot { transform: scale(1.35); transform-origin: center; }
+body.has-arena[data-role="host"] .stage:has(.seat-list) p:not(.take), body.has-arena[data-role="host"] .stage:has(.seat-list) label, body.has-arena[data-role="host"] .stage:has(.seat-list) select { font-size: 1.5rem; }
+body.has-arena[data-role="host"] .stage:has(.seat-list) .eyebrow { font-size: 1.3rem; }

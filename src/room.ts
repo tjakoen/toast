@@ -260,6 +260,7 @@ export class RoomDO extends DurableObject<Env> {
     this.state = next;
     this.dirty = false;
     this.lastPut = Date.now();
+    if (this.persistTimer) { clearTimeout(this.persistTimer); this.persistTimer = null; }
     await this.ctx.storage.put('state', next);
     await this.syncAlarm(next);
     const sockets = this.ctx.getWebSockets();
@@ -294,11 +295,26 @@ export class RoomDO extends DurableObject<Env> {
     this.state = next;
     this.dirty = false;
     this.lastPut = Date.now();
-    await this.ctx.storage.put('state', next);
+    if (this.ctx.getWebSockets().length > IMMEDIATE_FANOUT) {
+      // A crowd votes in a burst: persist the last vote of the burst instead of every one.
+      this.queuePersist();
+    } else {
+      await this.ctx.storage.put('state', next);
+    }
     await this.push(voter, next);
     if (this.viewTimer) return;
     this.viewTimer = true;
     setTimeout(() => { void this.fanOut(); }, VOTE_FAN_MS);
+  }
+
+  /** Write the latest state shortly, coalescing a burst of crowd votes into one storage put. */
+  private queuePersist() {
+    if (this.persistTimer) return;
+    this.persistTimer = setTimeout(() => {
+      this.persistTimer = null;
+      const s = this.state;
+      if (s) void this.ctx.storage.put('state', s).catch(() => {});
+    }, 50);
   }
 
   private async fanOut() {
@@ -320,6 +336,7 @@ export class RoomDO extends DurableObject<Env> {
   /** Phones that currently show the host-vote dialog, so it is cleared when the vote ends. */
   private voteShown = new WeakSet<WebSocket>();
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
+  private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
   private fullPushing = 0;
   private lastPut = 0;

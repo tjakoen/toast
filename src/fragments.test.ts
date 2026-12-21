@@ -496,4 +496,10 @@ test('the host lobby has an auto-advance switch that reflects the room state', (
   expect(hostStage(off)).toContain('<option value="0" selected>Off</option>');
   const t = startTrivia(hotTakesRoom('Ana', 'Ben'), HOST, { rounds: 3 });
   expect(hostStage(t)).toContain('name="t" value="set_auto"');
+  // The stage carries the server deadline so the client clock can count down.
+  const timed = { ...t, phaseEndsAt: 123456 };
+  expect(hostStage(timed)).toContain('data-phase-ends="123456"');
+  expect(playerStage(timed, 'ana')).toContain('data-phase-ends="123456"');
+  const noTimer = { ...t, phaseEndsAt: null };
+  expect(hostStage(noTimer)).toContain('data-phase-ends=""');
 });

@@ -371,7 +371,7 @@ export function chalkSetup(state: RoomState): string {
 /** The host screen's stage panel: lobby, prompt, counts, reveal and scores. */
 export function hostStage(state: RoomState): string {
   const game = state.hotTakes;
-  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}">`;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-phase-ends="${state.phaseEndsAt ?? ''}">`;
   if (state.game === 'trivia' && state.trivia) return hostTriviaStage(state, state.trivia, open);
   if (state.game !== 'hot-takes' || !game) {
     const online = Object.values(state.players).filter((p) => p.online).length;
@@ -511,7 +511,7 @@ function voteForm(game: NonNullable<RoomState['hotTakes']>, choice: 'agree' | 'd
 /** A player's private stage panel: their controls, their vote, their points. */
 export function playerStage(state: RoomState, pid: string | null): string {
   const me = pid ? playerOf(state, pid) : undefined;
-  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}"${me ? ' data-joined="true"' : ''}>`;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-phase-ends="${state.phaseEndsAt ?? ''}"${me ? ' data-joined="true"' : ''}>`;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }

@@ -116,6 +116,17 @@
   padding: 6px;
 }
 
+/* The live phase countdown, drawn by public/town/clock.js outside the swapped board. */
+#turn-clock {
+  position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 35;
+  padding: 4px 12px; border-radius: 10px; pointer-events: none;
+  background: var(--paper, #F7E7C4); color: var(--toast-wood-edge, #3E2414);
+  border: 2px solid var(--toast-trim, #D9B25C);
+  box-shadow: 0 2px 0 var(--toast-wood-edge, #3E2414);
+  font: 700 13px/1.2 Redaction, Georgia, serif; white-space: nowrap;
+}
+#turn-clock[hidden] { display: none; }
+
 /* A heading that is available to assistive tech and not painted over the layout. */
 .sr-only {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;

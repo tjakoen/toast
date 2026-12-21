@@ -4,7 +4,7 @@
 import { ITEM_SPOTS, STATIONS, arenaOpen, bodyOf, stunned } from './arena.ts';
 import { lineup, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
-import { PLAYABLE, RINGS, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
+import { PLAYABLE, RINGS, electionTally, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -460,6 +460,24 @@ export async function viewFor(state: RoomState, surface: string, pid: string | n
 /** Tells phones whether the host screen is there. Phones show it as a banner, so nobody waits in silence. */
 export function hostAwayUpdate(away: boolean): string {
   return `<div id="host-away" hx-swap-oob="true" role="status"${away ? '' : ' hidden'}>The host screen is offline. The game carries on when it comes back.</div>`;
+}
+
+/** The host vote, shown on phones while it is open and hidden otherwise. */
+export function hostVoteUpdate(state: RoomState, viewerId: string | null): string {
+  const e = state.election;
+  if (!e) return '<div id="host-vote" hx-swap-oob="true" hidden></div>';
+  const { counts } = electionTally(state);
+  const mine = viewerId ? e.votes[viewerId] : undefined;
+  const rows = Object.values(state.players)
+    .filter((p) => p.online)
+    .map((p) => `<form ws-send><input type="hidden" name="t" value="vote_host"><input type="hidden" name="candidate" value="${esc(p.id)}"><button type="submit"${mine === p.id ? ' class="picked" aria-pressed="true"' : ''}>${esc(p.name)} <span>${counts[p.id] ?? 0}</span></button></form>`)
+    .join('');
+  return `<div id="host-vote" hx-swap-oob="true" role="dialog" aria-label="Choose a new host"><h2>The host left. Who hosts next?</h2><p>The most votes wins, once more than half of us agree.</p>${rows}</div>`;
+}
+
+/** Tells the winner they are the host and carries the new key; only their own phone ever gets it. */
+export function hostPromoUpdate(code: string, key: string): string {
+  return `<div id="host-promo" hx-swap-oob="true" role="status" data-code="${esc(code)}" data-key="${esc(key)}"><p>You are the new host.</p><button type="button">Open the host screen</button></div>`;
 }
 
 export function errorUpdate(text: string): string {

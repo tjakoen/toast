@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ROUND_RANGE, configureHotTakes, setRoomTheme } from './room-state.ts';
+import { ROUND_RANGE, closeElection, configureHotTakes, electionTally, electionWinner, handOver, openElection, setRoomTheme, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -751,5 +751,56 @@ describe('setting the game up on the board', () => {
     const playing = advanceHotTakes(lobby(), host, { phase: 'lobby', round: 1, serial: 1 });
     expect(() => configureHotTakes(playing, host, { rounds: 4 })).toThrow('only be set up in its lobby');
     expect(() => configureHotTakes(createRoom('NONE', HOST_KEY), host, { rounds: 4 })).toThrow('lobby');
+  });
+});
+
+
+describe('the host vote', () => {
+  const room = () => {
+    let s = createRoom('ABCD', 'k'.repeat(20));
+    for (const n of ['Ana', 'Bo', 'Cy']) s = join(s, { id: n.toLowerCase(), name: n, avatar: '' }, 1);
+    return s;
+  };
+  test('nobody can vote before it opens, and it opens only with someone here', () => {
+    expect(() => voteHost(room(), 'ana', 'bo')).toThrow(RoomError);
+    expect(openElection(createRoom('ABCD', 'k'.repeat(20)), 5).election).toBeUndefined();
+    expect(openElection(room(), 5).election).toEqual({ since: 5, votes: {} });
+  });
+  test('opening twice keeps the votes already cast', () => {
+    const open = voteHost(openElection(room(), 5), 'ana', 'bo');
+    expect(openElection(open, 9)).toBe(open);
+  });
+  test('more than half of the players here win it, and one vote does not', () => {
+    let s = openElection(room(), 5);
+    s = voteHost(s, 'ana', 'bo');
+    expect(electionWinner(s)).toBeNull();
+    s = voteHost(s, 'cy', 'bo');
+    expect(electionWinner(s)).toBe('bo');
+  });
+  test('a vote can be changed and counts once', () => {
+    let s = openElection(room(), 5);
+    s = voteHost(s, 'ana', 'bo');
+    s = voteHost(s, 'ana', 'cy');
+    expect(electionTally(s).counts).toEqual({ cy: 1 });
+  });
+  test('players who left do not vote or get voted for, and do not count toward the majority', () => {
+    let s = openElection(room(), 5);
+    s = disconnect(s, 'cy');
+    expect(() => voteHost(s, 'ana', 'cy')).toThrow(RoomError);
+    expect(() => voteHost(s, 'cy', 'ana')).toThrow(RoomError);
+    s = voteHost(voteHost(s, 'ana', 'bo'), 'bo', 'bo');
+    expect(electionWinner(s)).toBe('bo');
+  });
+  test('handing over swaps the key, so the old host screen loses control', () => {
+    const s = handOver(openElection(room(), 5), 'bo', 'n'.repeat(20));
+    expect(s.election).toBeNull();
+    expect(s.hostId).toBe('bo');
+    expect(isHost(s, { hostKey: 'k'.repeat(20) })).toBe(false);
+    expect(isHost(s, { hostKey: 'n'.repeat(20) })).toBe(true);
+    expect(() => handOver(s, 'bo', 'short')).toThrow(RoomError);
+    expect(() => handOver(s, 'nobody', 'n'.repeat(20))).toThrow(RoomError);
+  });
+  test('the host coming back closes the vote', () => {
+    expect(closeElection(openElection(room(), 5)).election).toBeNull();
   });
 });

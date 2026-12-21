@@ -67,6 +67,54 @@ describe('a phone knows when the host screen is gone', () => {
   });
 });
 
+describe('the host vote over real sockets', () => {
+  test('when the host stays away the phones vote, and the winner gets a key that works', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('id="stage"');
+    const a = await Client.open(code, 'play');
+    a.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana-vote' });
+    await a.waitFor('Ana');
+    const b = await Client.open(code, 'play');
+    b.send({ t: 'join', name: 'Bo', avatar: '', pid: 'bo-vote' });
+    await b.waitFor('Bo');
+    host.close();
+    await a.waitFor('id="host-vote" hx-swap-oob="true" role="dialog"');
+    a.send({ t: 'vote_host', candidate: 'bo-vote' });
+    b.send({ t: 'vote_host', candidate: 'bo-vote' });
+    await b.waitFor('id="host-promo"');
+    const promo = b.last('id="host-promo"') ?? '';
+    const key = /data-key="([^"]+)"/.exec(promo)?.[1] ?? '';
+    expect(key).not.toBe(hostKey);
+    expect(key.length).toBeGreaterThanOrEqual(16);
+    // The old key is dead and the new one is the host.
+    const old = await Client.open(code, 'host');
+    old.send({ t: 'claim_host', key: hostKey });
+    await old.waitFor('role="alert"');
+    const fresh = await Client.open(code, 'host');
+    fresh.send({ t: 'claim_host', key });
+    await fresh.waitFor('id="stage"');
+    for (const c of [a, b, old, fresh]) c.close();
+  }, 20_000);
+  test('the vote closes when the host comes back in time', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('id="stage"');
+    const a = await Client.open(code, 'play');
+    a.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana-back' });
+    await a.waitFor('Ana');
+    host.close();
+    await a.waitFor('id="host-vote" hx-swap-oob="true" role="dialog"');
+    const back = await Client.open(code, 'host');
+    back.send({ t: 'claim_host', key: hostKey });
+    for (let i = 0; i < 80 && !/id="host-vote" hx-swap-oob="true" hidden/.test(a.last('id="host-vote"') ?? ''); i++) await new Promise((r) => setTimeout(r, 25));
+    expect(a.last('id="host-vote"') ?? '').toContain('hidden');
+    for (const c of [a, back]) c.close();
+  }, 20_000);
+});
+
 describe('a room over real sockets', () => {
   test('the host view is held back until the host key is proven', async () => {
     const { code, hostKey } = await newRoom();

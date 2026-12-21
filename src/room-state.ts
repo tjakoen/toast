@@ -144,6 +144,14 @@ export interface RoomState {
   arenaSpots?: Record<string, number>;
   /** When each bakery station (the counter bell, the oven) was last worked, so every screen plays it once. */
   stations?: Record<string, number>;
+  /** A vote for a new host, open while the host screen has been gone for a while. */
+  election?: Election | null;
+}
+
+/** Who each player voted to make the next host, by voter id. */
+export interface Election {
+  since: number;
+  votes: Record<string, string>;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */
@@ -151,7 +159,7 @@ export class RoomError extends Error {
   constructor(
     readonly code:
       | 'name-empty' | 'name-taken' | 'room-full' | 'no-such-player' | 'not-in-town'
-      | 'not-host' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote' | 'stale',
+      | 'not-host' | 'no-election' | 'wrong-phase' | 'no-game' | 'take-empty' | 'bad-vote' | 'author-cannot-vote' | 'stale',
     message: string,
   ) {
     super(message);
@@ -404,6 +412,55 @@ export function claimHost(state: RoomState, key: string): RoomState {
     throw new RoomError('not-host', 'This host screen does not control this room.');
   }
   return state;
+}
+
+/** How long the host screen may be gone before the players are asked who hosts next. */
+export const HOST_GRACE_MS = 20_000;
+
+/** Start a host vote, if anyone is here to hold it. Opening twice keeps the first vote. */
+export function openElection(state: RoomState, now: number): RoomState {
+  if (state.election) return state;
+  if (!Object.values(state.players).some((p) => p.online)) return state;
+  return { ...state, election: { since: now, votes: {} } };
+}
+
+/** End the vote, because the host came back or someone won it. */
+export function closeElection(state: RoomState): RoomState {
+  return state.election ? { ...state, election: null } : state;
+}
+
+/** One vote each, and it can be changed. Only players who are here can vote or be voted for. */
+export function voteHost(state: RoomState, voterId: string, candidateId: string): RoomState {
+  if (!state.election) throw new RoomError('no-election', 'No host vote is open.');
+  const voter = playerOf(state, voterId);
+  if (!voter?.online) throw new RoomError('no-such-player', 'Join the room first.');
+  const candidate = playerOf(state, candidateId);
+  if (!candidate?.online) throw new RoomError('bad-vote', 'That player is not here.');
+  return { ...state, election: { ...state.election, votes: { ...state.election.votes, [voterId]: candidateId } } };
+}
+
+/** Votes per candidate, counting only voters and candidates who are still here. */
+export function electionTally(state: RoomState): { counts: Record<string, number>; online: number } {
+  const online = Object.values(state.players).filter((p) => p.online).length;
+  const counts: Record<string, number> = {};
+  for (const [voter, cand] of Object.entries(state.election?.votes ?? {})) {
+    if (playerOf(state, voter)?.online && playerOf(state, cand)?.online) counts[cand] = (counts[cand] ?? 0) + 1;
+  }
+  return { counts, online };
+}
+
+/** The candidate with more than half of the players here behind them, or null. */
+export function electionWinner(state: RoomState): string | null {
+  const { counts, online } = electionTally(state);
+  for (const [id, n] of Object.entries(counts)) if (n * 2 > online) return id;
+  return null;
+}
+
+/** The winner becomes host under a fresh key, so the old host screen no longer controls the room. */
+export function handOver(state: RoomState, winnerId: string, newKey: string): RoomState {
+  if (!VALID_HOST_KEY.test(newKey)) throw new RoomError('not-host', 'That host key is not valid.');
+  if (!playerOf(state, winnerId)) throw new RoomError('no-such-player', 'That player is not in the room.');
+  return { ...state, hostKey: newKey, hostId: winnerId, election: null };
 }
 
 /** The host screen holding the room key. A player's host label never grants host controls. */

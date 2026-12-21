@@ -3,9 +3,9 @@
 
 import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
-import { arenaState, errorUpdate, hostAwayUpdate, townState, viewFor } from './fragments.ts';
+import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeTown, configureHotTakes, createRoom, disconnect, emote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeElection, closeTown, electionWinner, handOver, openElection, voteHost, configureHotTakes, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -13,6 +13,8 @@ import {
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
   ASSETS: Fetcher;
+  /** Milliseconds the host screen may be gone before the players vote on a new host. Tests shorten it. */
+  HOST_GRACE_MS?: string;
 }
 
 type Msg =
@@ -27,6 +29,7 @@ type Msg =
   | { t: 'town_skip' }
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
+  | { t: 'vote_host'; candidate: string }
   | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
@@ -99,6 +102,9 @@ function parse(raw: string): Msg {
   if (m.t === 'claim_host' && typeof m.key === 'string' && VALID_HOST_KEY.test(m.key)) {
     return { t: 'claim_host', key: m.key };
   }
+  if (m.t === 'vote_host' && typeof m.candidate === 'string' && m.candidate.length > 0 && m.candidate.length <= 80) {
+    return { t: 'vote_host', candidate: m.candidate };
+  }
   if (m.t === 'set_theme' && (m.theme === 'oven' || m.theme === 'christmas' || m.theme === 'halloween')) {
     return { t: 'set_theme', theme: m.theme };
   }
@@ -157,6 +163,20 @@ export class RoomDO extends DurableObject<Env> {
     });
   }
 
+  private electionTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** After the grace period with no host screen, the players are asked who hosts next. */
+  private armElection() {
+    if (this.electionTimer) return;
+    this.electionTimer = setTimeout(async () => {
+      this.electionTimer = null;
+      const s = await this.existing();
+      if (!s || this.hostHere(s)) return;
+      const next = openElection(s, Date.now());
+      if (next !== s) await this.save(next);
+    }, Number(this.env.HOST_GRACE_MS) || HOST_GRACE_MS);
+  }
+
   /** Phones are told when the host screen drops and when it returns. */
   private tellPhones(away: boolean) {
     const text = hostAwayUpdate(away);
@@ -175,6 +195,7 @@ export class RoomDO extends DurableObject<Env> {
     if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) return;
     try {
       ws.send(await viewFor(state, a.surface, a.playerId));
+      if (a.surface === 'play') ws.send(hostVoteUpdate(state, a.playerId));
     } catch {
       // A socket that just closed is skipped; the next save tries the rest.
     }
@@ -314,7 +335,7 @@ export class RoomDO extends DurableObject<Env> {
     // A screen that just connected sees the room as it stands; the host screen waits to
     // claim the host key before it receives the host view.
     if (surface !== 'host') pair[1].send(await viewFor(state, surface, null));
-    if (surface === 'play' && state.hostKey && !this.hostHere(state)) pair[1].send(hostAwayUpdate(true));
+    if (surface === 'play' && state.hostKey && !this.hostHere(state)) { pair[1].send(hostAwayUpdate(true)); this.armElection(); }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -334,7 +355,7 @@ export class RoomDO extends DurableObject<Env> {
       const msg = parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
       if (msg.t === 'claim_host') {
         if (att.surface !== 'host') throw new RoomError('not-host', 'Only the host screen can claim host.');
-        const next = claimHost(s, msg.key);
+        let next = closeElection(claimHost(s, msg.key));
         ws.serializeAttachment({ ...att, hostKey: msg.key } satisfies Attachment);
         if (next !== s) await this.save(next);
         else await this.push(ws, next);
@@ -384,6 +405,30 @@ export class RoomDO extends DurableObject<Env> {
         const next = emote(s, pid, msg.kind, Date.now());
         if (next !== s) await this.saveSoft(next);
       }
+      else if (msg.t === 'vote_host') {
+        let next = voteHost(s, pid, msg.candidate);
+        const winner = electionWinner(next);
+        if (!winner) await this.save(next);
+        else {
+          // The old host screen is cut loose first, so the save below never shows it the new key's room.
+          const key = crypto.randomUUID();
+          next = handOver(next, winner, key);
+          for (const other of this.ctx.getWebSockets()) {
+            const oa = attachment(other);
+            if (oa.surface !== 'host') continue;
+            other.serializeAttachment({ ...oa, revoked: true } satisfies Attachment);
+            try { other.close(4002, 'handed over'); } catch { /* Already closing. */ }
+          }
+          await this.save(next);
+          for (const other of this.ctx.getWebSockets()) {
+            const oa = attachment(other);
+            if (oa.surface === 'play' && oa.playerId === winner && !oa.revoked) {
+              try { other.send(hostPromoUpdate(next.code, key)); } catch { /* A closing socket is skipped. */ }
+            }
+          }
+          this.tellPhones(false);
+        }
+      }
       else if (msg.t === 'town_open') await this.save(openTown(s, hostActor, Date.now(), msg.seconds ?? undefined));
       else if (msg.t === 'town_skip') await this.save(skipTown(s, hostActor));
       else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
@@ -413,7 +458,7 @@ export class RoomDO extends DurableObject<Env> {
 
   override async webSocketClose(ws: WebSocket) {
     const att = attachment(ws);
-    if (att.surface === 'host' && att.hostKey && !att.revoked && !this.hostHere(this.state ?? (await this.existing()), ws)) this.tellPhones(true);
+    if (att.surface === 'host' && att.hostKey && !att.revoked && !this.hostHere(this.state ?? (await this.existing()), ws)) { this.tellPhones(true); this.armElection(); }
     if (!att.playerId || att.revoked) return;
     const pid = att.playerId;
     // A refreshed page opens its new socket before the old one closes: stay online if any

@@ -11,7 +11,7 @@ let server: ChildProcess | null = null;
 /** Start `wrangler dev` unless TOAST_URL points at a server that is already up. */
 export async function startServer(): Promise<void> {
   if (!process.env.TOAST_URL) {
-    server = spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
+    server = spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', 'HOST_GRACE_MS:1200'], {
       cwd: new URL('../..', import.meta.url).pathname, stdio: 'ignore', detached: true,
     });
   }

@@ -179,9 +179,7 @@ def apron():
         o += f'<path d="M{x} {y} l-4 -9 M{x} {y} l0 -11 M{x} {y} l4 -9" style="stroke:var(--g-tuft,#6A963A)" stroke-width="2" stroke-linecap="round"/>'
     o += '</svg>'
     cx = WW / 2
-    # hills far behind the forest, then the forest in rows: the farther the row, the hazier
-    for (hx, hy, hw, hh, c) in [(cx - 1900, -900, 2800, 460, 'a'), (cx + 1700, -960, 3200, 540, 'b'), (cx, -1000, 3800, 640, 'a')]:
-        o += f'<div class="bb hill {c}" style="left:{hx}px;top:{hy}px;width:{hw}px;height:{hh}px;--lift:0px"></div>'
+    # The forest rows below sit in front of the sky. The old CSS hills behind them are gone: three huge rounded divs peeked out above the trees and showed as a hard pale rectangle.
     # the painted forest: a deep row behind a near row to the north, a low row to the south, and an edge strip down each side
     for y, far, fw, dx0 in [(-360, ' far', 2700, 0), (-30, '', 2400, 0)]:
         for k in (-1, 0, 1):

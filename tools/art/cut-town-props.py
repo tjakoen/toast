@@ -61,7 +61,7 @@ def fade(im, top=0.0, bottom=0.0, left=0.0, right=0.0):
 # The forest is far away and drawn many times, so it ships smaller than the painted sheet.
 save(fade(fit(crop_alpha(ims['forest-top']), 1400), top=0.22, left=0.07, right=0.07), 'forest-top')
 ft = fit(crop_alpha(ims['forest-top']), 1400)
-save(fade(ft.crop((150, 0, 1250, ft.height)), top=0.22, left=0.22, right=0.22), 'forest-patch')  # for the sides of the town
+save(fade(ft.crop((150, 0, 1250, ft.height)), top=0.3, bottom=0.3, left=0.34, right=0.34), 'forest-patch')  # for the sides of the town
 
 amb = pieces(ims['town-ambient'], dil=6, min_area=1500)
 rows = {'puff': [], 'leaf': [], 'rock': []}

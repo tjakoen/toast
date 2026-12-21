@@ -704,7 +704,8 @@
     if (urgent && role === 'play' && ui.lastTick !== left) window.Sfx?.play('tick');
     ui.lastTick = urgent ? left : null;
     ui.clock.classList.toggle('urgent', urgent);
-    if (ui.clockLabel) ui.clockLabel.textContent = left === null ? 'Vote' : 'Vote closes';
+    const label = left === null ? 'Vote' : 'Vote closes';
+    if (ui.clockLabel && ui.clockLabel.textContent !== label) ui.clockLabel.textContent = label;
   }
 
   function hudUpdate() {

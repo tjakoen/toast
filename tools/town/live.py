@@ -15,7 +15,8 @@ LIVE_CSS = """
 .world{left:50%;margin-left:-1100px}
 .loader{animation:none}
 .loader .fill{animation:none;transition:width .2s}
-:host([data-dark]) .ground{filter:brightness(.65) saturate(.8)}
+/* Night: tint the grass through its tokens so the ground and the apron stay the same color. A brightness filter on the ground alone left a hard dark rectangle in the lighter apron. */
+:host([data-dark]) .stage:not([data-season="halloween"]):not([data-season="christmas"]){--g-grass:#5A7439;--g-patch:#6A8345;--g-patch2:#4E6B2B;--g-tuft:#456226}
 
 /* tap the ground to walk there: only the ground takes the pointer, so the click lands in world units */
 .ground{pointer-events:auto;cursor:pointer}

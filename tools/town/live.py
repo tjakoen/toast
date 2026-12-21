@@ -61,7 +61,7 @@ LIVE_CSS = """
 
 
 /* the oven's chimney smoke, the fountain's water */
-.puff{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(circle,rgba(252,249,241,.95),rgba(236,230,218,.55) 60%,rgba(236,230,218,0) 72%);pointer-events:none;opacity:0;animation:puff 4.4s ease-out infinite}
+  .puff{position:absolute;width:34px;height:30px;margin:-15px 0 0 -17px;background:center/contain no-repeat;pointer-events:none;opacity:0;animation:puff 4.4s ease-out infinite}
 @keyframes puff{0%{transform:translate(0,0) scale(.5);opacity:0}12%{opacity:.85}100%{transform:translate(26px,-120px) scale(2.6);opacity:0}}
 .fountain .dr{position:absolute;width:7px;height:9px;margin:-4px 0 0 -3px;border-radius:50% 50% 55% 55%;background:rgba(214,240,255,.95);box-shadow:0 0 3px rgba(255,255,255,.9);pointer-events:none;opacity:0;animation:drop 1.5s cubic-bezier(.3,.7,.5,1) infinite}
 @keyframes drop{0%{transform:translate(0,0);opacity:0}12%{opacity:1}55%{transform:translate(calc(var(--dx) * .6),-34px);opacity:1}100%{transform:translate(var(--dx),56px);opacity:0}}
@@ -85,9 +85,13 @@ LIVE_CSS = """
 .bb>img[src*="swing"]{transform-origin:50% 8%;animation:swingy 4.6s ease-in-out infinite}
 @keyframes swingy{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
 .leaves{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
-.leaves i{position:absolute;top:-24px;width:12px;height:8px;border-radius:80% 0 80% 0;background:#8DB154;opacity:.85;animation:leaf 20s linear infinite}
-.leaves i:nth-child(3n){background:#C79A3E}
-.leaves i:nth-child(4n){background:#6E9B45}
+.leaves i{position:absolute;top:-30px;width:24px;height:22px;background:center/contain no-repeat;opacity:.95;animation:leaf 20s linear infinite}
+.leaves i:nth-child(6n+1){background-image:url(/art/leaf-1.webp)}
+.leaves i:nth-child(6n+2){background-image:url(/art/leaf-2.webp)}
+.leaves i:nth-child(6n+3){background-image:url(/art/leaf-3.webp)}
+.leaves i:nth-child(6n+4){background-image:url(/art/leaf-4.webp)}
+.leaves i:nth-child(6n+5){background-image:url(/art/leaf-5.webp)}
+.leaves i:nth-child(6n){background-image:url(/art/leaf-6.webp)}
 @keyframes leaf{0%{transform:translate(0,-30px) rotate(0)}25%{transform:translate(calc(var(--dr) * .6),26vh) rotate(160deg)}50%{transform:translate(calc(var(--dr) * -.3),52vh) rotate(300deg)}100%{transform:translate(var(--dr),110vh) rotate(620deg)}}
 @media (prefers-reduced-motion: reduce){.bb>img,.bb.tree>img,.puff,.fountain .dr,.fountain .rp,.leaves{animation:none !important}.leaves{display:none}}
 

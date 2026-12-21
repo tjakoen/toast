@@ -1,6 +1,4 @@
 [
- "apron-side",
- "apron-wide",
  "badge",
  "ball",
  "bandstand",
@@ -8,6 +6,7 @@
  "barrel",
  "bench-iron",
  "bench-wood",
+ "bench-wood-back",
  "bunting",
  "bush-big",
  "bush-flower",
@@ -18,7 +17,11 @@
  "duck1",
  "duck2",
  "duck3",
+ "flag-cream-strip",
+ "flag-red-strip",
  "flowerpot",
+ "forest-patch",
+ "forest-top",
  "fountain",
  "goal",
  "grass2",
@@ -41,7 +44,13 @@
  "plaque-brass",
  "plaque-purple",
  "postoffice",
+ "puff-1",
+ "puff-2",
+ "puff-3",
  "ribbon",
+ "rock-1",
+ "rock-2",
+ "rock-3",
  "sack-pile",
  "sacks",
  "scooter",
@@ -114,5 +123,6 @@
  "tulip-bed",
  "wheat-field",
  "windmill-body",
- "windmill-sails"
+ "windmill-sails",
+ "windsock-strip"
 ]

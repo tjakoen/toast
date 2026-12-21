@@ -164,7 +164,11 @@ By eye, until the checker has an interior kind: the room is empty, the floor ban
 
 Every toast body has a matching toast-<base>-blink.webp: a skin-coloured patch over each eye with a closed-lid curve. tools/art/blink.py finds the eyes in the body sprite and draws it, so a new toast base needs only the command python3 tools/art/blink.py followed by the base name. The town fades the overlay in for a fraction of a second every 4.6 seconds, each toast on its own beat.
 
-## Town props still to paint
+## Town props
+
+Delivered and cut by tools/art/cut-town-props.py: the forest strip, the leaves, puffs and rocks, the flags, the lanterns, signs and windsocks, and the back and side benches. The flags, windsocks and puffs and leaves are in the town now. The lantern and sign strips are cut and ready (lantern-strip, sign-strip) but not placed yet, and the side bench is not used yet. Still to paint: the forest-edge-left and forest-edge-right strips, if the faded patches are not enough.
+
+The prompts that produced them:
 
 The town now moves: the oven puffs, the fountain sprays, trees sway, bunting flutters and leaves drift, all by animating the sprites already there. Each of these sprites would look better painted for the job. Use the shared style line from the top of this file, a transparent background and 80px of space around each item, so the cutter separates them.
 

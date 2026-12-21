@@ -1,0 +1,27 @@
+{
+ "lantern-strip": {
+  "w": 272,
+  "h": 318,
+  "frames": 4
+ },
+ "sign-strip": {
+  "w": 276,
+  "h": 274,
+  "frames": 4
+ },
+ "windsock-strip": {
+  "w": 305,
+  "h": 300,
+  "frames": 4
+ },
+ "flag-cream-strip": {
+  "w": 397,
+  "h": 460,
+  "frames": 4
+ },
+ "flag-red-strip": {
+  "w": 421,
+  "h": 460,
+  "frames": 4
+ }
+}

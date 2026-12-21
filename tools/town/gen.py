@@ -21,17 +21,38 @@ def bb(n, x, y, w, extra='', cls='', inner='', lift=0, style=''):
     return (f'<div class="bb {cls}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;{style}--lift:{lift}px">'
             f'<img src="{U(n)}" alt="" draggable="false" loading="eager" decoding="async">{inner}</div>')
 
+ANIM = json.load(open(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json')) else {}
+
+def sheet(name, w, style='', delay=0.0):
+    """A four-frame strip played by CSS steps(): flags, lanterns and windsocks. w is the world width of one frame."""
+    f = ANIM[name]; h = w * f['h'] / f['w']
+    return f'<i class="frm" style="width:{w:.0f}px;height:{h:.0f}px;background-image:url({U(name)});animation-delay:{-delay:.2f}s;{style}"></i>'
+
+def stand(name, x, y, w, delay=0.0):
+    """An animated strip standing on the ground at (x, y)."""
+    f = ANIM[name]; h = w * f['h'] / f['w']
+    return f'<div class="bb" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:0px">' + sheet(name, w, 'left:0;top:0;', delay) + '</div>'
+
+# flags on the roof ridges: building -> (strip, apex fraction across, flag width)
+FLAGS = {'townhall': ('flag-cream-strip', .50, 62), 'library': ('flag-red-strip', .74, 46), 'postoffice': ('flag-red-strip', .44, 46),
+         'icing': ('flag-cream-strip', .69, 46), 'crumbclub': ('flag-red-strip', .51, 44), 'bandstand': ('flag-cream-strip', .49, 46),
+         'toastie-hall': ('flag-red-strip', .50, 56), 'windmill-body': ('flag-cream-strip', .51, 40), 'silo': ('flag-red-strip', .31, 36)}
+def flag_for(n):
+    if n not in FLAGS: return ''
+    strip, ax, w = FLAGS[n]
+    return sheet(strip, w, f'left:{ax * 100:.0f}%;bottom:calc(100% - 4px);margin-left:-{w * .09:.0f}px;', delay=(len(n) % 5) * .27)
+
 PLQ = {  # cx, cy, width as fractions of the sprite
     'windmill': (.52, .94, .49), 'library': (.5, .31, .33), 'townhall': (.5, .43, .35), 'postoffice': (.43, .26, .47),
     'icing': (.45, .33, .5), 'toastie-hall': (.49, .48, .30), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
 def building(n, x, y, w, label):
     inner = ''
     if n == 'oven':  # puffs rise from the chimney mouth, which sits at 82% across and 31% down the sprite
-        inner += ''.join(f'<i class="puff" style="left:82%;top:30%;animation-delay:{d}s"></i>' for d in (0, 1.1, 2.2, 3.3))
+        inner += ''.join(f'<i class="puff" style="left:82%;top:30%;animation-delay:{d}s;background-image:url({U("puff-" + str(k))})"></i>' for d, k in ((0, 2), (1.1, 3), (2.2, 1), (3.3, 3)))
     if n in PLQ:
         cx, cy, pw = PLQ[n]; fs = max(19 if n == 'toastie-hall' else 13, pw * w / (len(label) * 0.5 + 1.2))
         inner = f'<span class="sign" style="left:{cx*100}%;top:{cy*100}%;width:{pw*100}%;font-size:{min(fs, 30):.0f}px">{label}</span>'
-    return bb(n, x, y, w, inner=inner, cls='bld')
+    return bb(n, x, y, w, inner=inner + flag_for(n), cls='bld')
 
 def fountain_water():
     drops = ''.join(f'<i class="dr" style="left:{l}%;top:{t}%;--dx:{dx}px;animation-delay:{d}s"></i>' for (l, t, dx, d) in
@@ -39,7 +60,7 @@ def fountain_water():
     ripples = ''.join(f'<i class="rp" style="left:{l}%;top:{t}%;animation-delay:{d}s"></i>' for (l, t, d) in [(27, 59, 0), (50, 66, .9), (70, 59, .45), (38, 70, 1.3), (62, 70, .2)])
     return drops + ripples
 
-BENCHES = [(1990, 515, 'bench-wood', 0), (760, 515, 'bench-iron', 0), (960, 650, 'bench-wood', 0), (1240, 650, 'bench-wood', 1), (940, 990, 'bench-wood', 0), (1260, 990, 'bench-wood', 1)]
+BENCHES = [(1990, 515, 'bench-wood', 0), (760, 515, 'bench-iron', 0), (960, 650, 'bench-wood', 0), (1240, 650, 'bench-wood', 1), (940, 990, 'bench-wood-back', 0), (1260, 990, 'bench-wood-back', 1)]
 
 def ground_svg():
     s = f'<svg class="ground" width="{WW}" height="{WD}" viewBox="0 0 {WW} {WD}" aria-hidden="true">'
@@ -161,13 +182,15 @@ def apron():
     # hills far behind the forest, then the forest in rows: the farther the row, the hazier
     for (hx, hy, hw, hh, c) in [(cx - 1900, -900, 2800, 460, 'a'), (cx + 1700, -960, 3200, 540, 'b'), (cx, -1000, 3800, 640, 'a')]:
         o += f'<div class="bb hill {c}" style="left:{hx}px;top:{hy}px;width:{hw}px;height:{hh}px;--lift:0px"></div>'
-    for y, far in [(-620, ' far'), (-340, ' far'), (-90, '')]:
-        o += bb('apron-wide', cx, y, w, cls='apron-tree' + far)
-    for y, far in [(WD + 700, ' far'), (WD + 360, '')]:
-        o += bb('apron-wide', cx, y, w, cls='apron-tree' + far)
-    for y, far in [(380, ' far'), (900, ''), (1420, ' far')]:
-        o += bb('apron-side', -AM / 2 - 100, y, 1900, cls='apron-tree' + far)
-        o += bb('apron-side', WW + AM / 2 + 100, y, 1900, cls='apron-tree' + far)
+    # the painted forest: a deep row behind a near row to the north, a low row to the south, and an edge strip down each side
+    for y, far, fw, dx0 in [(-360, ' far', 2700, 0), (-30, '', 2400, 0)]:
+        for k in (-1, 0, 1):
+            o += bb('forest-top', cx + k * (fw - 340), y, fw, cls='apron-tree' + far)
+    for k in (-2, -1, 0, 1, 2):
+        o += bb('forest-top', cx + k * 1440, WD + 760, 1500, cls='apron-tree', style='filter:brightness(.97);')
+    for i, y in enumerate((330, 640, 950, 1260, 1570)):
+        o += bb('forest-patch', -620 - (i % 2) * 150, y, 1200, cls='apron-tree')
+        o += bb('forest-patch', WW + 620 + (i % 2) * 150, y, 1200, cls='apron-tree')
     return o
 
 # ---------------- scene ----------------
@@ -200,7 +223,7 @@ B += bb('sack-pile', 660, 790, 80) + bb('barrel', 280, 790, 44)
 B += building('cafe', 790, 790, 250, 'Gossip Café')
 B += bb('fountain', 1100, 880, 270, cls='fountain', inner=fountain_water())
 for (x, y, n, fl) in BENCHES:
-    B += bb(n, x, y, 110 if n == 'bench-wood' else 100, cls='bench' + (' flipx' if fl else ''))
+    B += bb(n, x, y, {'bench-wood': 110, 'bench-iron': 100, 'bench-wood-back': 124}[n], cls='bench' + (' flipx' if fl else ''))
 for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
     B += bb('lamp', x, y, 34)
 B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
@@ -218,6 +241,9 @@ B += building('toastie-hall', 1540, 1270, 270, 'Toastie Hall')
 B += bb('silo', 1850, 1200, 250)
 B += bb('sacks', 1990, 1215, 70) + bb('barrel', 1390, 1260, 44)
 B += bb('bush-flower', 770, 1290, 90) + bb('bush-big', 1020, 1190, 120) + bb('hedge', 2050, 1320, 120) + bb('tulip-bed', 1180, 1330, 110)
+for (n, x, y, w) in [('rock-1', 70, 560, 130), ('rock-2', 2130, 470, 150), ('rock-3', 2120, 1140, 170), ('rock-1', 60, 1330, 120), ('rock-2', 1760, 1420, 110)]:
+    B += bb(n, x, y, w)
+B += stand('windsock-strip', 150, 650, 96, 0) + stand('windsock-strip', 2120, 900, 96, .9)
 B += bb('flowerpot', 650, 520, 48) + bb('flowerpot', 1630, 520, 48)
 
 import re
@@ -255,6 +281,12 @@ RIB2 = ''
 HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;height:0;--lift:{lift}px"><span class="hint"><b class="k{k}">{k}</b>{t}</span></div>'
                 for (x, y, k, t, lift) in [(1240, 650, 'A', 'Sit', 64), (1300, 1230, 'A', 'Swing', 200), (1930, 700, 'A', 'Feed ducks', 30), (1250, 1010, 'Y', 'Ride', 0)])
 
+SHEET_CSS = '''
+.frm{position:absolute;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;pointer-events:none;animation:frames 1.4s steps(4,jump-none) infinite}
+@keyframes frames{to{background-position:100% 0}}
+.flipx>img{transform:scaleX(-1)}
+@media (prefers-reduced-motion: reduce){.frm{animation:none}}
+'''
 CSS = f'''
 .js .stage:not(.ready) *{{animation-play-state:paused !important}}
 .js .stage:not(.ready) .loader,.js .stage:not(.ready) .loader *{{animation-play-state:running !important}}
@@ -331,6 +363,8 @@ CSS = f'''
 .feed{{border:16px solid transparent;border-image:url({U("bar")}) 20 30 20 60 fill / 14px 18px 14px 36px stretch;padding:0 4px 0 18px;font-size:16px}}
 @media (prefers-reduced-motion: reduce){{*{{animation:none !important}}}}
 '''
+CSS += SHEET_CSS
+
 
 HUD = RIB2 + f'''
 <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px">

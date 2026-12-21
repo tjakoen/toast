@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
+import { ELECTION_SECONDS, PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -15,7 +15,7 @@ const hall = RINGS.find((r) => r.game === 'category-clash')!;
 
 function room(...names: string[]) {
   let s = createRoom('PRDK', HOST_KEY);
-  names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam' }, i); });
+  names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam', seat: n.toLowerCase() }, i); });
   return s;
 }
 
@@ -51,7 +51,7 @@ describe('join', () => {
   });
   test('rejoining keeps your place in town', () => {
     let s = move(room('Ana'), 'ana', oven.x, oven.y);
-    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco' }, 9);
+    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco', seat: 'ana' }, 9);
     expect(s.players.ana!.x).toBe(oven.x);
     expect(s.players.ana!.avatar).toBe('toast-choco');
   });
@@ -139,13 +139,13 @@ describe('the counter', () => {
 describe('reconnect by player id', () => {
   test('a dropped player keeps their seat, score and host role', () => {
     let s = room('Ana', 'Ben');
-    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco' }, 2);
+    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco', seat: 'ana' }, 2);
     s = { ...s, players: { ...s.players, ana: { ...s.players.ana!, score: 240 } } };
     s = disconnect(s, 'ana');
     expect(s.players.ana!.online).toBe(false);
     expect(s.players.ana!.score).toBe(240);
     expect(s.hostId).toBe('ana');
-    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco' }, 5);
+    s = join(s, { id: 'ana', name: 'Ana', avatar: 'toast-choco', seat: 'ana' }, 5);
     expect(s.players.ana!.online).toBe(true);
     expect(s.players.ana!.score).toBe(240);
     expect(s.hostId).toBe('ana');
@@ -443,7 +443,7 @@ describe('Split Decision', () => {
     expect(s.hotTakes!.authorId).toBeNull();
     expect(() => advanceHotTakes(s, HOST)).toThrow('Nobody is online');
     expect(s.phase).toBe('prompt');
-    s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam' }, 9);
+    s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam', seat: 'ben' }, 9);
     s = advanceHotTakes(s, HOST);
     expect(s.hotTakes!.authorId).toBe('ben');
     expect(s.phase).toBe('prompt');
@@ -693,10 +693,10 @@ describe('the arena under a game', () => {
     expect(arenaState(s, null, 7000)).toContain('<u data-t="bell" data-x="745" data-at="6300"></u>');
   });
 
-  test('pepper blows near toasts away, butter slides forward, and both are used up', () => {
+  test('jam splats near toasts away, butter slides forward, and both are used up', () => {
     let s = at(inGame(), 'a', 300);
     s = at(s, 'b', 420);
-    s = withItem(s, 'a', 'pepper');
+    s = withItem(s, 'a', 'jam');
     s = arenaUse(s, 'a', 2000);
     expect(bodyOf(s.players.a!).item).toBeNull();
     expect(bodyOf(s.players.b!).x).toBe(420 + 190);
@@ -715,7 +715,7 @@ describe('the arena under a game', () => {
   });
 });
 
-function withItem(s: RoomState, id: string, item: 'pepper' | 'butter'): RoomState {
+function withItem(s: RoomState, id: string, item: 'jam' | 'butter'): RoomState {
   const p = s.players[id]!;
   return { ...s, players: { ...s.players, [id]: { ...p, arena: { ...bodyOf(p), item } } } };
 }
@@ -774,7 +774,7 @@ describe('the host vote', () => {
   test('nobody can vote before it opens, and it opens only with someone here', () => {
     expect(() => voteHost(room(), 'ana', 'bo')).toThrow(RoomError);
     expect(openElection(createRoom('ABCD', 'k'.repeat(20)), 5).election).toBeUndefined();
-    expect(openElection(room(), 5).election).toEqual({ since: 5, votes: {} });
+    expect(openElection(room(), 5).election).toEqual({ since: 5, votes: {}, endsAt: 5 + ELECTION_SECONDS * 1000 });
   });
   test('opening twice keeps the votes already cast', () => {
     const open = voteHost(openElection(room(), 5), 'ana', 'bo');
@@ -859,7 +859,7 @@ describe('a host schedules and clears the next host vote', () => {
     const s = room('Ana', 'Ben');
     const due = scheduleElection(s, 5000);
     expect(due.electionDueAt).toBe(5000);
-    expect(openElection(due, 5000).election).toEqual({ since: 5000, votes: {} });
+    expect(openElection(due, 5000).election).toEqual({ since: 5000, votes: {}, endsAt: 5000 + ELECTION_SECONDS * 1000 });
     expect(openElection(due, 5000).electionDueAt).toBeNull();
     expect(closeElection(due).electionDueAt).toBeNull();
     expect(closeElection(s)).toBe(s);
@@ -1058,5 +1058,56 @@ describe('auto reveal when every eligible player has voted', () => {
     const revealed = autoReveal(t, 5000);
     expect(revealed.phase).toBe('reveal');
     expect(revealed.trivia!.result!.counts.reduce((a, b) => a + b, 0)).toBe(2);
+  });
+});
+
+test('no vote ring overlaps a blocked footprint', () => {
+  const overlaps = (r: (typeof RINGS)[number], b: readonly number[]) => {
+    const [x1, y1, x2, y2] = b as [number, number, number, number];
+    const nx = Math.min(Math.max(r.x, x1), x2), ny = Math.min(Math.max(r.y, y1), y2);
+    return ((nx - r.x) / r.rx) ** 2 + ((ny - r.y) / r.ry) ** 2 < 1;
+  };
+  for (const r of RINGS) for (const b of BLOCKS) expect([r.game, overlaps(r, b)]).toEqual([r.game, false]);
+});
+
+describe('audit fixes in the rules', () => {
+  test('a solo Library vote falls back to Hot Takes instead of looping the alarm', () => {
+    let s = room('Ana');
+    s = jumpTo(s, 'ana', 'trivia');
+    const next = closeTown(openTown(s, HOST, 0, 10), 10_000);
+    expect(next.phase).toBe('lobby');
+    expect(next.game).toBe('hot-takes');
+  });
+  test('a Library vote with nobody online closes the vote cleanly', () => {
+    const open = openTown(room('Ana'), HOST, 0, 10);
+    const dead = disconnect(open, 'ana');
+    const next = closeTown(dead, 10_000);
+    expect(next.phase).toBe('town');
+    expect(next.townEndsAt).toBeNull();
+  });
+  test('a legacy secretless seat cannot be claimed with a new secret', () => {
+    const s = join(createRoom('X'), { id: 'ana', name: 'Ana', avatar: '' }, 0);
+    expect(() => join(s, { id: 'ana', name: 'Ana', avatar: '', seat: 'new-secret' }, 1)).toThrow('belongs to someone else');
+  });
+  test('scheduling keeps the earliest deadline and an election gets an expiry', () => {
+    const s = room('Ana');
+    const due = scheduleElection(s, 5000);
+    expect(scheduleElection(due, 9000).electionDueAt).toBe(5000);
+    expect(scheduleElection(scheduleElection(due, 3000), 5000).electionDueAt).toBe(3000);
+    const open = openElection(s, 5000);
+    expect(open.election?.endsAt).toBe(5000 + ELECTION_SECONDS * 1000);
+    const legacy = hydrate({ ...s, election: { since: 1000, votes: {} } });
+    expect(legacy.election?.endsAt).toBe(1000 + ELECTION_SECONDS * 1000);
+  });
+  test('Split and Trivia start checks count online players, not reserved offline seats', () => {
+    let s = room('Ana', 'Ben');
+    s = disconnect(s, 'ben');
+    expect(() => startHotTakes(s, HOST, 'split')).toThrow('at least two');
+    let lobby = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+    lobby = disconnect(lobby, 'ben');
+    expect(() => configureHotTakes(lobby, HOST, { mode: 'split' })).toThrow('at least two');
+    let t = room('Ana', 'Ben');
+    t = disconnect(t, 'ben');
+    expect(() => startTrivia(t, HOST)).toThrow('at least two');
   });
 });

@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, startTrivia, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -176,7 +176,15 @@ export class RoomDO extends DurableObject<Env> {
   private async existing(): Promise<RoomState | null> {
     if (!this.state) {
       const stored = await this.ctx.storage.get<RoomState>('state');
-      if (stored) this.state = hydrate(stored);
+      if (stored) {
+        const loaded = hydrate(stored);
+        const resumed = resumeTimers(loaded, Date.now());
+        this.state = resumed;
+        if (resumed !== loaded) {
+          await this.ctx.storage.put('state', resumed);
+          await this.syncAlarm(resumed);
+        }
+      }
     }
     return this.state;
   }
@@ -207,6 +215,7 @@ export class RoomDO extends DurableObject<Env> {
     const due: number[] = [];
     if (state.townEndsAt !== null) due.push(state.townEndsAt);
     if (state.electionDueAt != null && !state.election) due.push(state.electionDueAt);
+    if (state.election?.endsAt != null) due.push(state.election.endsAt);
     if (state.autoAdvance !== false && state.phaseEndsAt != null) due.push(state.phaseEndsAt);
     return due.length ? Math.min(...due) : null;
   }
@@ -237,15 +246,9 @@ export class RoomDO extends DurableObject<Env> {
     if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) return;
     try {
       ws.send(await viewFor(state, a.surface, a.playerId));
-      if (a.surface === 'play') {
-        if (state.election) {
-          ws.send(hostVoteUpdate(state, a.playerId));
-          this.voteShown.add(ws);
-        } else if (this.voteShown.has(ws)) {
-          ws.send(hostVoteUpdate(state, a.playerId));
-          this.voteShown.delete(ws);
-        }
-      }
+      // Always send the vote fragment with a full screen: an empty hidden fragment clears any
+      // stale host-vote dialog, even after a Durable Object hibernation forgot in-memory state.
+      if (a.surface === 'play') ws.send(hostVoteUpdate(state, a.playerId));
     } catch {
       // A socket that just closed is skipped; the next save tries the rest.
     }
@@ -317,7 +320,7 @@ export class RoomDO extends DurableObject<Env> {
     this.persistTimer = setTimeout(() => {
       this.persistTimer = null;
       const s = this.state;
-      if (s) void this.ctx.storage.put('state', s).catch(() => {});
+      if (s) void this.ctx.storage.put('state', s).catch(() => { this.queuePersist(); });
     }, 50);
   }
 
@@ -344,8 +347,6 @@ export class RoomDO extends DurableObject<Env> {
   /** When each screen last got an error, so a noisy client cannot flood itself. */
   private lastError = new WeakMap<WebSocket, number>();
   private lastErrorText = new WeakMap<WebSocket, { text: string; at: number }>();
-  /** Phones that currently show the host-vote dialog, so it is cleared when the vote ends. */
-  private voteShown = new WeakSet<WebSocket>();
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
   private fullPushing = 0;
@@ -412,12 +413,20 @@ export class RoomDO extends DurableObject<Env> {
       try {
         next = closeTown(next, Math.max(now, next.townEndsAt!));
       } catch {
-        // The vote was closed some other way first; nothing to do.
+        // The vote was closed some other way first, or could not start a game: clear the
+        // expired deadline so the alarm cannot retry forever.
+        next = { ...next, townEndsAt: null };
       }
     }
     if (next.electionDueAt != null && !next.election && now >= next.electionDueAt) {
       if (this.hostHere(next) || !Object.values(next.players).some((p) => p.online)) next = closeElection(next);
       else next = openElection(next, now);
+    }
+    if (next.election && now >= next.election.endsAt) {
+      const hadHost = this.hostHere(next);
+      next = closeElection(next);
+      // No majority: close the dialog so nobody is blocked, then try again after the grace window.
+      if (!hadHost && Object.values(next.players).some((p) => p.online)) next = scheduleElection(next, now + this.graceMs());
     }
     if (next.autoAdvance !== false && next.phaseEndsAt != null && now >= next.phaseEndsAt) {
       next = autoAdvance(next, now);
@@ -488,8 +497,9 @@ export class RoomDO extends DurableObject<Env> {
     // waits for its join: sending the unseated view meant building and shipping every toast on
     // the map to every socket that connected, which stalled reconnects in a crowd.
     if (surface === 'counter') pair[1].send(await viewFor(state, surface, null));
-    if (surface === 'play' && state.hostKey && !this.hostHere(state)) {
+    if (surface === 'play' && !this.hostHere(state)) {
       pair[1].send(hostAwayUpdate(true));
+      // Legacy rooms may have no host key at all; the players still need a way to elect a host.
       const next = state.election ? state : scheduleElection(state, Date.now() + this.graceMs());
       if (next !== state) await this.save(next);
     }
@@ -642,13 +652,16 @@ export class RoomDO extends DurableObject<Env> {
       const stillHere = this.ctx.getWebSockets().some((other) => other !== ws && attachment(other).playerId === pid);
       if (!stillHere) {
         next = disconnect(next, pid);
+        // If the departed player was the last one yet to vote, the reveal can now happen.
+        const revealed = autoReveal(next, Date.now());
+        if (revealed !== next) next = revealed;
         if (next.election) {
           const winner = electionWinner(next);
           if (winner) { await this.handOverTo(next, winner); return; }
         }
       }
     }
-    if (next !== s) await this.save(next, 'host');
+    if (next !== s) await this.save(next);
   }
 }
 

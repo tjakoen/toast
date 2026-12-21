@@ -34,20 +34,20 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 - MIT or AGPL. The repo is MIT for now; the overview still lists it as open.
 - Whether Gemini's image terms allow the art in a public repo (design/decisions/0004, status proposed).
-- Which buildings host Stack Trace, Commit Roulette, Two Truths and Coding Race. They have no
-  circle in src/room-state.ts RINGS yet.
+- Which buildings host Stack Trace, Commit Message Roulette, Coding Race and Two Truths and a
+  Lie. They have no circle in src/town-map.json yet.
 
 ## Known gaps
 
-- bun.lock was made without @tjakoen/pantry because the chat's sandbox could not reach the GitHub
-  API. The first local bun install adds it.
-- proof check and pantry serve were never run for the same reason.
-- The town prototype hardcodes colors instead of reading public/styles/toast.css tokens.
+- `bun run plans` (proof check) passes with 15 plans and 0 problems; `pantry serve` still needs
+  the local PANTRY hub running.
+- The town prototype still hardcodes colors instead of reading public/styles/toast.css tokens.
 - The Fix first list in docs/design-audit.md is not done.
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
-- Browser e2e for the M0 counter page and the M1 Hot Takes session: bun run e2e:counter and
-  bun run e2e:game. Accessibility is checked by bun run a11y (axe-core) over the main pages,
-  town and Trivia screens; there is no browser e2e for Trivia yet.
+- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`; accessibility is
+  checked by `bun run a11y` (axe-core) over the main pages, town and Trivia screens.
+- Three games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race); arena
+  items are still emoji rather than painted sprites.
 
 ## Tools that exist
 
@@ -61,8 +61,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 ## Next steps, in order
 
 1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
-2. Wire public/town to the room socket so walking moves your toast for everyone.
-3. M1 engine and Hot Takes are built and pass bun run e2e:game locally; the live team session
-   is the remaining gate, then M2 answer games and the MILL content pack. Creating a room mints
-   its host key, kept in localStorage; the host screen claims with it and another browser with
-   only the code is refused host controls.
+2. Hot Takes and Trivia are playable through the town vote and the host buttons; both pass
+   browser e2e locally. The live team session is the remaining gate for M1, then the next games
+   and the MILL content pack format for M2.
+3. Remaining art/map work: buildings and rings for the three unplaced games, a decision for the
+   shared Gossip Cafe circle, and painted arena item sprites.

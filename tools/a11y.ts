@@ -35,10 +35,11 @@ async function audit(page: Page, screen: string) {
 }
 
 let browser;
+const pageErrors: string[] = [];
 try {
   await ready();
   browser = await chromium.launch();
-  const watch = (page: Page, label: string) => page.on('pageerror', (e) => console.log(`pageerror ${label}: ${e.message}`));
+  const watch = (page: Page, label: string) => page.on('pageerror', (e) => { pageErrors.push(`${label}: ${e.message}`); console.log(`pageerror ${label}: ${e.message}`); });
   const host = await (await browser.newContext({ viewport: { width: 1440, height: 810 } })).newPage();
   host.setDefaultTimeout(60_000);
   watch(host, 'host');
@@ -94,8 +95,13 @@ try {
       console.log(`\n${r.screen}: ${v.id} [${v.impact}] ${v.help}`);
       for (const n of v.nodes.slice(0, 4)) console.log(`  ${n.target.join(' ')} :: ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 180)}`);
     }
-    process.exitCode = 1;
-  } else console.log('\nAccessibility audit passed.');
+  }
+  if (pageErrors.length) {
+    console.log(`\nPage errors (${pageErrors.length}):`);
+    for (const e of pageErrors) console.log(`  ${e}`);
+  }
+  if (total || pageErrors.length) process.exitCode = 1;
+  else console.log('\nAccessibility audit passed.');
 } finally {
   await browser?.close().catch(() => {});
   stop();

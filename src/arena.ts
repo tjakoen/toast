@@ -57,7 +57,7 @@ export const ITEM_SPOTS: readonly { id: string; x: number; y: number }[] = [
   { id: 'e', x: 885, y: 84 },
 ];
 export const ITEM_WAIT = 12_000;
-export const ITEMS = ['pepper', 'butter'] as const;
+export const ITEMS = ['jam', 'butter'] as const;
 export type Item = (typeof ITEMS)[number];
 
 function clamp(n: number, lo: number, hi: number): number {
@@ -143,7 +143,7 @@ export function arenaPunch(state: RoomState, id: string, now: number): RoomState
   return next;
 }
 
-/** Use the item in hand. Pepper blows everyone nearby away, butter slides you forward. */
+/** Use the item in hand. Jam splats everyone nearby away, butter slides you forward. */
 export function arenaUse(state: RoomState, id: string, now: number): RoomState {
   const p = seat(state, id);
   const me = bodyOf(p);

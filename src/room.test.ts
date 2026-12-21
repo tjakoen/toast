@@ -88,7 +88,7 @@ async function host(): Promise<FakeSocket> {
 }
 async function player(name: string, pid: string): Promise<FakeSocket> {
   const ws = await connect('play');
-  await say(ws, { t: 'join', name, avatar: '', pid });
+  await say(ws, { t: 'join', name, avatar: '', pid, seat: pid + '-seat' });
   return ws;
 }
 
@@ -189,7 +189,7 @@ describe('players', () => {
   test('rejoining on a new socket replaces the old one', async () => {
     const first = await player('Ana', 'ana');
     const second = await connect('play');
-    await say(second, { t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await say(second, { t: 'join', name: 'Ana', avatar: '', pid: 'ana', seat: 'ana-seat' });
     expect(first.closed?.[0]).toBe(4001);
     // A replaced screen that still sends is answered or ignored, never allowed to act.
     await expect(say(first, { t: 'move', x: 1, y: 1 })).resolves.toBeUndefined();
@@ -199,7 +199,7 @@ describe('players', () => {
   test('closing the last socket marks a player offline, but a refresh keeps them online', async () => {
     const a = await player('Ana', 'ana');
     const refreshed = await connect('play');
-    await say(refreshed, { t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    await say(refreshed, { t: 'join', name: 'Ana', avatar: '', pid: 'ana', seat: 'ana-seat' });
     await room.webSocketClose(a as never);
     expect((await stored()).players.ana!.online).toBe(true);
     await room.webSocketClose(refreshed as never);
@@ -442,18 +442,18 @@ describe('the host vote is durable and clears cleanly', () => {
     (room as unknown as { env: Record<string, string> }).env.HOST_GRACE_MS = '20';
     const h = await host();
     const a = await player('Ana', 'ana');
-    // No hidden host-vote fragment is pushed while no election exists.
-    expect(a.sent.join('')).not.toContain('id="host-vote"');
+    // With no election the full screen carries only the hidden clearing fragment.
+    expect(a.last('id="host-vote"')).toContain('hidden');
     h.close(1000, 'bye');
     await room.webSocketClose(h as never);
     let s = await stored();
     expect(s.electionDueAt).not.toBeNull();
     expect(env.ctx.storage.alarm).toBe(s.electionDueAt);
-    expect(a.sent.join('')).not.toContain('id="host-vote"');
+    expect(a.last('id="host-vote"')).toContain('hidden');
     await sleep(30);
     await room.alarm();
     s = await stored();
-    expect(s.election).toEqual({ since: expect.any(Number), votes: {} });
+    expect(s.election).toEqual({ since: expect.any(Number), votes: {}, endsAt: expect.any(Number) });
     expect(a.last('id="host-vote"')).toBeDefined();
     const back = await host();
     s = await stored();
@@ -612,5 +612,59 @@ describe('auto reveal over the socket', () => {
     expect(a.last('Correct answer:')).toBeDefined();
     expect(b.last('Correct answer:')).toBeDefined();
     expect(h.last('class="correct"')).toBeDefined();
+  });
+});
+
+describe('audit fixes in the room', () => {
+  test('a disconnect in a small room updates other phones and can trigger auto reveal', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    let s = await stored();
+    const serial = s.hotTakes!.serial;
+    await say(h, { t: 'advance', phase: s.phase, round: 1, game: serial });
+    await say(h, { t: 'advance', phase: 'prompt', round: 1, game: serial });
+    await say(h, { t: 'set_auto_reveal', on: true });
+    await say(a, { t: 'vote', choice: 'agree', round: 1, game: serial });
+    expect((await stored()).phase).toBe('answer');
+    const before = a.sent.length;
+    b.close(1000, 'bye');
+    await room.webSocketClose(b as never);
+    s = await stored();
+    expect(s.phase).toBe('reveal');
+    expect(a.sent.length).toBeGreaterThan(before);
+    expect(a.last('Agree')).toBeDefined();
+  });
+  test('an election expires and re-arms, and a fresh room instance clears the stale dialog', async () => {
+    (room as unknown as { env: Record<string, string> }).env.HOST_GRACE_MS = '20';
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    h.close(1000, 'bye');
+    await room.webSocketClose(h as never);
+    await sleep(30);
+    await room.alarm();
+    let s = await stored();
+    expect(s.election).not.toBeNull();
+    expect(s.election?.endsAt).toEqual(expect.any(Number));
+    const inner = room as unknown as { state: import('./room-state.ts').RoomState };
+    inner.state = { ...inner.state!, election: { ...inner.state!.election!, endsAt: Date.now() - 1 } };
+    await room.alarm();
+    s = await stored();
+    expect(s.election).toBeNull();
+    expect(s.electionDueAt).not.toBeNull();
+    expect(env.ctx.storage.alarm).toBe(s.electionDueAt);
+    expect(a.last('id="host-vote"')).toContain('hidden');
+    // Re-open an election, then simulate a hibernated room instance reclaiming the host.
+    inner.state = { ...inner.state!, electionDueAt: Date.now() - 1 };
+    await room.alarm();
+    expect((await stored()).election).not.toBeNull();
+    const fresh = new RoomDO(env.ctx as never, (room as unknown as { env: unknown }).env) as Room;
+    const res = await fresh.fetch(new Request('https://room/room/ABCD/ws?surface=host', { headers: { Upgrade: 'websocket' } }));
+    expect(res.status).toBe(101);
+    const h2 = lastPair![1];
+    await fresh.webSocketMessage(h2 as never, JSON.stringify({ t: 'claim_host', key: HOST_KEY }));
+    expect((await stored()).election).toBeNull();
+    expect(a.last('id="host-vote"')).toContain('hidden');
   });
 });

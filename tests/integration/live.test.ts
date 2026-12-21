@@ -154,10 +154,10 @@ describe('a room over real sockets', () => {
   test('a refreshed phone replaces its old socket and keeps its seat', async () => {
     const { code } = await newRoom();
     const first = await Client.open(code, 'play');
-    first.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    first.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana', seat: 'ana-seat' });
     await first.waitFor('You are in as Ana');
     const second = await Client.open(code, 'play');
-    second.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana' });
+    second.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana', seat: 'ana-seat' });
     await second.waitFor('You are in as Ana');
     const end = Date.now() + 3000;
     while (!first.closed && Date.now() < end) await new Promise((r) => setTimeout(r, 25));

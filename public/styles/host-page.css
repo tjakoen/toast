@@ -64,7 +64,8 @@
     body.in-town .join-bar .room-code { font-size: 22px; }
     body.in-town .join-bar .eyebrow, body.in-town .join-bar [class*="label"] { display: none; }
   }
-  body.in-town #stage .seat-list, body.in-town #stage .theme-form button { display: none; }
+  body.in-town #stage .theme-form button { display: none; }
+  body.in-town #stage .seat-list { display: flex; max-height: 110px; overflow-y: auto; gap: 4px; flex-wrap: wrap; }
   .vote-open { display: grid; gap: 8px; }
   .vote-open label, .theme-form label { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }
   .vote-open select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }

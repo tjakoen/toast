@@ -67,7 +67,7 @@
     {
       "game": "top-answers",
       "building": "Bandstand",
-      "x": 1700,
+      "x": 1645,
       "y": 860,
       "rx": 110,
       "ry": 60,
@@ -104,7 +104,7 @@
       "game": "the-toasties",
       "building": "Toastie Hall",
       "x": 1540,
-      "y": 1300,
+      "y": 1340,
       "rx": 110,
       "ry": 60,
       "title": "The Toasties"

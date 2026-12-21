@@ -71,7 +71,7 @@ describe('turning a head count into a lineup', () => {
   });
   test('the examples people will see', () => {
     expect(lineup('clue-grid', 31).groups).toEqual([16, 15]);
-    expect(lineup('trivia', 61).groups.length).toBe(13);
+    expect(lineup('trivia', 61)).toMatchObject({ mode: 'one-table', groups: [61] });
     expect(lineup('sketchy', 40).mode).toBe('heats');
     expect(lineup('who-broke-prod', 25).groups).toEqual([20, 5]);
     expect(lineup('hot-takes', 150).mode).toBe('one-table');

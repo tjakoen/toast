@@ -8,7 +8,7 @@
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LABEL = { bell: 'ring the bell', oven: 'stoke the oven' };
   let STATIONS = [];
-  const ITEM = { pepper: '🌶️', butter: '🧈' };
+  const ITEM = { jam: '/rooms/bakery/jam.webp', butter: '/rooms/bakery/butter.webp' };
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
   const EMOTES = ['wave', 'cheer', 'hop'];
   const role = document.getElementById('arena')?.dataset.role;
@@ -34,7 +34,10 @@
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
     .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
     .rk-floor .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
-    .rk-floor .ap .it{position:absolute;left:50%;top:-56px;margin-left:-15px;font-size:26px;animation:arbob 1s ease-in-out infinite}
+    .rk-floor .ap .it{position:absolute;left:50%;top:-56px;margin-left:-16px;width:32px;height:32px;animation:arbob 1s ease-in-out infinite}
+    .rk-floor .ap .it img{width:32px;height:32px;object-fit:contain;display:block}
+    #arena .pad button .pad-item{width:26px;height:26px;object-fit:contain;display:block}
+    #arena .pad button .pad-empty{opacity:.7}
     .rk-floor .ap .em{position:absolute;left:50%;top:-34px;margin-left:-22px;font-size:40px;pointer-events:none;animation:arem 1.4s ease-out forwards;z-index:4}
     @keyframes arem{0%{opacity:0;transform:translateY(8px) scale(.4)}15%{opacity:1;transform:scale(1.2)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
     .rk-floor .ap .fx{position:absolute;left:50%;top:-10px;margin-left:-20px;font-size:34px;pointer-events:none;animation:arpop .6s ease-out forwards}
@@ -68,7 +71,7 @@
   const spotEls = new Map();
   const people = new Map();
   let state = null, toastFn = null, on = false;
-  const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, punchAt: 0 };
+  const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, stunUntil: 0, punchAt: 0 };
 
   window.ToastRoom.load(ROOM_ID).then((room) => {
     R = window.ToastRoom.scene(room, { role });
@@ -82,6 +85,13 @@
     Promise.all(img).then(() => { plats = R.resolvePlatforms(); });
     R.setTheme(document.body.dataset.theme || 'day');
     if (pending) { const q = pending; pending = null; apply(q); }
+  }).catch((e) => {
+    console.error('The room scene failed to load', e);
+    const msg = document.createElement('p');
+    msg.setAttribute('role', 'alert');
+    msg.textContent = 'The bakery did not load. Reload to try again.';
+    msg.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;margin:0;padding:6px 12px;border-radius:10px;background:#F7E7C4;color:#3B2414;border:2px solid #3E2414;font:400 15px Redaction,Georgia,serif';
+    document.body.appendChild(msg);
   });
 
   // ---------------------------------------------------------------- reading the room's fragment
@@ -210,12 +220,13 @@
       const want = p.h > 0 ? `${p.n} · 👊${p.h}` : p.n;
       if (tag.textContent !== want) tag.textContent = want;
       let held = e.el.querySelector('.it');
-      if (p.it) { if (!held) { held = document.createElement('div'); held.className = 'it'; e.el.appendChild(held); } held.textContent = ITEM[p.it] || '🎁'; }
+      if (p.it) { if (!held) { held = document.createElement('div'); held.className = 'it'; held.innerHTML = '<img alt="">'; e.el.appendChild(held); } const img = held.querySelector('img'); if (img && ITEM[p.it]) img.src = ITEM[p.it]; }
       else if (held) held.remove();
       if (p.pt && p.pt !== e.pt && !(isMe && me.punchAt && Date.now() - me.punchAt < 400)) { e.el.classList.remove('punch'); void e.el.offsetWidth; e.el.classList.add('punch'); setTimeout(() => e.el.classList.remove('punch'), 300); }
       e.pt = p.pt;
       if (p.e && p.et !== e.et) { if (e.et !== undefined) emoteFx(e, p.e); e.et = p.et; }
-      if (p.st && !e.st) { fx(e, '💫'); burst(e.x, e.y + 50, 12, 'rgb(255 226 110)'); pow(e.x, e.y + 40, POW[Math.floor(Math.random() * POW.length)]); shake(); if (isMe) flash(); }
+      const becameStunned = p.st && !e.st;
+      if (becameStunned) { fx(e, '💫'); burst(e.x, e.y + 50, 12, 'rgb(255 226 110)'); pow(e.x, e.y + 40, POW[Math.floor(Math.random() * POW.length)]); shake(); if (isMe) flash(); }
       e.st = p.st;
       e.el.classList.toggle('stun', p.st);
       if (isMe) {
@@ -223,8 +234,10 @@
         me.seen = true; me.item = p.it;
         if (first) { me.x = p.x; me.y = p.y; me.f = p.f; }
         if (p.st) { me.x = p.x; me.y = p.y; me.vy = 0; me.f = p.f; } // knocked back: the room moved you
-        if (p.st && !me.stun) window.Sfx?.play('stun');
-        me.stun = p.st;
+        if (becameStunned) me.stunUntil = Date.now() + 800;
+        if (!p.st) me.stunUntil = 0;
+        if (becameStunned) window.Sfx?.play('stun');
+        me.stun = Date.now() < me.stunUntil;
         updatePad();
       }
     }
@@ -245,7 +258,7 @@
 
   function updatePad() {
     const b = mount.querySelector('[data-k="use"]');
-    if (b) { b.textContent = ITEM[me.item] || '✋'; b.classList.toggle('empty', !me.item); }
+    if (b) { b.innerHTML = ITEM[me.item] ? `<img class="pad-item" src="${ITEM[me.item]}" alt="">` : '<span class="pad-empty" aria-hidden="true">–</span>'; b.classList.toggle('empty', !me.item); }
   }
 
   // ---------------------------------------------------------------- your own toast
@@ -274,6 +287,14 @@
     if (!on || !state) return;
     place();
     if (role === 'play' && me.seen) {
+      // Stun is a local 800 ms timer, so a stationary player recovers even without a new frame.
+      const nowStunned = Date.now() < me.stunUntil;
+      if (me.stun !== nowStunned) {
+        me.stun = nowStunned;
+        const own = people.get(state.you);
+        if (own) own.el.classList.toggle('stun', nowStunned);
+        updatePad();
+      }
       let vx = 0;
       if (!me.stun) {
         if (me.keys.has('left')) vx -= 1;
@@ -326,7 +347,11 @@
 
   // ---------------------------------------------------------------- input
   const KEYMAP = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ' ': 'up', ArrowDown: 'down', s: 'down', S: 'down' };
-  const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable); };
+  const typing = () => {
+    const t = document.activeElement;
+    if (!t) return false;
+    return t.matches('input, textarea, select, button, a, [role="button"], [role="radio"]') || (t instanceof HTMLElement && t.isContentEditable);
+  };
 
   function punch() {
     if (!me.seen || me.stun) return;
@@ -337,9 +362,13 @@
     send({ t: 'punch' });
   }
   function useItem() {
-    if (!me.seen || me.stun || !me.item) return;
+    if (!me.seen || me.stun) return;
+    if (!me.item) {
+      const station = me.y < 90 ? STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach) : null;
+      if (!station) return;
+    }
     if (me.item === 'butter') me.x = Math.min(Math.max(me.x + me.f * 260, 0), W);
-    window.Sfx?.play('item');
+    if (me.item) window.Sfx?.play('item');
     send({ t: 'use' });
   }
 

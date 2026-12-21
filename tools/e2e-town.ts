@@ -142,6 +142,16 @@ try {
   const [ana, ben] = phones as [Page, Page];
   await ana.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 30_000 });
   await ana.waitForTimeout(3200); // the camera swoop
+  // The first visit opens the How to play card after the swoop; close it before walking.
+  await ana.waitForFunction(() => {
+    const help = document.getElementById('town')?.shadowRoot?.querySelector('.sheet.help');
+    return !!help && !(help as HTMLElement).hidden;
+  }, null, { timeout: 8000 }).catch(() => {});
+  await ana.evaluate(() => {
+    const root = document.getElementById('town')!.shadowRoot!;
+    const help = root.querySelector('.sheet.help') as HTMLElement | null;
+    if (help && !help.hidden) (root.querySelector('.sheet.help .card .x') as HTMLElement).click();
+  });
   await shot(ana, 'town-phone-start');
   const before = (await toastPos(host, 'Ana'))!;
   const after = await hold(ana, 'ArrowRight', host, 'Ana', (p) => p.x > before.x + 150);
@@ -169,7 +179,7 @@ try {
   await host.waitForFunction(() => /Hot Takes|Oven/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? '') && /2 of 2/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? ''), null, { timeout: 10_000 });
   check(true, 'the host ribbon says The Oven leads, 2 of 2');
   await host.selectOption('select[name=seconds]', '15');
-  const doorP = host.evaluate(() => new Promise<string[]>((done) => {
+  const doorP = shots ? host.evaluate(() => new Promise<string[]>((done) => {
     const log: string[] = [], t0 = performance.now();
     const at = (m: string) => log.push(`${Math.round(performance.now() - t0)}ms ${m}`);
     const root = document.getElementById('town')?.shadowRoot;
@@ -178,7 +188,7 @@ try {
     const cam = root?.querySelector('.cam') as HTMLElement | null;
     const iv = setInterval(() => { if (cam) at(`zoom ${cam.style.getPropertyValue('--zoom')}`); }, 250);
     setTimeout(() => { clearInterval(iv); done(log); }, 40000);
-  }));
+  })) : null;
   await host.click('#stage button:has-text("Start the vote")');
   await host.waitForFunction(() => /0:1\d|0:0\d/.test(document.getElementById('town')?.shadowRoot?.querySelector('.clock .t')?.textContent ?? ''), null, { timeout: 5_000 });
   check(true, 'the vote clock counts down on the host');
@@ -189,7 +199,7 @@ try {
   // the camera gliding through the door.
   await host.waitForFunction(() => !document.body.classList.contains('in-town'), null, { timeout: 30_000 });
   check(!(await inTown(host)), 'when the clock ran out the town gave way to the game');
-  if (shots) { await host.waitForTimeout(1500); console.log((await doorP).join('\n')); }
+  if (shots && doorP) { await host.waitForTimeout(1500); console.log((await doorP).join('\n')); }
   await host.waitForFunction(() => /Hot Takes/.test(document.querySelector('#stage')?.textContent ?? ''), null, { timeout: 5_000 });
 
   // The arena runs under the game: both toasts are in it, a phone runs, and a punch dazes the other toast.

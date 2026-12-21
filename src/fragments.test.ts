@@ -83,7 +83,7 @@ import { emote, jumpTo, openTown } from './room-state.ts';
 
 function hotTakesRoom(...names: string[]) {
   let s = createRoom('PRDK', HOST_KEY);
-  names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam' }, i); });
+  names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam', seat: n.toLowerCase() }, i); });
   return s;
 }
 
@@ -240,7 +240,7 @@ test('a reconnected player sees waiting and the host can pick an online writer',
   s = disconnect(disconnect(s, 'ana'), 'ben');
   s = advanceHotTakes(s, HOST);
   expect(s.hotTakes!.authorId).toBeNull();
-  s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam' }, 5);
+  s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam', seat: 'ben' }, 5);
   expect(playerStage(s, 'ben')).toContain('Waiting for a writer');
   expect(hostStage(s)).toContain('Pick an online writer');
   s = advanceHotTakes(s, HOST);
@@ -517,4 +517,14 @@ test('the town fragment names the game that just started for the door transition
   const h = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
   expect(townState(h, 'ana', 0)).toContain('data-game="hot-takes"');
   expect(townState(hotTakesRoom('Ana'), 'ana', 0)).toContain('data-game=""');
+});
+
+test('the host Trivia reveal states the correct answer in words as well as styling', () => {
+  let s = startTrivia(hotTakesRoom('Ana', 'Ben'), HOST, { rounds: 3 });
+  s = advanceTrivia(s, HOST);
+  const q = s.trivia!.question!;
+  s = advanceTrivia(s, HOST);
+  s = answerTrivia(s, 'ana', q.answer);
+  s = advanceTrivia(s, HOST);
+  expect(hostStage(s)).toContain(`Correct answer: <strong>${['A', 'B', 'C', 'D'][q.answer]}. ${q.options[q.answer]}</strong>`);
 });

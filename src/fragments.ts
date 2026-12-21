@@ -233,6 +233,7 @@ function hostTriviaStage(state: RoomState, game: TriviaGame, open: string): stri
       <h2>Question ${game.round}</h2>
       <blockquote class="take question">${esc(question.text)}</blockquote>
       ${triviaOptions(question, r.counts, question.answer)}
+      <p class="points">Correct answer: <strong>${ANSWER_LETTERS[question.answer]}. ${esc(question.options[question.answer])}</strong></p>
       <p class="points">${r.correctIds.length} got it right, +100 each.</p>
       ${advanceForm(state, 'Show scores')}
     </div>`;
@@ -659,7 +660,7 @@ export function hostVoteUpdate(state: RoomState, viewerId: string | null): strin
     .filter((p) => p.online)
     .map((p) => `<form ws-send><input type="hidden" name="t" value="vote_host"><input type="hidden" name="candidate" value="${esc(p.id)}"><button type="submit" class="tm-row${mine === p.id ? ' picked' : ''}"${mine === p.id ? ' aria-pressed="true"' : ''}><span>${esc(p.name)}</span><small>${counts[p.id] ?? 0}</small></button></form>`)
     .join('');
-  return `<div id="host-vote" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="Choose a new host" class="tm"><div class="tm-card"><h2>The host left</h2><p>Who should host next? The most votes wins, once more than half of us agree.</p>${rows}</div></div>`;
+  return `<div id="host-vote" hx-swap-oob="true" role="dialog" aria-modal="true" aria-label="Choose a new host" class="tm" data-since="${e.since}"><div class="tm-card"><h2>The host left</h2><p>Who should host next? The most votes wins, once more than half of us agree.</p>${rows}<div class="tm-actions"><button type="button" class="tm-secondary" data-dismiss>Not now</button></div></div></div>`;
 }
 
 /** Tells the winner they are the host and carries the new key; only their own phone ever gets it. */

@@ -32,7 +32,7 @@ async function snap(page: Page, name: string, expectText?: string) {
   const scrollsSideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
   if (scrollsSideways) findings.push({ screen: name, problem: `scrolls sideways (page is ${document.documentElement ? '' : ''}wider than the screen)` });
   if (expectText) {
-    const body = await page.evaluate(() => document.body.innerText + ' ' + (document.querySelector('#stage')?.textContent ?? ''));
+    const body = await page.evaluate(() => document.body.innerText);
     if (!body.includes(expectText)) findings.push({ screen: name, problem: `does not say "${expectText}"` });
   }
   await page.screenshot({ path: `${OUT}/${name}.png` });
@@ -42,7 +42,7 @@ async function snap(page: Page, name: string, expectText?: string) {
 
 const watch = (page: Page, label: string) => {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Redaction|font|favicon|404/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${label}: ${m.text()}`); });
 };
 const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
 const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 60_000 });
@@ -186,6 +186,7 @@ try {
   writeFileSync(`${OUT}/findings.json`, JSON.stringify({ code, shots, findings }, null, 2) + '\n');
   console.log(`\n${shots.length} screens, ${findings.length} findings`);
   for (const f of findings) console.log(`  ${f.screen}: ${f.problem}`);
+  if (findings.length) process.exitCode = 1;
 } finally {
   await browser?.close().catch(() => {});
   stop();

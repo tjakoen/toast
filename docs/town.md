@@ -66,7 +66,7 @@ Debug views: ?season=halloween or ?season=christmas, and ?blocks draws the footp
 
 While a game runs the town is gone, so a strip at the bottom of the host screen and every phone
 becomes a side-view arena. Toasts run, jump between three wooden platforms, punch each other, and
-pick up items from five gift spots: pepper blows nearby toasts away, butter slides you forward. A
+pick up items from five gift spots: jam splats nearby toasts away, butter slides you forward. A
 punch dazes the toast it hits for 0.8 seconds and knocks it back. None of it touches the game's
 score; it is for the people waiting on everyone else's answers.
 

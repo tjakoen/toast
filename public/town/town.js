@@ -809,9 +809,17 @@
     joy.addEventListener('pointercancel', release);
 
     const KEYS = { ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right', ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
-    const typing = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+    const typing = (e) => {
+      const active = root.activeElement || e.target;
+      return !!active && (/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName || '') || active.isContentEditable);
+    };
+    const interactive = () => {
+      const active = root.activeElement;
+      return !!active && (active.matches?.('button, a, [role="button"], [role="radio"]') || active.isContentEditable);
+    };
     window.addEventListener('keydown', (e) => {
-      if (hidden || typing(e)) return;
+      if (hidden || typing(e) || interactive()) return;
+      if (hud.querySelector('.sheet:not([hidden])')) return;
       const k = KEYS[e.key];
       if (k) { me.keys.add(k); e.preventDefault(); return; }
       if (e.key === 'j' || e.key === ' ') { actionA(); e.preventDefault(); return; }
@@ -860,6 +868,7 @@
       if (card) { card.tabIndex = -1; card.addEventListener('keydown', (e) => trapTab(e, el)); }
     }
     const open = () => {
+      if (!help.hidden) closeSheet(help);
       list.replaceChildren(...meta.rings
         .slice().sort((a, b) => Number(meta.playable.includes(b.game)) - Number(meta.playable.includes(a.game)))
         .map((r) => {
@@ -885,7 +894,7 @@
     help.querySelector('.snd').addEventListener('click', () => { window.Sfx?.toggle(); paintSnd(); });
     const closeHelp = () => { closeSheet(help); try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } };
     const titleBtn = hud.querySelector('.title');
-    titleBtn.addEventListener('click', () => { openSheet(help, titleBtn); window.Sfx?.play('click'); });
+    titleBtn.addEventListener('click', () => { if (!sheet.hidden) closeSheet(sheet); openSheet(help, titleBtn); window.Sfx?.play('click'); });
     help.querySelector('.x').addEventListener('click', closeHelp);
     help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !help.hidden) closeHelp(); });
@@ -990,5 +999,10 @@
   window.addEventListener('resize', () => { if (ready && !hidden) { if (camera.mode === 'fit') fit(); else if (camera.mode === 'frame') { fit(); camera.mode = 'frame'; } } });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (ready && !hidden && camera.mode === 'fit') fit(); }, 200));
 
-  boot().catch((e) => { console.error('Toast Town failed to load', e); });
+  boot().catch((e) => {
+    console.error('Toast Town failed to load', e);
+    root.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#8EB656;color:#FBEFD2;font:400 20px/1.3 Redaction,Georgia,serif"><p>The town did not load.</p><button type="button" style="font:inherit;padding:10px 18px;border-radius:12px;border:2px solid #3E2414;background:#F3D27A;color:#3B2414;cursor:pointer">Try again</button></div>';
+    const retry = root.querySelector('button');
+    if (retry) retry.addEventListener('click', () => location.reload());
+  });
 })();

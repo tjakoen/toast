@@ -69,7 +69,7 @@ export interface ArenaBody {
   f: 1 | -1;
   stunUntil: number;
   punchAt: number;
-  item: 'pepper' | 'butter' | null;
+  item: 'jam' | 'butter' | null;
   /** Punches that landed, for the little scoreboard under the game. */
   hits: number;
 }
@@ -197,6 +197,8 @@ export interface RoomState {
 export interface Election {
   since: number;
   votes: Record<string, string>;
+  /** When this vote closes if nobody has a majority yet, so the dialog cannot cover a game forever. */
+  endsAt: number;
 }
 
 /** Contracts fail loudly: a bad request is an error the caller shows, never a silent no-op. */
@@ -223,7 +225,7 @@ export function createRoom(code: string, hostKey: string | null = null): RoomSta
 export type StoredPlayer = Omit<Player, 'score' | 'online'> & Partial<Pick<Player, 'score' | 'online'>>;
 type StoredHotTakes = Omit<HotTakesGame, 'serial'> & { serial?: number };
 
-export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount' | 'theme' | 'townEndsAt'> & {
+export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'phase' | 'hotTakes' | 'hostKey' | 'gameCount' | 'theme' | 'townEndsAt' | 'election'> & {
   townEndsAt?: number | null;
   theme?: RoomTheme;
   counter?: number;
@@ -232,6 +234,7 @@ export type StoredRoom = Omit<RoomState, 'counter' | 'lastBump' | 'players' | 'p
   hotTakes?: StoredHotTakes | null;
   hostKey?: string | null;
   gameCount?: number;
+  election?: (Omit<Election, 'endsAt'> & { endsAt?: number }) | null;
   players: Record<string, StoredPlayer>;
 };
 
@@ -244,6 +247,9 @@ export function hydrate(stored: StoredRoom): RoomState {
   const hotTakes = stored.hotTakes
     ? { ...stored.hotTakes, serial: stored.hotTakes.serial ?? Math.max(gameCount, 1) }
     : null;
+  const election = stored.election
+    ? { ...stored.election, endsAt: stored.election.endsAt ?? stored.election.since + ELECTION_SECONDS * 1000 }
+    : stored.election;
   return {
     ...stored,
     theme: stored.theme ?? 'oven',
@@ -257,6 +263,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     trivia: stored.trivia ?? null,
     townEndsAt: stored.townEndsAt ?? null,
     electionDueAt: stored.electionDueAt ?? null,
+    election,
     autoAdvance: stored.autoAdvance ?? true,
     phaseEndsAt: stored.phaseEndsAt ?? null,
     autoReveal: stored.autoReveal ?? false,
@@ -300,7 +307,9 @@ export function join(state: RoomState, p: { id: string; name: string; avatar: st
   if (!name) throw new RoomError('name-empty', 'Pick a name first.');
   const prev = playerOf(state, p.id);
   const held = state.seats?.[p.id];
-  if (held && held !== p.seat) throw new RoomError('seat-taken', 'That seat belongs to someone else.');
+  // An existing seat always needs its secret. A legacy seat with no stored secret is locked
+  // until the host removes it, so a public player id can never take over a score or a vote.
+  if (prev && (!p.seat || held !== p.seat)) throw new RoomError('seat-taken', 'That seat belongs to someone else.');
   const others = Object.values(state.players).filter((o) => o.id !== p.id);
   if (others.some((o) => o.name.toLowerCase() === name.toLowerCase())) {
     throw new RoomError('name-taken', `${name} is already here. Try another name.`);
@@ -439,10 +448,24 @@ export function openTown(state: RoomState, actor: HostActor, now: number, second
 /** The leading playable game starts, or Hot Takes when nobody stood in a circle. */
 function finishTown(state: RoomState): RoomState {
   const game = leader(state, PLAYABLE)?.game ?? 'hot-takes';
-  const closed = { ...state, townEndsAt: null };
-  if (game === 'hot-takes') return launchHotTakes(closed, 'classic', {});
-  if (game === 'trivia') return launchTrivia(closed, {});
-  return startNextGame(closed, game);
+  const closed = { ...state, townEndsAt: null, phase: 'town' as const, game: null };
+  const start = (): RoomState => {
+    if (game === 'hot-takes') return launchHotTakes(closed, 'classic', {});
+    if (game === 'trivia') return launchTrivia(closed, {});
+    return startNextGame(closed, game);
+  };
+  try {
+    return start();
+  } catch (error) {
+    if (!(error instanceof RoomError)) throw error;
+    // The winning game cannot seat the room (for example a solo Trivia vote): fall back to
+    // Hot Takes if anyone is here, or simply close the vote back to town so the alarm stops.
+    try {
+      return launchHotTakes(closed, 'classic', {});
+    } catch {
+      return closed;
+    }
+  }
 }
 
 /** The clock ran out. Called by the room's alarm, never by a player. */
@@ -489,6 +512,12 @@ function withDeadline(state: RoomState, now?: number): RoomState {
   if (now === undefined || !timedPhase(state)) return state.phaseEndsAt == null ? state : { ...state, phaseEndsAt: null };
   const seconds = PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS];
   return { ...state, phaseEndsAt: now + seconds * 1000 };
+}
+
+/** Give an older stored room a fresh phase deadline when it was saved in a timed phase. */
+export function resumeTimers(state: RoomState, now: number): RoomState {
+  if (state.phaseEndsAt != null || !timedPhase(state)) return state;
+  return withDeadline(state, now);
 }
 
 /** Turn the phase timer on or off. Turning it on starts a fresh timer for the current phase. */
@@ -548,16 +577,20 @@ export function autoAdvance(state: RoomState, now: number): RoomState {
   return { ...state, phaseEndsAt: null };
 }
 
+/** How long an open host vote waits for a majority before it closes and tries again later. */
+export const ELECTION_SECONDS = 45;
+
 /** Start a host vote, if anyone is here to hold it. Opening twice keeps the first vote. */
 export function openElection(state: RoomState, now: number): RoomState {
   if (state.election) return state;
   if (!Object.values(state.players).some((p) => p.online)) return state;
-  return { ...state, election: { since: now, votes: {} }, electionDueAt: null };
+  return { ...state, election: { since: now, votes: {}, endsAt: now + ELECTION_SECONDS * 1000 }, electionDueAt: null };
 }
 
-/** Remember when the host grace window ends, so a durable alarm can open the vote after an eviction. */
+/** Remember when the host grace window ends, so a durable alarm can open the vote after an eviction. Keep the earliest deadline. */
 export function scheduleElection(state: RoomState, at: number): RoomState {
-  if (state.election || state.electionDueAt === at) return state;
+  if (state.election) return state;
+  if (state.electionDueAt != null && state.electionDueAt <= at) return state;
   return { ...state, electionDueAt: at };
 }
 
@@ -700,7 +733,8 @@ export function configureHotTakes(
   }
   const mode = options.mode ?? game.mode;
   const order = playerOrder(state);
-  if (mode === 'split' && order.length < 2) {
+  const online = Object.values(state.players).filter((p) => p.online);
+  if (mode === 'split' && online.length < 2) {
     throw new RoomError('wrong-phase', 'Split Decision needs at least two players so someone can vote.');
   }
   const rounds = options.rounds ?? (options.mode && options.mode !== game.mode && mode === 'split' ? Math.min(order.length * 2, ROUND_RANGE.max) : game.totalRounds);
@@ -720,8 +754,9 @@ function launchHotTakes(
   options: { rounds?: number; gameCount?: number },
 ): RoomState {
   const order = playerOrder(state);
-  if (order.length === 0) throw new RoomError('no-such-player', 'Someone has to join before a game can start.');
-  if (mode === 'split' && order.length < 2) {
+  const online = Object.values(state.players).filter((p) => p.online);
+  if (online.length === 0) throw new RoomError('no-such-player', 'Someone has to join before a game can start.');
+  if (mode === 'split' && online.length < 2) {
     throw new RoomError('wrong-phase', 'Split Decision needs at least two players so someone can vote.');
   }
   const totalRounds = options.rounds ?? (mode === 'split' ? Math.min(order.length * 2, 12) : CLASSIC_ROUNDS);
@@ -921,8 +956,8 @@ function triviaQuestion(serial: number, round: number): TriviaQuestion {
 }
 
 function launchTrivia(state: RoomState, options: { rounds?: number; gameCount?: number }): RoomState {
-  const order = playerOrder(state);
-  if (order.length < 2) throw new RoomError('no-such-player', 'Trivia needs at least two players.');
+  const online = Object.values(state.players).filter((p) => p.online);
+  if (online.length < 2) throw new RoomError('no-such-player', 'Trivia needs at least two players.');
   const totalRounds = options.rounds ?? TRIVIA_DEFAULT_ROUNDS;
   if (!Number.isInteger(totalRounds) || totalRounds < TRIVIA_ROUND_RANGE.min || totalRounds > TRIVIA_ROUND_RANGE.max) {
     throw new RoomError('wrong-phase', `Pick between ${TRIVIA_ROUND_RANGE.min} and ${TRIVIA_ROUND_RANGE.max} questions.`);

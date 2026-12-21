@@ -90,7 +90,15 @@ try {
         const el = document.getElementById('turn-clock');
         return !!el && !(el as HTMLElement).hidden && /Auto-advance in \d+s/.test(el.textContent ?? '');
       }, null, { timeout: 10_000 });
-      check(true, 'the phase clock counts down on the host board');
+      const secs = await host.evaluate(() => new Promise<number[]>((resolve) => {
+        const out: number[] = [];
+        const id = setInterval(() => {
+          const m = /(\d+)s/.exec(document.getElementById('turn-clock')?.textContent ?? '');
+          if (m) out.push(Number(m[1]));
+          if (out.length >= 5) { clearInterval(id); resolve(out); }
+        }, 400);
+      }));
+      check(secs.every((v, i) => i === 0 || v <= secs[i - 1]!), 'the phase clock counts down without oscillating');
     }
     await hostClick(host, 'Open answers');
     for (const phone of phones) {

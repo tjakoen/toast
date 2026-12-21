@@ -90,7 +90,7 @@ function run(seed: number, steps: number) {
     const wild = () => pick([0, 1, -5, 99999, 1e9, WORLD.w / 2, rand() * WORLD.w, -1e9]);
     const op = Math.floor(rand() * 20);
     try {
-      if (op === 0 || ids.length < 3) s = join(s, { id: `p${Math.floor(rand() * 12)}`, name: pick(HOSTILE), avatar: pick(['', 'toast-butter', 'junk', 'toast-plain|chef']) }, now);
+      if (op === 0 || ids.length < 3) { const jid = `p${Math.floor(rand() * 12)}`; s = join(s, { id: jid, name: pick(HOSTILE), avatar: pick(['', 'toast-butter', 'junk', 'toast-plain|chef']), seat: jid }, now); }
       else if (op === 1) s = rand() < 0.3 ? leave(s, id) : disconnect(s, id);
       else if (op <= 4) s = walk(s, id, wild(), wild());
       else if (op === 5) s = jumpTo(s, id, pick(GAMES));

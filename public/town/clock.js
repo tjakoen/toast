@@ -8,14 +8,17 @@
   badge.hidden = true;
   document.body.appendChild(badge);
   let offset = 0;
-  const readClock = () => {
-    const state = document.getElementById('town-state');
-    const now = state?.dataset.now;
-    if (now) offset = Number(now) - Date.now();
-  };
-  new MutationObserver(readClock).observe(document.body, { childList: true, subtree: true });
-  readClock();
+  let lastNow = '';
   const tick = () => {
+    // Only refresh the server offset when a new town fragment actually arrives. Observing every
+    // body mutation made the badge's own text changes re-read the same stale timestamp and
+    // oscillate between two seconds.
+    const state = document.getElementById('town-state');
+    const now = state?.dataset.now || '';
+    if (now && now !== lastNow) {
+      lastNow = now;
+      offset = Number(now) - Date.now();
+    }
     const stage = document.getElementById('stage');
     const ends = Number(stage?.dataset.phaseEnds || 0);
     if (!ends) { badge.hidden = true; return; }

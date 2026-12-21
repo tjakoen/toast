@@ -53,7 +53,7 @@ export const CATALOG: readonly GameSpec[] = [
     id: 'hot-takes', title: 'Hot Takes', building: 'The Oven', status: 'playable',
     players: { min: 3, ideal: [6, 24], soft: 30 }, beyond: { kind: 'everyone' },
     host: [{ key: 'mode', label: 'Mode', kind: 'choice', options: ['Classic', 'Split Decision'], default: 'Classic' }, rounds(5), pack()],
-    scene: { interior: 'the bakery floor, toasts queueing at the counter', board: 'a chalkboard above the oven where the take is chalked up', waiting: 'toasts mill about the counter and sniff the bread', during: 'toasts stand on the bakery floor, shove each other and grab peppers and butter from the shelves' },
+    scene: { interior: 'the bakery floor, toasts queueing at the counter', board: 'a chalkboard above the oven where the take is chalked up', waiting: 'toasts mill about the counter and sniff the bread', during: 'toasts stand on the bakery floor, shove each other and grab jam and butter from the shelves' },
   },
   {
     id: 'category-clash', title: 'Category Clash', building: 'Town Hall', status: 'planned',
@@ -69,8 +69,8 @@ export const CATALOG: readonly GameSpec[] = [
   },
   {
     id: 'trivia', title: 'Trivia', building: 'Library', status: 'playable',
-    players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'teams', size: 5 },
-    host: [rounds(10, 25), timer(20), pack()],
+    players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'everyone' },
+    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 10 }, { key: 'pack', label: 'Content pack', kind: 'choice', options: ['Team classics'], default: 'Team classics' }],
     scene: { interior: 'the reading room between tall shelves', board: 'a standing book with the question open on its page', waiting: 'toasts browse the shelves and climb the ladders', during: 'toasts sit at reading desks and swing on the ladders' },
   },
   {
@@ -92,7 +92,7 @@ export const CATALOG: readonly GameSpec[] = [
     scene: { interior: 'the café, little tables and a menu chalkboard', board: 'the menu chalkboard, one fact per line', waiting: 'toasts gossip at the tables over steaming cups', during: 'toasts drift between tables and point at each other' },
   },
   {
-    id: 'two-truths', title: 'Two Truths and a Lie', building: 'Gossip Café', status: 'planned',
+    id: 'two-truths', title: 'Two Truths and a Lie', building: null, status: 'planned',
     players: { min: 4, ideal: [6, 16], soft: 20 }, beyond: { kind: 'spotlight', size: 4 },
     host: [{ key: 'spots', label: 'Players in the spotlight', kind: 'number', min: 2, max: 8, default: 4 }, timer(45)],
     scene: { interior: 'the café stage corner with a single stool', board: 'three little cards pinned to a string', waiting: 'toasts settle into armchairs', during: 'the speaker sits on the stool; the rest lean in from the armchairs' },

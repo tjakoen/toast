@@ -21,6 +21,7 @@
 <script src="town/rig.js" defer></script>
 <script src="town/arena.js" defer></script>
 <script src="town/clock.js" defer></script>
+<script src="town/swap.js" defer></script>
 <link rel="stylesheet" href="styles/play-page.css">
 </head>
 <body class="oven" hx-ext="ws">
@@ -175,7 +176,14 @@
 
       // The player who wins the host vote gets the new key here and takes it to the host screen.
       // Delegated from the document: the room replaces #host-promo with each push, which would drop a listener set on it.
+      let dismissedVoteSince = '';
       document.addEventListener('click', (e) => {
+        const vote = e.target instanceof Element ? e.target.closest('#host-vote') : null;
+        if (vote instanceof HTMLElement && e.target instanceof HTMLButtonElement && e.target.hasAttribute('data-dismiss')) {
+          dismissedVoteSince = vote.dataset.since || '';
+          vote.hidden = true;
+          return;
+        }
         const box = e.target instanceof Element ? e.target.closest('#host-promo') : null;
         if (!box || !(e.target instanceof HTMLButtonElement) || !box.dataset.key) return;
         // Keep the key on this device either way, so a reload does not lose the host seat.
@@ -214,6 +222,8 @@
           r.type === 'childList'
           && Array.from(r.addedNodes).some((n) => n instanceof Element && (n.id === 'stage' || n.querySelector('#stage') !== null)));
         if (stageReplaced && stage?.dataset.joined === 'true') joined = true;
+        const vote = room.querySelector('#host-vote:not([hidden])');
+        if (vote instanceof HTMLElement && dismissedVoteSince && vote.dataset.since === dismissedVoteSince) vote.hidden = true;
         if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; if (!document.body.classList.contains('customizing')) document.body.classList.add('customizing', 'first-join'); }
       }).observe(room, { childList: true, subtree: true, characterData: true });
       room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));
@@ -253,7 +263,11 @@
       document.addEventListener('keydown', (e) => {
         if (!activeModal) return;
         if (e.key === 'Escape') {
-          if (activeModal === joinForm) { closeLook(); e.preventDefault(); return; }
+          if (activeModal === joinForm) {
+            // A first-time seat has nowhere to go back to, so Escape must not close it.
+            if (!document.body.classList.contains('first-join')) { closeLook(); e.preventDefault(); }
+            return;
+          }
           const dismiss = activeModal.querySelector('[data-dismiss]');
           if (dismiss instanceof HTMLElement) { dismiss.click(); e.preventDefault(); }
           return;

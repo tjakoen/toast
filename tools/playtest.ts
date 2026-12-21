@@ -43,7 +43,7 @@ class Bot {
   async connect() {
     this.c = await Promise.race([Client.open(this.code, 'play', false), sleep(8000).then((): never => { throw new Error('the socket did not open in 8 s'); })]);
     this.c.onFrame = (t) => this.hear(t);
-    this.c.send({ t: 'join', name: this.name, avatar: '', pid: this.pid });
+    this.c.send({ t: 'join', name: this.name, avatar: '', pid: this.pid, seat: this.pid + '-seat' });
   }
   hear(t: string) {
     const ph = /data-phase="(\w+)"/.exec(t);

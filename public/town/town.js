@@ -185,6 +185,18 @@
     }
   }
 
+  /** Stop walking on the end of a step, when the legs are at rest, so they never snap. */
+  function stopWalk(en) {
+    const el = en.el, leg = el.querySelector('.lg.L');
+    const rest = () => { clearTimeout(en.restTimer); el.classList.remove('walk', 'stopping'); el.classList.add('idle'); };
+    if (!leg || !el.classList.contains('walk')) { rest(); return; }
+    el.classList.add('stopping');
+    el.classList.remove('walk');
+    leg.addEventListener('animationiteration', () => { if (el.classList.contains('stopping')) rest(); }, { once: true });
+    clearTimeout(en.restTimer);
+    en.restTimer = setTimeout(() => { if (el.classList.contains('stopping')) rest(); }, 900);
+  }
+
   function placePerson(en, x, y) {
     const dx = x - en.x;
     if (Math.abs(dx) > 1.5) {
@@ -199,7 +211,8 @@
       en.el.classList.add('walk');
       en.el.classList.remove('idle');
       clearTimeout(en.walkTimer);
-      en.walkTimer = setTimeout(() => { en.el.classList.remove('walk'); en.el.classList.add('idle'); }, 280);
+      en.el.classList.remove('stopping');
+      en.walkTimer = setTimeout(() => stopWalk(en), 280);
     }
   }
 
@@ -599,11 +612,21 @@
     lastFrame = 0;
     requestAnimationFrame(loop);
   }
-  /** A toast standing behind a building is drawn on top of it, see-through with an outline, so nobody gets lost. */
-  let frameNo = 0, bldCache = null;
+  /** A toast standing behind scenery gets a flat x-ray copy drawn over it. The copy is an overlay, so it never changes size. */
+  let frameNo = 0, occCache = null, ghostLayer = null;
+  function occluders() {
+    if (occCache) return occCache;
+    occCache = [...root.querySelectorAll('.world > .bb')].filter((el) => {
+      if (el.matches('.apron-tree,.hill,.rl,.hintb,.bench,.rib,.ch,.fsh')) return false;
+      return parseFloat(el.style.width) >= 70 && parseFloat(el.style.height) >= 70;
+    }).map((el) => ({ el, y: parseFloat(el.style.top) || 0 }));
+    return occCache;
+  }
   function xray() {
-    if (!bldCache) bldCache = [...root.querySelectorAll('.bb.bld')].map((el) => ({ el, y: parseFloat(el.style.top) || 0 }));
-    const rects = bldCache.map((b) => { const q = b.el.getBoundingClientRect(); const px = q.width * 0.1, py = q.height * 0.08; return { y: b.y, l: q.left + px, r: q.right - px, t: q.top + py, b: q.bottom }; });
+    ghostLayer = ghostLayer || root.querySelector('.ghosts');
+    if (!ghostLayer) return;
+    const occ = occluders();
+    const rects = occ.map((o) => { const q = o.el.getBoundingClientRect(); const px = q.width * 0.14, py = q.height * 0.1; return { y: o.y, l: q.left + px, r: q.right - px, t: q.top + py, b: q.bottom }; });
     const reads = [];
     for (const en of entries.values()) {
       const q = en.el.querySelector('.bb')?.getBoundingClientRect();
@@ -613,7 +636,33 @@
       for (const r of rects) if (r.y > en.y + 8 && cx > r.l && cx < r.r && mid > r.t && mid < r.b) { hide = true; break; }
       reads.push([en, hide]);
     }
-    for (const [en, hide] of reads) if (en.hid !== hide) { en.hid = hide; en.el.classList.toggle('xr', hide); }
+    for (const [en, hide] of reads) {
+      if (hide && !en.ghost) {
+        const tw = en.el.querySelector('.tw');
+        if (!tw) continue;
+        const g = document.createElement('div');
+        g.className = 'ghost';
+        g.style.width = `${tw.offsetWidth}px`; g.style.height = `${tw.offsetHeight}px`;
+        g.appendChild(tw.cloneNode(true));
+        ghostLayer.appendChild(g);
+        en.ghost = g;
+      } else if (!hide && en.ghost) { en.ghost.remove(); en.ghost = null; }
+    }
+  }
+  /** Keep each x-ray copy on its toast. Runs every frame, but only for the few that are hidden. */
+  function ghostFollow() {
+    if (!ghostLayer) return;
+    const st = ghostLayer.getBoundingClientRect();
+    const reads = [];
+    for (const en of entries.values()) {
+      if (!en.ghost) continue;
+      const tw = en.el.querySelector('.tw');
+      if (tw) reads.push([en, tw.getBoundingClientRect(), tw.offsetWidth]);
+    }
+    for (const [en, q, w] of reads) {
+      if (!q.width || !w) continue;
+      en.ghost.style.transform = `translate(${(q.left - st.left).toFixed(1)}px,${(q.top - st.top).toFixed(1)}px) scale(${(q.width / w).toFixed(4)})`;
+    }
   }
 
   function loop(now) {
@@ -630,6 +679,7 @@
     if (camera.mode === 'follow') { if (fm) followApply(fm, now, dt); }
     else if (camera.mode === 'frame') frameStep();
     if ((frameNo = (frameNo + 1) % 6) === 0) xray();
+    ghostFollow();
     clockTick();
     requestAnimationFrame(loop);
   }

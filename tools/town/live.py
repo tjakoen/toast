@@ -91,7 +91,18 @@ LIVE_CSS = """
 @keyframes leaf{0%{transform:translate(0,-30px) rotate(0)}25%{transform:translate(calc(var(--dr) * .6),26vh) rotate(160deg)}50%{transform:translate(calc(var(--dr) * -.3),52vh) rotate(300deg)}100%{transform:translate(var(--dr),110vh) rotate(620deg)}}
 @media (prefers-reduced-motion: reduce){.bb>img,.bb.tree>img,.puff,.fountain .dr,.fountain .rp,.leaves{animation:none !important}.leaves{display:none}}
 
-.xr .bb.ch{--push:520px;opacity:.7;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #F3D27A)}
+/* A step is one full cycle that starts and ends at rest, so a walk can finish on a cycle boundary instead of snapping. */
+.pm.walk .lg.L,.pm.stopping .lg.L{animation:legW .72s ease-in-out infinite}
+.pm.walk .lg.R,.pm.stopping .lg.R{animation:legW .72s ease-in-out -.36s infinite}
+.pm.walk .bd,.pm.walk .hat,.pm.stopping .bd,.pm.stopping .hat{animation:bobW .72s ease-in-out infinite}
+.pm.walk .bk,.pm.stopping .bk{animation:blink 4.6s infinite,bobW .72s ease-in-out infinite;animation-delay:var(--bk,0s),0s}
+@keyframes legW{0%,100%{transform:rotate(0)}25%{transform:rotate(22deg)}75%{transform:rotate(-22deg)}}
+@keyframes bobW{0%,50%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-5px) rotate(2deg)}75%{transform:translateY(-5px) rotate(-2deg)}}
+/* An x-ray copy of a toast that stands behind scenery: a flat overlay, so it never changes size. */
+.ghosts{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.ghost{position:absolute;left:0;top:0;transform-origin:0 0;opacity:.62;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #F3D27A);will-change:transform}
+.ghost .tw{position:relative}
+.ghost .tw img{position:absolute;left:0;width:100%;height:auto}
 .sitting .tw{transform:translateY(20px)}
 .sitting .tw .lg{opacity:0}
 .sitting .nt{transform:translateY(20px)}
@@ -135,7 +146,7 @@ def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_
     meta.update(extra_meta or {})
     css = CSS + SEASON_CSS + LOADER_CSS + LIVE_CSS.replace('SERIFVAR', SERIF)
     html = (f'<style>{css}</style>'
-            f'<div class="stage" role="application" aria-label="Toast Town"><div class="cam"><div class="world">{G}{ring_html}{B}{PAMB}{SMOKE}{lab_html}<div id="people"></div>{SEASON}</div></div>'
+            f'<div class="stage" role="application" aria-label="Toast Town"><div class="ghosts" aria-hidden="true"></div><div class="cam"><div class="world">{G}{ring_html}{B}{PAMB}{SMOKE}{lab_html}<div id="people"></div>{SEASON}</div></div>'
             f'{SEASON_FX}{LEAVES}<div class="burst" aria-hidden="true"></div>{LOADER_HTML}</div>'
             f'<script type="application/json" id="town-meta">{json.dumps(meta, separators=(",", ":"), ensure_ascii=False)}</script>')
     open(os.path.join(ROOT, 'public', 'town', 'town-scene.html'), 'w').write(html)

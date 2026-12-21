@@ -126,3 +126,5 @@ Ambient motion is CSS on the sprites' img elements, never on the placement eleme
 A toast that walks behind a building is drawn over it, see-through and outlined, so it is never lost. The town checks this about ten times a second.
 
 Benches are listed in tools/town/gen.py and sent to the client in the scene meta. Next to a bench, the A button becomes Sit: the toast walks to the bench and sits until it moves, and the room shows the sit to everyone as an emote.
+
+A walking step is one full cycle of the legs and the body that starts and ends at rest. A toast that stops finishes its current step before it goes idle, so the legs never snap. A toast that stands behind scenery gets a flat x-ray copy in an overlay above the town; because it is a flat overlay it keeps its size, and it works for any sprite at least 70 world units wide, not only buildings.

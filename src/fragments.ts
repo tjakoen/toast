@@ -4,7 +4,8 @@
 import { ITEM_SPOTS, STATIONS, arenaOpen, bodyOf, stunned } from './arena.ts';
 import { lineup, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
-import { PLAYABLE, RINGS, electionTally, leader, ownValue, playerOf, tally, type Player, type RoomState } from './room-state.ts';
+import { PLAYABLE, RINGS, TRIVIA_ROUND_RANGE, electionTally, leader, ownValue, playerOf, tally, type Player, type RoomState, type TriviaGame } from './room-state.ts';
+import type { TriviaQuestion } from './trivia.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -134,7 +135,7 @@ function scoreboard(state: RoomState, highlightId: string | null = null): string
   return `<ol class="leaderboard">${rows}</ol>`;
 }
 
-function progress(game: NonNullable<RoomState['hotTakes']>): string {
+function progress(game: { round: number; totalRounds: number }): string {
   return `Round ${game.round} of ${game.totalRounds}`;
 }
 
@@ -147,9 +148,157 @@ function takeBlock(take: { text: string; authorId: string | null } | null, state
 }
 
 function advanceForm(state: RoomState, label: string): string {
-  const round = state.hotTakes?.round ?? 0;
-  const game = state.hotTakes?.serial ?? 0;
+  const current = state.hotTakes ?? state.trivia ?? null;
+  const round = current?.round ?? 0;
+  const game = current?.serial ?? 0;
   return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><input type="hidden" name="game" value="${game}"><button type="submit">${label}</button></form>`;
+}
+
+const ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;
+
+/** The four options on the host board. Counts and the correct mark appear only on the reveal. */
+function triviaOptions(question: TriviaQuestion, counts?: number[], correct?: number): string {
+  return `<ol class="trivia-answers${counts ? ' reveal' : ''}">${question.options.map((option, i) =>
+    `<li${correct === i ? ' class="correct"' : ''}><span class="letter">${ANSWER_LETTERS[i]}</span><span class="opt">${esc(option)}</span>${counts ? `<strong class="count">${counts[i] ?? 0}</strong>` : ''}</li>`,
+  ).join('')}</ol>`;
+}
+
+/** Host stage for Trivia: lobby setup, question, answer count, reveal with counts, scores. */
+function hostTriviaStage(state: RoomState, game: TriviaGame, open: string): string {
+  const head = `<p class="eyebrow">Trivia · ${progress(game)}</p>`;
+  if (state.phase === 'lobby') {
+    const spec = specOf('trivia');
+    const n = Object.values(state.players).filter((p) => p.online).length;
+    const l = lineup('trivia', n);
+    const picks = Array.from({ length: TRIVIA_ROUND_RANGE.max - TRIVIA_ROUND_RANGE.min + 1 }, (_, i) => TRIVIA_ROUND_RANGE.min + i);
+    return `${open}
+      ${head}
+      <h2>Lobby</h2>
+      <p>${Object.keys(state.players).length} players ready. Everyone joins on their phone with room ${esc(state.code)}.</p>
+      <div class="chalk-setup" aria-label="Setup for Trivia">
+        <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
+        <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}</p>
+        <form ws-send class="chalk-form" aria-label="Set up the game">
+          <input type="hidden" name="t" value="set_trivia">
+          <label>Questions <select name="rounds" onchange="this.form.requestSubmit()">
+            ${picks.map((r) => `<option value="${r}"${game.totalRounds === r ? ' selected' : ''}>${r}</option>`).join('')}
+          </select></label>
+        </form>
+        <dl><dt>Content pack</dt><dd>Team classics, more packs on the way</dd></dl>
+      </div>
+      ${seatList(state)}
+      ${advanceForm(state, 'Start round 1')}
+    </div>`;
+  }
+  const question = game.question;
+  if (state.phase === 'prompt' && question) {
+    return `${open}
+      ${head}
+      <h2>Question ${game.round}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      ${triviaOptions(question)}
+      <p class="muted">Read it out on the call, then open answers.</p>
+      ${advanceForm(state, 'Open answers')}
+    </div>`;
+  }
+  if (state.phase === 'answer' && question) {
+    const online = Object.values(state.players).filter((p) => p.online);
+    const ids = new Set(online.map((p) => p.id));
+    const answered = Object.keys(game.answers).filter((id) => ids.has(id)).length;
+    return `${open}
+      ${head}
+      <h2>Question ${game.round}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      ${triviaOptions(question)}
+      <p class="status">${answered} of ${online.length} answered</p>
+      <p class="muted">Pick an answer on your phone. They can change it until you reveal.</p>
+      ${advanceForm(state, 'Reveal answer')}
+    </div>`;
+  }
+  if (state.phase === 'reveal' && question && game.result) {
+    const r = game.result;
+    return `${open}
+      ${head}
+      <h2>Question ${game.round}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      ${triviaOptions(question, r.counts, question.answer)}
+      <p class="points">${r.correctIds.length} got it right, +100 each.</p>
+      ${advanceForm(state, 'Show scores')}
+    </div>`;
+  }
+  const last = game.round >= game.totalRounds;
+  return `${open}
+    ${head}
+    <h2>Scores</h2>
+    ${last ? winnerLine(state) : ''}
+    ${scoreboard(state)}
+    ${advanceForm(state, last ? 'Back to town' : `Next question (${game.round + 1} of ${game.totalRounds})`)}
+  </div>`;
+}
+
+/** A player's private stage for Trivia: the four answer buttons, then whether they got it right. */
+function playerTriviaStage(state: RoomState, me: Player, game: TriviaGame, open: string): string {
+  const head = `<p class="eyebrow">Trivia · ${progress(game)}</p>`;
+  if (state.phase === 'lobby') {
+    return `${open}
+      ${head}
+      <h2>Get ready</h2>
+      <p class="muted">You will pick the right answer to each question. Correct answers earn +100.</p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
+    </div>`;
+  }
+  const question = game.question;
+  if (state.phase === 'prompt' && question) {
+    return `${open}
+      ${head}
+      <h2>Question ${game.round}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      <p class="muted">Answers open in a moment.</p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
+    </div>`;
+  }
+  if (state.phase === 'answer' && question) {
+    const current = ownValue(game.answers, me.id);
+    const choices = question.options.map((option, i) =>
+      `<form ws-send class="answer-form"><input type="hidden" name="t" value="trivia_answer"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${i}"><button type="submit" class="answer-choice${current === i ? ' selected' : ''}" aria-pressed="${current === i}"><b>${ANSWER_LETTERS[i]}</b> ${esc(option)}</button></form>`,
+    ).join('');
+    return `${open}
+      ${head}
+      <h2>Question ${game.round}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      <div class="answers">${choices}</div>
+      <p class="vote-status">${current === undefined ? 'Pick one answer. You can change it until the host reveals.' : `You picked ${ANSWER_LETTERS[current]}. You can change it until the host reveals.`}</p>
+      <p class="muted">+100 for a correct answer.</p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
+    </div>`;
+  }
+  if (state.phase === 'reveal' && question && game.result) {
+    const r = game.result;
+    const mine = ownValue(r.points, me.id);
+    const picked = ownValue(game.answers, me.id);
+    const outcome = picked === undefined
+      ? 'You did not answer.'
+      : mine != null
+        ? `You got it! <strong>+${fmtPoints(mine)}</strong>`
+        : 'Not this time.';
+    return `${open}
+      ${head}
+      <h2>${mine != null ? 'Correct!' : 'The answer'}</h2>
+      <blockquote class="take question">${esc(question.text)}</blockquote>
+      <p class="points">Correct answer: <strong>${ANSWER_LETTERS[question.answer]}. ${esc(question.options[question.answer])}</strong></p>
+      <p class="points">${outcome}</p>
+      <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
+    </div>`;
+  }
+  const last = game.round >= game.totalRounds;
+  return `${open}
+    ${head}
+    <h2>Scores</h2>
+    ${last ? winnerLine(state) : ''}
+    ${scoreboard(state, me.id)}
+    <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
+    <p class="muted">${last ? 'Last round done. Waiting for the host to head back to town.' : 'Next question coming up.'}</p>
+  </div>`;
 }
 
 function seatMascot(theme: RoomState['theme']): string {
@@ -214,18 +363,24 @@ export function chalkSetup(state: RoomState): string {
 export function hostStage(state: RoomState): string {
   const game = state.hotTakes;
   const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}">`;
+  if (state.game === 'trivia' && state.trivia) return hostTriviaStage(state, state.trivia, open);
   if (state.game !== 'hot-takes' || !game) {
     const online = Object.values(state.players).filter((p) => p.online).length;
-    const minPlayers = specOf('hot-takes').players.min;
-    const canStart = online >= minPlayers;
-    const startNote = canStart ? '' : `<p class="muted">Hot Takes needs at least ${minPlayers} toasts in town to start. ${minPlayers - online} more to go.</p>`;
+    const minHot = specOf('hot-takes').players.min;
+    const minTrivia = specOf('trivia').players.min;
+    const canStart = online >= minHot;
+    const canTrivia = online >= minTrivia;
+    const notes = [
+      canStart ? '' : `<p class="muted">Hot Takes needs at least ${minHot} toasts in town to start. ${minHot - online} more to go.</p>`,
+      canTrivia ? '' : `<p class="muted">Trivia needs at least ${minTrivia} toasts in town to start.</p>`,
+    ].join('');
     const vote = state.townEndsAt === null
       ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary">Start the vote</button></form>`
       : `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_skip"><button type="submit" class="primary">Start the winning game now</button></form>`;
     return `${open}
       <p class="eyebrow">Host controls</p>
       <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
-      <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. The Oven is the only game ready right now: stand in its glowing circle to vote, or pick Hot Takes below.`}</p>
+      <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote for The Oven or The Library, or pick a game below.`}</p>
       ${vote}
       ${seatList(state)}
       <form ws-send class="theme-form">
@@ -238,10 +393,11 @@ export function hostStage(state: RoomState): string {
         <button type="submit">Apply theme</button>
       </form>
       <p class="eyebrow">Or pick for the room</p>
-      ${startNote}
+      ${notes}
       <div class="actions">
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit"${canStart ? '' : ' disabled'}>Start Hot Takes</button></form>
         <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit"${canStart ? '' : ' disabled'}>Start Split Decision</button></form>
+        <form ws-send><input type="hidden" name="t" value="start_trivia"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit"${canTrivia ? '' : ' disabled'}>Start Trivia</button></form>
       </div>
     </div>`;
   }
@@ -351,6 +507,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }
   const game = state.hotTakes;
+  if (state.game === 'trivia' && state.trivia) return playerTriviaStage(state, me, state.trivia, open);
   if (state.game !== 'hot-takes' || !game) {
     return `${open}
       <div class="ready-seat">${seatMascot(state.theme)}<div><p class="eyebrow">You are in as ${esc(me.name)}</p><h2>You’re at the table</h2></div></div>

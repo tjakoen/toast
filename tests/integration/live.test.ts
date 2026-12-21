@@ -209,3 +209,42 @@ describe('a room over real sockets', () => {
     expect(owner.closed).toBeNull();
   }, 20_000);
 });
+
+describe('a Trivia round over real sockets', () => {
+  test('two phones answer and the host reveals the right option', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('id="stage"');
+    const a = await Client.open(code, 'play');
+    a.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana-trivia' });
+    await a.waitFor('Ana');
+    const b = await Client.open(code, 'play');
+    b.send({ t: 'join', name: 'Ben', avatar: '', pid: 'ben-trivia' });
+    await b.waitFor('Ben');
+    await host.waitFor('2 in town');
+    host.send({ t: 'start_trivia', game: 0 });
+    await host.waitFor('Start round 1');
+    host.send({ t: 'set_trivia', rounds: 3 });
+    await host.waitFor('<option value="3" selected>');
+    const advance = /name="phase" value="(\w+)"><input type="hidden" name="round" value="(\d+)"><input type="hidden" name="game" value="(\d+)"/;
+    const click = async (expect: string) => {
+      const m = advance.exec(host.stage);
+      if (!m) throw new Error('no advance form in the host stage');
+      host.send({ t: 'advance', phase: m[1], round: Number(m[2]), game: Number(m[3]) });
+      await host.waitFor(expect);
+    };
+    await click('Open answers');
+    await click('Reveal answer');
+    await a.waitFor('name="t" value="trivia_answer"');
+    const serial = Number(advance.exec(host.stage)![3]);
+    a.send({ t: 'trivia_answer', choice: 0, round: 1, game: serial });
+    b.send({ t: 'trivia_answer', choice: 1, round: 1, game: serial });
+    await host.waitFor('2 of 2 answered');
+    await click('Show scores');
+    await host.waitFor('class="correct"');
+    await a.waitFor('Correct answer:');
+    await b.waitFor('Correct answer:');
+    for (const c of [a, b, host]) c.close();
+  });
+});

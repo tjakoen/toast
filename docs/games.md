@@ -9,7 +9,7 @@ Most games are built for one table of up to 30 players. Past that, a game splits
 | Hot Takes | The Oven | playable | 3 | 6 to 24 | 30 | Everyone plays at once, however many join. |
 | Category Clash | Town Hall | planned | 4 | 6 to 24 | 30 | Past a full table it splits into balanced teams of about 6. |
 | On the Scale | Market Scales | planned | 3 | 5 to 30 | 30 | Everyone plays at once, however many join. |
-| Trivia | Library | planned | 2 | 4 to 30 | 30 | Past a full table it splits into balanced teams of about 5. |
+| Trivia | Library | playable | 2 | 4 to 30 | 30 | Past a full table it splits into balanced teams of about 5. |
 | Clue Grid | Post Office | planned | 4 | 8 to 30 | 30 | Always two sides; a big room means two big teams. |
 | Sketchy | Icing Studio | planned | 3 | 4 to 12 | 16 | Past a full table it runs in heats of up to 10, then a final. |
 | Who Said It | Gossip Café | planned | 4 | 6 to 20 | 24 | Past a full table, 6 are in the spotlight each round and the rest are the audience. |

@@ -3,6 +3,7 @@
 // every rule here is testable with plain bun test.
 
 import { HOT_TAKES } from './hot-takes.ts';
+import { TRIVIA_QUESTIONS, type TriviaQuestion } from './trivia.ts';
 import TOWN_MAP from './town-map.json';
 
 export const GAMES = [
@@ -27,7 +28,7 @@ export const AVATAR_HAT_BASES: readonly string[] = TOWN_MAP.hatBases;
 export const AVATAR_HATS: readonly string[] = TOWN_MAP.hats;
 export const DEFAULT_AVATAR = 'toast-butter';
 /** Games a room can actually run today; the town only counts votes for these. */
-export const PLAYABLE: readonly GameId[] = ['hot-takes'];
+export const PLAYABLE: readonly GameId[] = ['hot-takes', 'trivia'];
 export const TOWN_SECONDS = 45;
 /** The farthest one walk message may carry a toast, so a refresh or a cheat cannot teleport. */
 export const MAX_STEP = 140;
@@ -138,6 +139,25 @@ export interface HotTakesGame {
   result: HotTakesResult | null;
 }
 
+export interface TriviaGame {
+  /** Monotonic per-room game serial, shared numbering with Hot Takes through gameCount. */
+  serial: number;
+  round: number;
+  totalRounds: number;
+  question: TriviaQuestion | null;
+  /** Player id to the option index they picked; they may change it until the reveal. */
+  answers: Record<string, number>;
+  result: TriviaResult | null;
+}
+
+export interface TriviaResult {
+  question: TriviaQuestion;
+  /** Answers per option index, 0 to 3. */
+  counts: number[];
+  correctIds: string[];
+  points: Record<string, number>;
+}
+
 export interface RoomState {
   code: string;
   theme: RoomTheme;
@@ -154,6 +174,7 @@ export interface RoomState {
   counter: number;
   lastBump: Bump | null;
   hotTakes: HotTakesGame | null;
+  trivia?: TriviaGame | null;
   /** When the town vote closes (epoch ms), or null while no vote is open. */
   townEndsAt: number | null;
   /** When each item spot in the arena has a new item ready, by spot id. */
@@ -187,7 +208,7 @@ export class RoomError extends Error {
 export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
-    counter: 0, lastBump: null, hotTakes: null, townEndsAt: null, electionDueAt: null,
+    counter: 0, lastBump: null, hotTakes: null, trivia: null, townEndsAt: null, electionDueAt: null,
   };
 }
 
@@ -226,6 +247,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     counter: stored.counter ?? 0,
     lastBump: stored.lastBump ?? null,
     hotTakes,
+    trivia: stored.trivia ?? null,
     townEndsAt: stored.townEndsAt ?? null,
     electionDueAt: stored.electionDueAt ?? null,
   };
@@ -409,6 +431,7 @@ function finishTown(state: RoomState): RoomState {
   const game = leader(state, PLAYABLE)?.game ?? 'hot-takes';
   const closed = { ...state, townEndsAt: null };
   if (game === 'hot-takes') return launchHotTakes(closed, 'classic', {});
+  if (game === 'trivia') return launchTrivia(closed, {});
   return startNextGame(closed, game);
 }
 
@@ -624,6 +647,7 @@ function launchHotTakes(
     townEndsAt: null,
     phase: 'lobby',
     game: 'hot-takes',
+    trivia: null,
     hotTakes: {
       serial, mode, round: 1, totalRounds, take: null,
       authorId: mode === 'split' ? authorForRound(state, 1) : null,
@@ -790,4 +814,157 @@ export function voteHotTakes(
     throw new RoomError('author-cannot-vote', 'You wrote this take, so you sit this vote out.');
   }
   return { ...state, hotTakes: { ...game, votes: { ...game.votes, [id]: choice } } };
+}
+
+/** Trivia round bounds: the deck holds more than the maximum, so one game never repeats a question. */
+export const TRIVIA_ROUND_RANGE = { min: 3, max: Math.min(12, TRIVIA_QUESTIONS.length) } as const;
+export const TRIVIA_DEFAULT_ROUNDS = Math.min(10, TRIVIA_ROUND_RANGE.max);
+
+function triviaQuestion(serial: number, round: number): TriviaQuestion {
+  const n = TRIVIA_QUESTIONS.length;
+  // Successive games start three questions further in, and a game never wraps onto a repeat.
+  return TRIVIA_QUESTIONS[((serial - 1) * 3 + (round - 1)) % n]!;
+}
+
+function launchTrivia(state: RoomState, options: { rounds?: number; gameCount?: number }): RoomState {
+  const order = playerOrder(state);
+  if (order.length < 2) throw new RoomError('no-such-player', 'Trivia needs at least two players.');
+  const totalRounds = options.rounds ?? TRIVIA_DEFAULT_ROUNDS;
+  if (!Number.isInteger(totalRounds) || totalRounds < TRIVIA_ROUND_RANGE.min || totalRounds > TRIVIA_ROUND_RANGE.max) {
+    throw new RoomError('wrong-phase', `Pick between ${TRIVIA_ROUND_RANGE.min} and ${TRIVIA_ROUND_RANGE.max} questions.`);
+  }
+  const serial = state.gameCount + 1;
+  return {
+    ...state,
+    gameCount: serial,
+    townEndsAt: null,
+    phase: 'lobby',
+    game: 'trivia',
+    hotTakes: null,
+    trivia: { serial, round: 1, totalRounds, question: null, answers: {}, result: null },
+  };
+}
+
+/** Host starts Trivia from town. The deck is bundled; host options are the number of questions. */
+export function startTrivia(
+  state: RoomState,
+  actor: HostActor,
+  options: { rounds?: number; gameCount?: number } = {},
+): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town') throw new RoomError('wrong-phase', 'A game is already running.');
+  if (options.gameCount !== undefined && options.gameCount !== state.gameCount) {
+    throw new RoomError('stale', 'That start was for an earlier game.');
+  }
+  return launchTrivia(state, options);
+}
+
+/** The host sets the number of Trivia questions while everyone waits in the lobby. */
+export function configureTrivia(state: RoomState, actor: HostActor, options: { rounds?: number }): RoomState {
+  requireHost(state, actor);
+  const game = state.trivia;
+  if (state.game !== 'trivia' || !game || state.phase !== 'lobby') {
+    throw new RoomError('wrong-phase', 'Trivia can only be set up in its lobby.');
+  }
+  const rounds = options.rounds ?? game.totalRounds;
+  if (!Number.isInteger(rounds) || rounds < TRIVIA_ROUND_RANGE.min || rounds > TRIVIA_ROUND_RANGE.max) {
+    throw new RoomError('wrong-phase', `Pick between ${TRIVIA_ROUND_RANGE.min} and ${TRIVIA_ROUND_RANGE.max} questions.`);
+  }
+  return { ...state, trivia: { ...game, totalRounds: rounds, round: 1, question: null, answers: {}, result: null } };
+}
+
+function beginTriviaRound(state: RoomState, game: TriviaGame): RoomState {
+  return {
+    ...state,
+    phase: 'prompt',
+    trivia: {
+      ...game,
+      question: triviaQuestion(game.serial, game.round),
+      answers: {},
+      result: null,
+    },
+  };
+}
+
+/** Score every recorded answer for the current question. Correct answers pay 100 points. */
+export function scoreTrivia(
+  question: TriviaQuestion,
+  answers: Record<string, number>,
+  players: Record<string, Player>,
+): TriviaResult {
+  const counts = [0, 0, 0, 0];
+  const correctIds: string[] = [];
+  const points: Record<string, number> = {};
+  for (const [id, choice] of Object.entries(answers)) {
+    if (!Object.hasOwn(players, id) || !Number.isInteger(choice) || choice < 0 || choice > 3) continue;
+    counts[choice] = counts[choice]! + 1;
+    if (choice === question.answer) {
+      correctIds.push(id);
+      points[id] = 100;
+    }
+  }
+  return { question, counts, correctIds, points };
+}
+
+export function advanceTrivia(
+  state: RoomState,
+  actor: HostActor,
+  expect?: { phase: Phase; round: number; serial?: number },
+): RoomState {
+  requireHost(state, actor);
+  const game = state.trivia;
+  if (state.game !== 'trivia' || !game) throw new RoomError('no-game', 'No Trivia game is running.');
+  if (expect && (expect.phase !== state.phase || expect.round !== game.round
+    || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That move was for an earlier phase.');
+  }
+  switch (state.phase) {
+    case 'lobby':
+      return beginTriviaRound(state, game);
+    case 'prompt':
+      return { ...state, phase: 'answer' };
+    case 'answer': {
+      const question = game.question;
+      if (!question) throw new RoomError('wrong-phase', 'There is no question to score.');
+      const result = scoreTrivia(question, game.answers, state.players);
+      const players: Record<string, Player> = Object.fromEntries(
+        Object.entries(state.players).map(([id, p]) => {
+          const pts = ownValue(result.points, id) ?? 0;
+          return [id, pts === 0 ? p : { ...p, score: p.score + pts }];
+        }),
+      );
+      return { ...state, players, phase: 'reveal', trivia: { ...game, result } };
+    }
+    case 'reveal':
+      return { ...state, phase: 'score' };
+    case 'score': {
+      if (game.round < game.totalRounds) {
+        return beginTriviaRound(state, { ...game, round: game.round + 1, question: null, answers: {}, result: null });
+      }
+      return {
+        ...state, phase: 'town', game: null, hotTakes: null, trivia: null, townEndsAt: null,
+        players: respawn(state.players),
+      };
+    }
+    default:
+      throw new RoomError('no-game', 'No Trivia game is running.');
+  }
+}
+
+/** A phone picks one of four answers, and may change it until the host reveals. */
+export function answerTrivia(
+  state: RoomState,
+  id: string,
+  choice: number,
+  expect?: { round: number; serial?: number },
+): RoomState {
+  const game = state.trivia;
+  if (state.game !== 'trivia' || !game) throw new RoomError('no-game', 'No Trivia game is running.');
+  if (expect && (expect.round !== game.round || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That answer was for an earlier question.');
+  }
+  if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Answers are not open right now.');
+  if (!playerOf(state, id)) throw new RoomError('no-such-player', 'Join the room before answering.');
+  if (!Number.isInteger(choice) || choice < 0 || choice > 3) throw new RoomError('bad-vote', 'Pick one of the four answers.');
+  return { ...state, trivia: { ...game, answers: { ...game.answers, [id]: choice } } };
 }

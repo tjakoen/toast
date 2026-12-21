@@ -68,7 +68,7 @@ export const CATALOG: readonly GameSpec[] = [
     scene: { interior: 'the market, a great brass balance hung from the beams', board: 'the balance itself, with a hidden weight under a cloth', waiting: 'toasts browse the stalls', during: 'toasts hop onto the scale pans and wobble the beam' },
   },
   {
-    id: 'trivia', title: 'Trivia', building: 'Library', status: 'planned',
+    id: 'trivia', title: 'Trivia', building: 'Library', status: 'playable',
     players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'teams', size: 5 },
     host: [rounds(10, 25), timer(20), pack()],
     scene: { interior: 'the reading room between tall shelves', board: 'a standing book with the question open on its page', waiting: 'toasts browse the shelves and climb the ladders', during: 'toasts sit at reading desks and swing on the ladders' },

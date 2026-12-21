@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ROUND_RANGE, closeElection, configureHotTakes, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, setRoomTheme, voteHost } from './room-state.ts';
+import { ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -564,11 +564,21 @@ describe('the town vote', () => {
   });
 
   test('a circle for a game the room cannot run yet counts for nothing', () => {
-    expect(PLAYABLE).toEqual(['hot-takes']);
+    expect(PLAYABLE).toEqual(['hot-takes', 'trivia']);
     let s = room('Ana');
-    s = jumpTo(s, 'ana', 'trivia');
+    s = jumpTo(s, 'ana', 'category-clash');
     expect(tally(s, PLAYABLE).size).toBe(0);
     expect(closeTown(openTown(s, HOST, 0, 10), 10_000).game).toBe('hot-takes');
+  });
+  test('the Library wins the town vote and starts Trivia', () => {
+    let s = room('Ana', 'Ben');
+    s = jumpTo(jumpTo(s, 'ana', 'trivia'), 'ben', 'trivia');
+    const next = closeTown(openTown(s, HOST, 0, 10), 10_000);
+    expect(next.phase).toBe('lobby');
+    expect(next.game).toBe('trivia');
+    expect(next.hotTakes).toBeNull();
+    expect(next.trivia?.round).toBe(1);
+    expect(next.trivia?.totalRounds).toBeGreaterThanOrEqual(3);
   });
 
   test('nobody voting still starts a game, and the host can end the vote early', () => {
@@ -871,5 +881,87 @@ describe('removing a disconnected seat', () => {
     s = advanceHotTakes(s, HOST);
     s = disconnect(s, 'ben');
     expect(() => kick(s, HOST, 'ben')).toThrow('town or in the lobby');
+  });
+});
+
+describe('Trivia', () => {
+  test('only the host starts it, it needs two players, and the lobby configures the count', () => {
+    const s = room('Ana');
+    expect(() => startTrivia(s, OTHER)).toThrow('Only the host');
+    expect(() => startTrivia(s, HOST)).toThrow('at least two');
+    const lobby = startTrivia(room('Ana', 'Ben', 'Carla'), HOST, { rounds: 3, gameCount: 0 });
+    expect(lobby.phase).toBe('lobby');
+    expect(lobby.game).toBe('trivia');
+    expect(lobby.hotTakes).toBeNull();
+    expect(lobby.trivia?.totalRounds).toBe(3);
+    expect(() => configureTrivia(lobby, OTHER, { rounds: 5 })).toThrow('Only the host');
+    expect(() => configureTrivia(lobby, HOST, { rounds: 2 })).toThrow('between 3 and 12');
+    expect(configureTrivia(lobby, HOST, { rounds: 5 }).trivia?.totalRounds).toBe(5);
+    expect(() => startTrivia(lobby, HOST)).toThrow('already running');
+  });
+
+  test('a full round scores correct answers, ignores non-answers and returns to town after the last', () => {
+    let s = startTrivia(room('Ana', 'Ben', 'Carla'), HOST, { rounds: 3 });
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('prompt');
+    const q = s.trivia!.question!;
+    expect(q.options).toHaveLength(4);
+    expect(() => answerTrivia(s, 'ana', 0)).toThrow('not open');
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('answer');
+    const correct = q.answer;
+    const wrong = (correct + 1) % 4;
+    s = answerTrivia(s, 'ana', correct, { round: 1, serial: s.trivia!.serial });
+    s = answerTrivia(s, 'ben', wrong);
+    s = answerTrivia(s, 'carla', wrong);
+    s = answerTrivia(s, 'ben', correct); // a player may change until the reveal
+    expect(() => answerTrivia(s, 'ana', 9)).toThrow('four answers');
+    expect(() => answerTrivia(s, 'ana', correct, { round: 2 })).toThrow('earlier question');
+    expect(() => answerTrivia(s, 'ghost', correct)).toThrow('Join the room');
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('reveal');
+    const expectedCounts = [0, 0, 0, 0].map((_, i) => i === correct ? 2 : i === wrong ? 1 : 0);
+    expect(s.trivia!.result!.counts).toEqual(expectedCounts);
+    expect(s.players.ana!.score).toBe(100);
+    expect(s.players.ben!.score).toBe(100);
+    expect(s.players.carla!.score).toBe(0);
+    expect(s.trivia!.result!.correctIds.sort()).toEqual(['ana', 'ben']);
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('score');
+    for (let r = 2; r <= 3; r++) {
+      for (let i = 0; i < 4; i++) s = advanceTrivia(s, HOST);
+      expect(s.trivia!.round).toBe(r);
+    }
+    expect(s.phase).toBe('score');
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('town');
+    expect(s.game).toBeNull();
+    expect(s.trivia).toBeNull();
+    expect(s.players.ana!.score).toBe(100);
+  });
+
+  test('questions do not repeat inside the maximum game and rotate between games', () => {
+    let s = startTrivia(room('Ana', 'Ben'), HOST, { rounds: TRIVIA_ROUND_RANGE.max });
+    s = advanceTrivia(s, HOST);
+    const seen = new Set<string>();
+    for (let r = 1; r <= TRIVIA_ROUND_RANGE.max; r++) {
+      expect(s.trivia!.round).toBe(r);
+      expect(seen.has(s.trivia!.question!.id)).toBe(false);
+      seen.add(s.trivia!.question!.id);
+      for (let i = 0; i < 4; i++) s = advanceTrivia(s, HOST);
+    }
+    expect(s.phase).toBe('town');
+    const again = startTrivia(s, HOST);
+    expect(advanceTrivia(again, HOST).trivia!.question!.id).not.toBe('idempotent');
+    const staleSerial = s.gameCount;
+    expect(() => advanceTrivia(again, HOST, { phase: 'lobby', round: 1, serial: staleSerial })).toThrow('earlier phase');
+  });
+
+  test('scoring counts only known players and valid choices', () => {
+    const q = { id: 'q', text: 'x', options: ['a', 'b', 'c', 'd'] as const, answer: 1 as const };
+    const players = room('Ana', 'Ben').players;
+    const r = scoreTrivia(q, { ana: 1, ben: 0, ghost: 1, carla: 7 }, players);
+    expect(r.counts).toEqual([1, 1, 0, 0]);
+    expect(r.points).toEqual({ ana: 100 });
   });
 });

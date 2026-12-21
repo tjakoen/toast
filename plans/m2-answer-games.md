@@ -14,7 +14,11 @@ Trivia, Estimate It, Category Clash and Name That Stack Trace. The MILL content 
 ## Steps
 
 - [ ] Content pack format in Markdown.
-- [ ] The four games.
+- [x] Trivia plays from a bundled 15-question deck with four-option answers and host round setup.
+- [ ] Estimate It, Category Clash and Name That Stack Trace.
+
+Trivia shipped as the second playable game in decision 0014 while the MILL content pack format
+is still open.
 
 ## Gate
 

@@ -51,7 +51,9 @@ function check(s: RoomState) {
       expect(Number.isInteger(a.hits) && a.hits >= 0).toBe(true);
     }
   }
-  expect(s.phase === 'town' ? s.hotTakes === null : s.game === 'hot-takes').toBe(true);
+  expect(s.phase === 'town'
+    ? s.hotTakes === null && (s.trivia ?? null) === null
+    : (s.game === 'hot-takes' && s.hotTakes !== null) || (s.game === 'trivia' && s.trivia != null)).toBe(true);
   if (s.townEndsAt !== null) expect(s.phase).toBe('town');
   // The room survives being stored and loaded.
   expect(hydrate(JSON.parse(JSON.stringify(s)))).toEqual(s);

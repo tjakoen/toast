@@ -5,8 +5,8 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, voteHost, configureHotTakes, createRoom, disconnect, emote,
-  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
+  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, startTrivia, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
 
@@ -33,10 +33,13 @@ type Msg =
   | { t: 'kick'; id: string }
   | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
+  | { t: 'start_trivia'; game: number }
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
+  | { t: 'set_trivia'; rounds?: number }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
-  | { t: 'vote'; choice: Vote; round: number; serial: number };
+  | { t: 'vote'; choice: Vote; round: number; serial: number }
+  | { t: 'trivia_answer'; choice: number; round: number; serial: number };
 
 interface Attachment {
   playerId: string | null;
@@ -121,10 +124,18 @@ function parse(raw: string): Msg {
     const game = wholeNumber(m.game);
     if (game !== null) return { t: 'start_hot_takes', mode: m.mode, game };
   }
+  if (m.t === 'start_trivia') {
+    const game = wholeNumber(m.game);
+    if (game !== null) return { t: 'start_trivia', game };
+  }
   if (m.t === 'set_game') {
     const mode = m.mode === 'classic' || m.mode === 'split' ? m.mode : undefined;
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
     if (rounds !== null) return { t: 'set_game', mode, rounds };
+  }
+  if (m.t === 'set_trivia') {
+    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
+    if (rounds !== null) return { t: 'set_trivia', rounds };
   }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
@@ -140,6 +151,10 @@ function parse(raw: string): Msg {
     const round = wholeNumber(m.round);
     const serial = wholeNumber(m.game);
     if (round !== null && serial !== null) return { t: 'vote', choice: m.choice, round, serial };
+  }
+  if (m.t === 'trivia_answer') {
+    const choice = wholeNumber(m.choice), round = wholeNumber(m.round), serial = wholeNumber(m.game);
+    if (choice !== null && round !== null && serial !== null) return { t: 'trivia_answer', choice, round, serial };
   }
   throw new Error(`Unknown message: ${raw.slice(0, 80)}`);
 }
@@ -522,15 +537,25 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'start_hot_takes') {
         await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));
       }
+      else if (msg.t === 'start_trivia') {
+        await this.save(startTrivia(s, hostActor, { gameCount: msg.game }));
+      }
       else if (msg.t === 'set_game') {
         await this.save(configureHotTakes(s, hostActor, { mode: msg.mode, rounds: msg.rounds }));
       }
+      else if (msg.t === 'set_trivia') {
+        await this.save(configureTrivia(s, hostActor, { rounds: msg.rounds }));
+      }
       else if (msg.t === 'advance') {
-        await this.save(advanceHotTakes(s, hostActor, { phase: msg.phase, round: msg.round, serial: msg.serial }));
+        const expect = { phase: msg.phase, round: msg.round, serial: msg.serial };
+        if (s.game === 'trivia') await this.save(advanceTrivia(s, hostActor, expect));
+        else await this.save(advanceHotTakes(s, hostActor, expect));
       } else if (msg.t === 'submit_take') {
         await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }));
       } else if (msg.t === 'vote') {
         await this.saveVote(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
+      } else if (msg.t === 'trivia_answer') {
+        await this.saveVote(answerTrivia(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
       }
     } catch (e) {
       // The player sees why; the room carries on.

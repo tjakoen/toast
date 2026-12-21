@@ -519,3 +519,45 @@ describe('a host removes a disconnected seat over the socket', () => {
     expect(h.last('not in the room')).toBeDefined();
   });
 });
+
+describe('a Trivia game through the socket', () => {
+  test('the host starts and configures it, phones answer, and the room scores one round', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    await say(h, { t: 'start_trivia', game: 0 });
+    let s = await stored();
+    expect(s.phase).toBe('lobby');
+    expect(s.game).toBe('trivia');
+    expect(s.hotTakes).toBeNull();
+    await say(h, { t: 'set_trivia', rounds: 3 });
+    expect((await stored()).trivia!.totalRounds).toBe(3);
+    await say(a, { t: 'set_trivia', rounds: 5 });
+    expect((await stored()).trivia!.totalRounds).toBe(3);
+    expect(a.last('Only the host')).toBeDefined();
+    const click = async () => {
+      const now = await stored();
+      await say(h, { t: 'advance', phase: now.phase, round: now.trivia!.round, game: now.trivia!.serial });
+    };
+    await click();
+    s = await stored();
+    expect(s.phase).toBe('prompt');
+    const q = s.trivia!.question!;
+    await click();
+    expect((await stored()).phase).toBe('answer');
+    const serial = (await stored()).trivia!.serial;
+    await say(a, { t: 'trivia_answer', choice: q.answer, round: 1, game: serial });
+    await say(b, { t: 'trivia_answer', choice: (q.answer + 1) % 4, round: 1, game: serial });
+    await sleep(250);
+    expect(a.last('You picked')).toBeDefined();
+    expect(h.last('2 of 2 answered')).toBeDefined();
+    await say(a, { t: 'trivia_answer', choice: q.answer, round: 2, game: serial });
+    expect(a.last('earlier question')).toBeDefined();
+    await click();
+    s = await stored();
+    expect(s.phase).toBe('reveal');
+    expect(s.players.ana!.score).toBe(100);
+    expect(s.players.ben!.score).toBe(0);
+    expect(a.last('You got it!')).toBeDefined();
+  });
+});

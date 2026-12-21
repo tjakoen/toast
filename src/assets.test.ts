@@ -98,3 +98,14 @@ describe('the shipped vendor assets are self-hosted', () => {
     }
   });
 });
+
+describe('the town scene knows every playable building', () => {
+  test('the scene metadata lists both playable circles', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    const meta = /<script type="application\/json" id="town-meta">(.*?)<\/script>/s.exec(scene);
+    expect(meta).not.toBeNull();
+    const parsed = JSON.parse(meta![1]!) as { playable: string[] };
+    expect(parsed.playable).toEqual(['hot-takes', 'trivia']);
+    expect(scene).toContain('class="ring" data-g="trivia"');
+  });
+});

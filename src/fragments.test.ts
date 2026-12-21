@@ -75,7 +75,7 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 });
 
 // Hot Takes host and phone fragments.
-import { advanceHotTakes, disconnect, startHotTakes, submitTake, voteHotTakes } from './room-state.ts';
+import { advanceHotTakes, advanceTrivia, answerTrivia, disconnect, startHotTakes, startTrivia, submitTake, voteHotTakes } from './room-state.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
 import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
@@ -430,5 +430,60 @@ describe('audit screens: final podium, live eligibility and offline seats', () =
     expect(town).toContain('Remove');
     expect(town).toContain('Hot Takes needs at least 3 toasts');
     expect(town).toContain('disabled>Start Hot Takes');
+  });
+});
+
+describe('Trivia screens', () => {
+  test('the town offers Start Trivia and the lobby lets the host set the question count', () => {
+    const town = hostStage(hotTakesRoom('Ana', 'Ben'));
+    expect(town).toContain('value="start_trivia"');
+    expect(town).toContain('Start Trivia');
+    expect(town).toContain('The Oven or The Library');
+    let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 5 });
+    const lobby = hostStage(s);
+    expect(lobby).toContain('Trivia · Round 1 of 5');
+    expect(lobby).toContain('name="t" value="set_trivia"');
+    expect(lobby).toContain('<option value="5" selected>5</option>');
+    expect(lobby).toContain('Start round 1');
+    expect(playerStage(s, 'ana')).toContain('Get ready');
+  });
+  test('the host reads the question and progress, the phone answers, and the reveal marks the right option', () => {
+    let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 3 });
+    s = advanceTrivia(s, HOST);
+    const q = s.trivia!.question!;
+    const hostPrompt = hostStage(s);
+    expect(hostPrompt).toContain(esc(q.text));
+    expect(hostPrompt).not.toContain('class="correct"');
+    expect(playerStage(s, 'ana')).toContain('Answers open in a moment');
+    s = advanceTrivia(s, HOST);
+    expect(hostStage(s)).toContain('0 of 3 answered');
+    const phone = playerStage(s, 'ana');
+    expect(phone).toContain('value="trivia_answer"');
+    expect((phone.match(/class="answer-choice/g) ?? []).length).toBe(4);
+    s = answerTrivia(s, 'ana', q.answer);
+    expect(hostStage(s)).toContain('1 of 3 answered');
+    expect(playerStage(s, 'ana')).toContain(`You picked ${['A', 'B', 'C', 'D'][q.answer]}`);
+    s = advanceTrivia(s, HOST);
+    const hostReveal = hostStage(s);
+    expect(hostReveal).toContain('class="correct"');
+    expect(hostReveal).toContain('<strong class="count">1</strong>');
+    expect(playerStage(s, 'ana')).toContain('You got it!');
+    expect(playerStage(s, 'ben')).toContain('You did not answer');
+    expect(playerStage(s, 'ben')).not.toContain('You got it!');
+  });
+  test('the last Trivia score screen names the winner and returns to town', () => {
+    let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 3 });
+    for (let r = 1; r <= 3; r++) {
+      s = advanceTrivia(s, HOST);
+      const q = s.trivia!.question!;
+      s = advanceTrivia(s, HOST);
+      s = answerTrivia(s, 'ana', q.answer);
+      s = advanceTrivia(s, HOST);
+      s = advanceTrivia(s, HOST);
+    }
+    expect(s.phase).toBe('score');
+    expect(hostStage(s)).toContain('Ana wins with 300!');
+    expect(hostStage(s)).toContain('Back to town');
+    expect(playerStage(s, 'ben')).toContain('Ana wins with 300!');
   });
 });

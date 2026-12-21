@@ -383,3 +383,43 @@ body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list li { font-siz
 body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list .seat-mascot { transform: scale(1.35); transform-origin: center; }
 body.has-arena[data-role="host"] .stage:has(.seat-list) p:not(.take), body.has-arena[data-role="host"] .stage:has(.seat-list) label, body.has-arena[data-role="host"] .stage:has(.seat-list) select { font-size: 1.5rem; }
 body.has-arena[data-role="host"] .stage:has(.seat-list) .eyebrow { font-size: 1.3rem; }
+
+/* Trivia: four options chalked on the host board, four tappable answers on the phone. */
+body.has-arena .stage .trivia-answers {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.8rem; width: 100%; text-align: left;
+}
+body.has-arena .stage .trivia-answers li {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.6rem;
+  border: 1.5px dashed rgb(238 241 230 / 0.35); border-radius: 8px;
+  font-family: var(--hand); font-size: 1.1rem; color: var(--chalk); background: rgb(255 255 255 / 0.04);
+}
+body.has-arena .stage .trivia-answers .letter {
+  flex: none; width: 1.5em; height: 1.5em; display: grid; place-items: center;
+  border: 1.5px solid var(--chalk-gold); border-radius: 50%; color: var(--chalk-gold); font-weight: 700;
+}
+body.has-arena .stage .trivia-answers .opt { flex: 1; }
+body.has-arena .stage .trivia-answers .count { color: var(--chalk-gold); font-size: 1.2em; }
+body.has-arena .stage .trivia-answers li.correct {
+  border-color: var(--chalk-green);
+  background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.22) 0 3px, transparent 3px 9px);
+}
+body.has-arena .stage .trivia-answers li.correct .letter { border-color: var(--chalk-green); color: var(--chalk-green); }
+body.has-arena .stage .answers { display: grid; gap: 8px; width: 100%; }
+body.has-arena .stage .answer-form { margin: 0; display: block; }
+body.has-arena .stage .answer-form .answer-choice {
+  width: 100%; text-align: left; display: flex; gap: 10px; align-items: center;
+  padding: 10px 14px; font-family: var(--hand); font-weight: 700; font-size: 1.05rem;
+  background: none; color: var(--chalk); border: 2.5px solid var(--chalk);
+  border-radius: var(--wobble); box-shadow: none; cursor: pointer;
+}
+body.has-arena .stage .answer-form .answer-choice b {
+  flex: none; width: 1.6em; height: 1.6em; display: grid; place-items: center;
+  border: 2px solid var(--chalk-gold); border-radius: 50%; color: var(--chalk-gold);
+}
+body.has-arena .stage .answer-form .answer-choice.selected {
+  background: repeating-linear-gradient(-45deg, rgb(246 217 138 / 0.25) 0 3px, transparent 3px 9px);
+  border-color: var(--chalk-gold); color: var(--chalk-gold);
+}
+body.has-arena .stage .answer-form .answer-choice:focus-visible { outline: 2px solid var(--chalk-gold); outline-offset: 2px; }
+@media (max-width: 699px) { body.has-arena .stage .trivia-answers { grid-template-columns: 1fr; } }

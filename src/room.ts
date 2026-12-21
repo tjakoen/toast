@@ -256,7 +256,7 @@ export class RoomDO extends DurableObject<Env> {
     }
   }
 
-  private async save(next: RoomState, coalesceJoin = false) {
+  private async save(next: RoomState, coalesce = false) {
     this.state = next;
     this.dirty = false;
     this.lastPut = Date.now();
@@ -264,8 +264,9 @@ export class RoomDO extends DurableObject<Env> {
     await this.ctx.storage.put('state', next);
     await this.syncAlarm(next);
     const sockets = this.ctx.getWebSockets();
-    if (coalesceJoin && sockets.length > IMMEDIATE_FANOUT) {
-      // A crowd joining at once would otherwise send one full screen per joiner to every screen.
+    if (coalesce && sockets.length > IMMEDIATE_FANOUT) {
+      // A crowd joining or leaving at once would otherwise send one full screen per event to
+      // every screen.
       this.queueFullPush();
       return;
     }
@@ -321,7 +322,14 @@ export class RoomDO extends DurableObject<Env> {
     this.viewTimer = false;
     const s = this.state;
     if (!s) return;
-    await Promise.all(this.ctx.getWebSockets().map((ws) => this.push(ws, s)));
+    // A vote burst only changes the host's live count; each voter already got their own view.
+    // Phones see the answers and the tally together at the reveal, so pushing them every vote
+    // was pure cost in a crowd.
+    const hosts = this.ctx.getWebSockets().filter((ws) => {
+      const a = attachment(ws);
+      return a.surface === 'host' && !a.revoked && !!a.hostKey && a.hostKey === s.hostKey;
+    });
+    await Promise.all(hosts.map((ws) => this.push(ws, s)));
   }
 
   // Walking and emoting change the room many times a second. The rules run at once, but the screens
@@ -378,8 +386,10 @@ export class RoomDO extends DurableObject<Env> {
         // the comparison, or every frame would differ.
         const key = body.replace(/data-now="\d+"/g, '');
         if (this.lastSent.get(ws) === key) continue;
-        this.lastSent.set(ws, key);
         ws.send(body);
+        // Mark it sent only after the send succeeded, so a send that throws is retried next tick
+        // instead of leaving that screen stuck on an old view.
+        this.lastSent.set(ws, key);
       } catch {
         // A socket that just closed is skipped.
       }
@@ -625,7 +635,7 @@ export class RoomDO extends DurableObject<Env> {
         }
       }
     }
-    if (next !== s) await this.save(next);
+    if (next !== s) await this.save(next, true);
   }
 }
 

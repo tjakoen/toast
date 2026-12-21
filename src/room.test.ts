@@ -589,3 +589,28 @@ describe('a phase timer advances the game without the host', () => {
     expect(env.ctx.storage.alarm).toBeNull();
   });
 });
+
+describe('auto reveal over the socket', () => {
+  test('the last Trivia answer reveals and pushes the result to every phone', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    await say(h, { t: 'start_trivia', game: 0 });
+    await say(h, { t: 'set_auto_reveal', on: true });
+    const click = async () => {
+      const now = await stored();
+      await say(h, { t: 'advance', phase: now.phase, round: now.trivia!.round, game: now.trivia!.serial });
+    };
+    await click();
+    await click();
+    const serial = (await stored()).trivia!.serial;
+    await say(a, { t: 'trivia_answer', choice: 0, round: 1, game: serial });
+    expect((await stored()).phase).toBe('answer');
+    await say(b, { t: 'trivia_answer', choice: 1, round: 1, game: serial });
+    expect((await stored()).phase).toBe('reveal');
+    await sleep(50);
+    expect(a.last('Correct answer:')).toBeDefined();
+    expect(b.last('Correct answer:')).toBeDefined();
+    expect(h.last('class="correct"')).toBeDefined();
+  });
+});

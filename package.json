@@ -28,7 +28,8 @@
     "games:doc": "bun run tools/games-doc.ts",
     "screens": "bun run tools/screens.ts",
     "playtest:crowd": "SIZES=150 bun run tools/playtest.ts",
-    "a11y": "bun run tools/a11y.ts"
+    "a11y": "bun run tools/a11y.ts",
+    "e2e:trivia": "bun run tools/e2e-trivia.ts"
   },
   "dependencies": {
     "@tjakoen/grain": "^0.1.49",

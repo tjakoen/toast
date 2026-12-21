@@ -157,7 +157,9 @@ function advanceForm(state: RoomState, label: string): string {
 /** Host switch for the phase timer. On by default; off means only the host button moves the game. */
 function autoForm(state: RoomState): string {
   const on = state.autoAdvance !== false;
-  return `<form ws-send class="chalk-form auto-form" aria-label="Auto advance"><input type="hidden" name="t" value="set_auto"><label>Auto-advance <select name="on" onchange="this.form.requestSubmit()"><option value="1"${on ? ' selected' : ''}>On</option><option value="0"${on ? '' : ' selected'}>Off</option></select></label></form>`;
+  const reveal = state.autoReveal === true;
+  return `<form ws-send class="chalk-form auto-form" aria-label="Auto advance"><input type="hidden" name="t" value="set_auto"><label>Auto-advance <select name="on" onchange="this.form.requestSubmit()"><option value="1"${on ? ' selected' : ''}>On</option><option value="0"${on ? '' : ' selected'}>Off</option></select></label></form>
+    <form ws-send class="chalk-form auto-form" aria-label="Auto reveal"><input type="hidden" name="t" value="set_auto_reveal"><label>Reveal when all voted <select name="on" onchange="this.form.requestSubmit()"><option value="1"${reveal ? ' selected' : ''}>On</option><option value="0"${reveal ? '' : ' selected'}>Off</option></select></label></form>`;
 }
 
 const ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;

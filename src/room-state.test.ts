@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
+import { PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -1019,5 +1019,44 @@ describe('phase timers and auto advance', () => {
     s = autoAdvance(s, s.phaseEndsAt!);
     expect(s.phase).toBe('prompt');
     expect(s.trivia!.round).toBe(2);
+  });
+});
+
+describe('auto reveal when every eligible player has voted', () => {
+  test('Hot Takes reveals on the last vote, only when the host turned it on', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+    s = advanceHotTakes(s, HOST, undefined, 1000);
+    s = advanceHotTakes(s, HOST, undefined, 2000);
+    s = setAutoReveal(s, HOST, true);
+    expect(() => setAutoReveal(s, OTHER, true)).toThrow('Only the host');
+    s = voteHotTakes(s, 'ana', 'agree');
+    s = voteHotTakes(s, 'ben', 'agree');
+    expect(autoReveal(s, 3000)).toBe(s);
+    s = voteHotTakes(s, 'carla', 'disagree');
+    const revealed = autoReveal(s, 3000);
+    expect(revealed.phase).toBe('reveal');
+    expect(revealed.players.ana!.score).toBe(100);
+    expect(revealed.players.carla!.score).toBe(150);
+    expect(revealed.phaseEndsAt).toBe(3000 + PHASE_SECONDS.reveal * 1000);
+    const off = { ...s, autoReveal: false };
+    expect(autoReveal(off, 3000)).toBe(off);
+  });
+  test('Split Decision does not wait for the author and Trivia reveals the same way', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'split', { rounds: 1 });
+    s = advanceHotTakes(s, HOST);
+    s = submitTake(s, 'ana', 'Tabs over spaces.');
+    s = setAutoReveal(s, HOST, true);
+    s = voteHotTakes(s, 'ben', 'agree');
+    expect(autoReveal(s, 4000).phase).toBe('reveal');
+    let t = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    t = advanceTrivia(t, HOST);
+    t = advanceTrivia(t, HOST);
+    t = setAutoReveal(t, HOST, true);
+    t = answerTrivia(t, 'ana', 0);
+    expect(autoReveal(t, 5000)).toBe(t);
+    t = answerTrivia(t, 'ben', 1);
+    const revealed = autoReveal(t, 5000);
+    expect(revealed.phase).toBe('reveal');
+    expect(revealed.trivia!.result!.counts.reduce((a, b) => a + b, 0)).toBe(2);
   });
 });

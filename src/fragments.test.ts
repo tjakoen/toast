@@ -503,3 +503,10 @@ test('the host lobby has an auto-advance switch that reflects the room state', (
   const noTimer = { ...t, phaseEndsAt: null };
   expect(hostStage(noTimer)).toContain('data-phase-ends=""');
 });
+
+test('the host lobby has an auto-reveal switch and it defaults off', () => {
+  const s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  expect(hostStage(s)).toContain('name="t" value="set_auto_reveal"');
+  expect(hostStage(s)).toContain('Reveal when all voted <select name="on" onchange="this.form.requestSubmit()"><option value="1">On</option><option value="0" selected>Off</option>');
+  expect(hostStage({ ...s, autoReveal: true })).toContain('<option value="1" selected>On</option>');
+});

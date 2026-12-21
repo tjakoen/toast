@@ -37,6 +37,7 @@ bun run screens    # screenshot every screen into artifacts/runs/
 bun run games:doc  # regenerate docs/games.md from src/games.ts
 bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwright)
 bun run e2e:game  # host plus 3 phones play Hot Takes classic and Split Decision
+bun run e2e:trivia # host plus 2 phones play three Trivia questions and return to town
 bun run a11y       # axe-core audit of the main pages, town and Trivia screens
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
 bun run plans      # proof check, lints the plans

@@ -189,6 +189,8 @@ export interface RoomState {
   autoAdvance?: boolean;
   /** When the current game phase advances by itself (epoch ms), or null while no timer is running. */
   phaseEndsAt?: number | null;
+  /** Whether an answer phase reveals as soon as every online eligible player has answered or voted. Off by default. */
+  autoReveal?: boolean;
 }
 
 /** Who each player voted to make the next host, by voter id. */
@@ -213,7 +215,7 @@ export function createRoom(code: string, hostKey: string | null = null): RoomSta
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     counter: 0, lastBump: null, hotTakes: null, trivia: null, townEndsAt: null, electionDueAt: null,
-    autoAdvance: true, phaseEndsAt: null,
+    autoAdvance: true, phaseEndsAt: null, autoReveal: false,
   };
 }
 
@@ -257,6 +259,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     electionDueAt: stored.electionDueAt ?? null,
     autoAdvance: stored.autoAdvance ?? true,
     phaseEndsAt: stored.phaseEndsAt ?? null,
+    autoReveal: stored.autoReveal ?? false,
   };
 }
 
@@ -494,6 +497,41 @@ export function setAutoAdvance(state: RoomState, actor: HostActor, on: boolean, 
   const next = { ...state, autoAdvance: on };
   if (!on) return { ...next, phaseEndsAt: null };
   return withDeadline(next, now);
+}
+
+/** Whether every online player who may answer the current phase has answered it. */
+export function allAnswered(state: RoomState): boolean {
+  if (state.phase !== 'answer') return false;
+  const online = Object.values(state.players).filter((p) => p.online);
+  if (online.length === 0) return false;
+  if (state.game === 'hot-takes' && state.hotTakes) {
+    const game = state.hotTakes;
+    const eligible = game.mode === 'split' ? online.filter((p) => p.id !== game.authorId) : online;
+    return eligible.length > 0 && eligible.every((p) => ownValue(game.votes, p.id) !== undefined);
+  }
+  if (state.game === 'trivia' && state.trivia) {
+    const game = state.trivia;
+    return online.every((p) => ownValue(game.answers, p.id) !== undefined);
+  }
+  return false;
+}
+
+/** Turn auto-reveal on or off: when on, the reveal happens as soon as everyone eligible has voted. */
+export function setAutoReveal(state: RoomState, actor: HostActor, on: boolean): RoomState {
+  requireHost(state, actor);
+  return { ...state, autoReveal: on };
+}
+
+/** The last eligible vote arrived and the host turned auto-reveal on: move to the reveal. */
+export function autoReveal(state: RoomState, now?: number): RoomState {
+  if (state.autoReveal !== true || state.phase !== 'answer' || !allAnswered(state)) return state;
+  try {
+    if (state.game === 'hot-takes') return stepHotTakes(state, now);
+    if (state.game === 'trivia') return stepTrivia(state, now);
+  } catch {
+    return state;
+  }
+  return state;
 }
 
 /** The phase clock ran out: move the game on as the host's button would. Pure and clockless. */

@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, startTrivia, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -37,6 +37,7 @@ type Msg =
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
   | { t: 'set_trivia'; rounds?: number }
   | { t: 'set_auto'; on: boolean }
+  | { t: 'set_auto_reveal'; on: boolean }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
   | { t: 'vote'; choice: Vote; round: number; serial: number }
@@ -141,6 +142,11 @@ function parse(raw: string): Msg {
     const raw = m.on;
     const on = raw === true || raw === '1' || raw === 'on' ? true : raw === false || raw === '0' || raw === 'off' ? false : null;
     if (on !== null) return { t: 'set_auto', on };
+  }
+  if (m.t === 'set_auto_reveal') {
+    const raw = m.on;
+    const on = raw === true || raw === '1' || raw === 'on' ? true : raw === false || raw === '0' || raw === 'off' ? false : null;
+    if (on !== null) return { t: 'set_auto_reveal', on };
   }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
@@ -583,6 +589,10 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'set_auto') {
         await this.save(setAutoAdvance(s, hostActor, msg.on, Date.now()));
       }
+      else if (msg.t === 'set_auto_reveal') {
+        const next = setAutoReveal(s, hostActor, msg.on);
+        await this.save(autoReveal(next, Date.now()));
+      }
       else if (msg.t === 'advance') {
         const expect = { phase: msg.phase, round: msg.round, serial: msg.serial };
         const at = Date.now();
@@ -591,9 +601,15 @@ export class RoomDO extends DurableObject<Env> {
       } else if (msg.t === 'submit_take') {
         await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }, Date.now()));
       } else if (msg.t === 'vote') {
-        await this.saveVote(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
+        const next = voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial });
+        const revealed = autoReveal(next, Date.now());
+        if (revealed !== next) await this.save(revealed);
+        else await this.saveVote(next, ws);
       } else if (msg.t === 'trivia_answer') {
-        await this.saveVote(answerTrivia(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
+        const next = answerTrivia(s, pid, msg.choice, { round: msg.round, serial: msg.serial });
+        const revealed = autoReveal(next, Date.now());
+        if (revealed !== next) await this.save(revealed);
+        else await this.saveVote(next, ws);
       }
     } catch (e) {
       // The player sees why; the room carries on.

@@ -31,6 +31,9 @@ describe('the live Worker', () => {
     for (const page of ['/host.html', '/play.html', '/town/town.js', '/town/arena.js', '/town/town-scene.html']) {
       expect((await fetch(`${BASE}${page}`)).status).toBe(200);
     }
+    for (const asset of ['/fonts/redaction-400.woff2', '/fonts/redaction-70-400.woff2', '/vendor/htmx.min.js', '/vendor/htmx-ws.js', '/vendor/grain/styles/variables.css']) {
+      expect((await fetch(`${BASE}${asset}`)).status).toBe(200);
+    }
   });
 });
 

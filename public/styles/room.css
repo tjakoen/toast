@@ -92,7 +92,7 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
   from { opacity: 0; transform: translateY(18px) scale(0.97) rotate(-0.35deg); filter: brightness(1.6); }
   to { opacity: 1; transform: rotate(-0.35deg); filter: none; }
 }
-@media (prefers-reduced-motion: reduce) { body.has-arena .stage { animation: none; } }
+@media (prefers-reduced-motion: reduce) { body.has-arena .stage, body.has-arena .stage * { animation: none !important; transition: none !important; } }
 
 /* The Appearance control sits on the bakery shelf, not over the board. */
 body.has-arena .toast-appearance { position: fixed; right: 14px; top: 40px; z-index: 5; }
@@ -251,6 +251,10 @@ body.has-arena .stage .leaderboard li { background-image: radial-gradient(circle
 /* The seats: names chalked on, each with its little toast. */
 body.has-arena .stage .seat-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; padding: 0; margin: 0; list-style: none; }
 body.has-arena .stage .seat-list li { gap: 14px; background: none; border: 0; border-bottom: 2px dotted rgb(238 241 230 / 0.4); border-radius: 0; padding: 2px 6px; }
+body.has-arena .stage .kick-form { display: inline-flex; margin: 0; }
+body.has-arena .stage .seat-list .kick { font-size: 0.72em; padding: 1px 10px; color: var(--chalk-red); border-color: var(--chalk-red); }
+body.has-arena .stage .winner { font-family: var(--hand); font-weight: 700; font-size: 1.7em; color: var(--chalk-gold); margin: 0; }
+body.has-arena .stage button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Buttons: chalk outlines that fill in when pressed, never candy. */
 body.has-arena .stage button:not(.vote) {
@@ -314,11 +318,9 @@ body.has-arena[data-role="host"] .stage {
   border: 0; border-image: none; background: none; box-shadow: none; filter: url(#chalk); transform: none;
   padding: calc(var(--slate-w) * 0.03) calc(var(--slate-w) * 0.035) calc(var(--slate-w) * 0.045);
   font-size: 1rem;
-  gap: 0.5em; align-content: safe center;
+  gap: 0.3rem; align-content: safe center;
 }
 body.has-arena[data-role="host"] .stage::before, body.has-arena[data-role="host"] .stage::after { content: none; display: none; }
-body.has-arena[data-role="host"] .stage .take { font-size: 2.1em; }
-body.has-arena[data-role="host"] .stage h2 { font-size: 1.7em; }
 body.has-arena[data-role="host"] { --bw: 100vw; }
 @media (prefers-reduced-motion: no-preference) { body.has-arena[data-role="host"] .stage { animation: chalk-in 0.5s ease-out both; } }
 @keyframes chalk-in { from { opacity: 0; } to { opacity: 1; } }
@@ -340,25 +342,19 @@ body.has-arena[data-role="host"]::after { display: none; }
 body.has-arena[data-role="play"]::after { display: none; }
 /* The page's rem is the board's size on the host, so every line of chalk grows with the room. */
 html:has(body.has-arena[data-role="host"]) { font-size: calc(var(--slate-w, 720px) / 36 * var(--fit, 1)); }
-body.has-arena[data-role="host"] .stage .eyebrow { font-size: 0.95rem; }
-body.has-arena[data-role="host"] .stage h2 { font-size: 2.3rem; }
-body.has-arena[data-role="host"] .stage .take { font-size: 3rem; line-height: 1.15; }
 /* Everything on the host's board is read from across a room, so the small print is not small. */
-body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.5rem; }
+body.has-arena[data-role="host"] .stage h2 { font-size: 2.3rem; }
+body.has-arena[data-role="host"] .stage .take { font-size: 2.5rem; line-height: 1.15; }
 body.has-arena[data-role="host"] .stage p:not(.take) { font-size: 1.3rem; }
 body.has-arena[data-role="host"] .stage .eyebrow { font-size: 1.15rem; }
 body.has-arena[data-role="host"] .stage button:not(.vote) { font-size: 1.4rem; }
 body.has-arena[data-role="host"] .stage .leaderboard li { font-size: 1.6rem; }
-body.has-arena[data-role="host"] .stage .take { font-size: 2.5rem; }
 body.has-arena[data-role="host"] .stage .bars { gap: 0.35rem; }
-body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; }
-body.has-arena[data-role="host"] .stage { gap: 0.3rem; }
-body.has-arena[data-role="host"] .stage .bar { text-shadow: 0 0 3px #1d2c22, 0 0 6px #1d2c22, 0 1px 0 #1d2c22; font-weight: 700; }
+body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; font-weight: 800; text-shadow: 0 0 2px #13201a, 0 0 5px #13201a, 0 0 9px #13201a, 0 1px 0 #13201a; }
+body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.45rem; color: #FFFFFF; }
 /* The hatching fills the bar behind its words, never over them. */
 body.has-arena .stage .bar { position: relative; isolation: isolate; }
 body.has-arena .stage .bar::before { z-index: -1; }
-body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.75rem; }
-body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.45rem; }
 body.has-arena[data-role="host"] .stage:has(.bars) > h2 { display: none; }
 body.has-arena[data-role="host"] .stage:has(.bars) .take { font-size: 2.3rem; }
 
@@ -382,8 +378,6 @@ body.board-full .fsbtn { top: 14px; z-index: 80; }
 body.has-arena .stage .seat-list .seat-mascot { margin-right: 8px; }
 body.has-arena .stage .seat-list li > span { text-align: left; min-width: 0; padding-left: 4px; }
 
-/* The vote labels are chalk-white with a dark halo, so they read over the hatching on a projector. */
-body.has-arena[data-role="host"] .stage .bar { color: #FFFFFF; font-weight: 800; text-shadow: 0 0 2px #13201a, 0 0 5px #13201a, 0 0 9px #13201a, 0 1px 0 #13201a; }
 /* The lobby is read from across a room too: the roster and the settings fill the slate like the take does. */
 body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list li { font-size: 1.7rem; }
 body.has-arena[data-role="host"] .stage:has(.seat-list) .seat-list .seat-mascot { transform: scale(1.35); transform-origin: center; }

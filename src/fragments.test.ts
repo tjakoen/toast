@@ -396,3 +396,39 @@ describe('the chalkboard in the bakery', () => {
     expect(html).toContain('chalk-lineup warn');
   });
 });
+
+describe('audit screens: final podium, live eligibility and offline seats', () => {
+  test('the last score screen names the winner and heads back to town', () => {
+    let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+    s = advanceHotTakes(s, HOST);
+    expect(s.phase).toBe('prompt');
+    expect(hostStage(s)).not.toContain('Back to town');
+    s = advanceHotTakes(s, HOST);
+    s = voteHotTakes(s, 'ana', 'agree');
+    s = voteHotTakes(s, 'ben', 'agree');
+    s = voteHotTakes(s, 'carla', 'disagree');
+    s = advanceHotTakes(s, HOST);
+    s = advanceHotTakes(s, HOST);
+    expect(s.phase).toBe('score');
+    expect(hostStage(s)).toContain('Back to town');
+    expect(hostStage(s)).toContain('wins with');
+    expect(playerStage(s, 'ana')).toContain('wins with');
+  });
+  test('the answer counter ignores offline players so it can reach its total', () => {
+    let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+    s = advanceHotTakes(s, HOST);
+    s = advanceHotTakes(s, HOST);
+    s = voteHotTakes(s, 'ana', 'agree');
+    s = disconnect(s, 'carla');
+    expect(hostStage(s)).toContain('1 of 2 voted');
+  });
+  test('an offline seat gets a Remove button in the host lobby, and too few players disables start', () => {
+    let s = hotTakesRoom('Ana', 'Ben');
+    s = disconnect(s, 'ben');
+    const town = hostStage(s);
+    expect(town).toContain('name="t" value="kick"');
+    expect(town).toContain('Remove');
+    expect(town).toContain('Hot Takes needs at least 3 toasts');
+    expect(town).toContain('disabled>Start Hot Takes');
+  });
+});

@@ -436,3 +436,86 @@ describe('the Worker', () => {
     expect((await call('/room/abc/ws')).status).toBe(200);
   });
 });
+
+describe('the host vote is durable and clears cleanly', () => {
+  test('the host grace window uses a storage alarm, opens the vote, and closes on return', async () => {
+    (room as unknown as { env: Record<string, string> }).env.HOST_GRACE_MS = '20';
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    // No hidden host-vote fragment is pushed while no election exists.
+    expect(a.sent.join('')).not.toContain('id="host-vote"');
+    h.close(1000, 'bye');
+    await room.webSocketClose(h as never);
+    let s = await stored();
+    expect(s.electionDueAt).not.toBeNull();
+    expect(env.ctx.storage.alarm).toBe(s.electionDueAt);
+    expect(a.sent.join('')).not.toContain('id="host-vote"');
+    await sleep(30);
+    await room.alarm();
+    s = await stored();
+    expect(s.election).toEqual({ since: expect.any(Number), votes: {} });
+    expect(a.last('id="host-vote"')).toBeDefined();
+    const back = await host();
+    s = await stored();
+    expect(s.election).toBeNull();
+    expect(s.electionDueAt).toBeNull();
+    expect(env.ctx.storage.alarm).toBeNull();
+    expect(a.last('id="host-vote"')).toContain('hidden');
+    expect(back.last('Walk the town')).toBeDefined();
+  });
+  test('a winner gets the key, the room keeps the host-away banner, and a fresh grace window starts', async () => {
+    (room as unknown as { env: Record<string, string> }).env.HOST_GRACE_MS = '10';
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    const c = await player('Cy', 'cy');
+    h.close(1000, 'bye');
+    await room.webSocketClose(h as never);
+    await sleep(20);
+    await room.alarm();
+    await say(a, { t: 'vote_host', candidate: 'ben' });
+    await say(b, { t: 'vote_host', candidate: 'ben' });
+    const s = await stored();
+    expect(s.election).toBeNull();
+    expect(s.electionDueAt).not.toBeNull();
+    expect(env.ctx.storage.alarm).toBe(s.electionDueAt);
+    expect(b.last('id="host-promo"')).toBeDefined();
+    expect(c.last('The host screen is offline')).toBeDefined();
+    expect(c.last('id="host-away"')).not.toMatch(/id="host-away"[^>]*hidden/);
+  });
+  test('a disconnect that completes a host vote handover does it without waiting for another vote', async () => {
+    (room as unknown as { env: Record<string, string> }).env.HOST_GRACE_MS = '10';
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    const b = await player('Ben', 'ben');
+    const c = await player('Cy', 'cy');
+    const d = await player('Dee', 'dee');
+    h.close(1000, 'bye');
+    await room.webSocketClose(h as never);
+    await sleep(20);
+    await room.alarm();
+    await say(a, { t: 'vote_host', candidate: 'ben' });
+    await say(c, { t: 'vote_host', candidate: 'ben' });
+    expect((await stored()).election).not.toBeNull();
+    d.close(1000, 'bye');
+    await room.webSocketClose(d as never);
+    const s = await stored();
+    expect(s.election).toBeNull();
+    expect(s.hostId).toBe('ben');
+    expect(b.last('id="host-promo"')).toBeDefined();
+  });
+});
+
+describe('a host removes a disconnected seat over the socket', () => {
+  test('only the host can do it and the name is free again', async () => {
+    const h = await host();
+    const b = await player('Ben', 'ben');
+    b.close(1000, 'bye');
+    await room.webSocketClose(b as never);
+    expect((await stored()).players.ben!.online).toBe(false);
+    await say(h, { t: 'kick', id: 'ben' });
+    expect((await stored()).players.ben).toBeUndefined();
+    await say(h, { t: 'kick', id: 'nobody' });
+    expect(h.last('not in the room')).toBeDefined();
+  });
+});

@@ -36,7 +36,7 @@ body.customizing #look-x { display: block; }
   flex: 1; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--toast-wood-edge, #3E2414);
   font: 400 17px Redaction, Georgia, serif; cursor: pointer; color: #3B2414;
 }
-.tm-primary, body.customizing #join-form button[type="submit"] { background: var(--toast-matcha, #5BAA4A); color: #fff; box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); }
+.tm-primary, body.customizing #join-form button[type="submit"] { background: var(--toast-matcha, #5BAA4A); color: var(--toast-wood-edge, #3E2414); box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); }
 .tm-secondary, body.customizing #look-cancel { background: var(--toast-trim, #D9B25C); }
 body.customizing #joins { border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box; padding: 16px; width: auto; height: auto; margin: 0; }
 body.customizing #join-form .picker { margin: 4px 0 10px; }

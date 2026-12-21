@@ -212,7 +212,7 @@ try {
 
   // Play the game out and land back in town.
   for (let i = 0; i < 60 && !(await inTown(host)); i++) {
-    for (const label of ['Start round 1', 'Open voting', 'Reveal result', 'Show scores', 'Finish game']) {
+    for (const label of ['Start round 1', 'Open voting', 'Reveal result', 'Show scores', 'Back to town']) {
       const b = host.locator('#stage button', { hasText: label }).first();
       if (await b.count()) { await b.click({ timeout: 3000 }).catch(() => {}); break; }
     }

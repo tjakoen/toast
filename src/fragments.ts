@@ -161,8 +161,19 @@ function seatList(state: RoomState): string {
   const seats = Object.values(state.players);
   if (seats.length === 0) return '<p class="muted">The first toast hasn’t arrived yet.</p>';
   return `<ul class="seat-list" aria-label="Players">${seats.map((player) =>
-    `<li>${seatMascot(state.theme)}<span><strong>${esc(player.name)}</strong><small>${player.online ? 'Ready' : 'Disconnected'}</small></span></li>`,
+    `<li>${seatMascot(state.theme)}<span><strong>${esc(player.name)}</strong><small>${player.online ? 'Ready' : 'Disconnected'}</small></span>${player.online ? '' : `<form ws-send class="kick-form"><input type="hidden" name="t" value="kick"><input type="hidden" name="id" value="${esc(player.id)}"><button type="submit" class="kick" aria-label="Remove ${esc(player.name)}">Remove</button></form>`}</li>`,
   ).join('')}</ul>`;
+}
+
+/** The winner line shown on the final score screen, including a tie. */
+function winnerLine(state: RoomState): string {
+  const players = Object.values(state.players);
+  if (!players.length) return '';
+  const top = [...players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name))[0]!;
+  const tied = players.filter((p) => p.score === top.score);
+  if (top.score <= 0) return '';
+  if (tied.length > 1) return `<p class="winner" role="status">It’s a tie: ${tied.map((p) => esc(p.name)).join(' and ')} at ${fmtPoints(top.score)}!</p>`;
+  return `<p class="winner" role="status">${esc(top.name)} wins with ${fmtPoints(top.score)}!</p>`;
 }
 
 /**
@@ -205,13 +216,16 @@ export function hostStage(state: RoomState): string {
   const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}">`;
   if (state.game !== 'hot-takes' || !game) {
     const online = Object.values(state.players).filter((p) => p.online).length;
+    const minPlayers = specOf('hot-takes').players.min;
+    const canStart = online >= minPlayers;
+    const startNote = canStart ? '' : `<p class="muted">Hot Takes needs at least ${minPlayers} toasts in town to start. ${minPlayers - online} more to go.</p>`;
     const vote = state.townEndsAt === null
       ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary">Start the vote</button></form>`
       : `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_skip"><button type="submit" class="primary">Start the winning game now</button></form>`;
     return `${open}
       <p class="eyebrow">Host controls</p>
       <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
-      <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Everyone walks into a glowing circle to vote; the leading game starts when the clock runs out.`}</p>
+      <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. The Oven is the only game ready right now: stand in its glowing circle to vote, or pick Hot Takes below.`}</p>
       ${vote}
       ${seatList(state)}
       <form ws-send class="theme-form">
@@ -224,9 +238,10 @@ export function hostStage(state: RoomState): string {
         <button type="submit">Apply theme</button>
       </form>
       <p class="eyebrow">Or pick for the room</p>
+      ${startNote}
       <div class="actions">
-        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Hot Takes</button></form>
-        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit">Start Split Decision</button></form>
+        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit"${canStart ? '' : ' disabled'}>Start Hot Takes</button></form>
+        <form ws-send><input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="split"><input type="hidden" name="game" value="${state.gameCount}"><button type="submit"${canStart ? '' : ' disabled'}>Start Split Decision</button></form>
       </div>
     </div>`;
   }
@@ -273,10 +288,10 @@ export function hostStage(state: RoomState): string {
     </div>`;
   }
   if (state.phase === 'answer') {
-    const voted = Object.keys(game.votes).length;
-    const eligible = game.mode === 'split'
-      ? Math.max(Object.keys(state.players).length - 1, 0)
-      : Object.keys(state.players).length;
+    const online = Object.values(state.players).filter((p) => p.online && (game.mode !== 'split' || p.id !== game.authorId));
+    const eligibleIds = new Set(online.map((p) => p.id));
+    const voted = Object.keys(game.votes).filter((id) => eligibleIds.has(id)).length;
+    const eligible = online.length;
     return `${open}
       ${head}
       <h2>The take</h2>
@@ -317,8 +332,9 @@ export function hostStage(state: RoomState): string {
   return `${open}
     ${head}
     <h2>Scores</h2>
+    ${next ? '' : winnerLine(state)}
     ${scoreboard(state)}
-    ${advanceForm(state, next ? `Next take (${game.round + 1} of ${game.totalRounds})` : 'Finish game')}
+    ${advanceForm(state, next ? `Next take (${game.round + 1} of ${game.totalRounds})` : 'Back to town')}
   </div>`;
 }
 
@@ -433,12 +449,14 @@ export function playerStage(state: RoomState, pid: string | null): string {
       <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     </div>`;
   }
+  const last = game.round >= game.totalRounds;
   return `${open}
     ${head}
     <h2>Scores</h2>
+    ${last ? winnerLine(state) : ''}
     ${scoreboard(state, me.id)}
     <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
-    <p class="muted">${game.round < game.totalRounds ? 'Next take coming up.' : 'Last round done, waiting for the host.'}</p>
+    <p class="muted">${last ? 'Last round done. Waiting for the host to head back to town.' : 'Next take coming up.'}</p>
   </div>`;
 }
 

@@ -3,7 +3,7 @@
 //
 //   bun run e2e:game
 //
-// The pages load htmx and the ws extension from jsdelivr, so this needs network access.
+// The pages load htmx and the ws extension from the bundled /vendor files, so this needs no network.
 
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from 'playwright';
@@ -159,14 +159,14 @@ try {
   );
 
   // A rejected automatic reconnect after joining must bring the join form back, then let the
-  // phone recover with its own saved id.
-  const benPid = await phones[1]!.evaluate(() => localStorage.getItem('toast:pid'));
+  // phone recover with its own saved id. A fresh id with Ana's name is refused by the name check
+  // before any seat secret is considered.
   const anaPid = await phones[0]!.evaluate(() => localStorage.getItem('toast:pid'));
-  if (!benPid || !anaPid) throw new Error('missing saved player ids');
+  if (!anaPid) throw new Error('missing saved player id');
   await phones[0]!.evaluate((badPid) => {
     (document.getElementById('auto-pid') as HTMLInputElement).value = badPid;
     document.body.dispatchEvent(new Event('htmx:wsOpen'));
-  }, benPid);
+  }, 'other-' + Date.now());
   await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('already here'));
   check(await phones[0]!.locator('#join-form').isVisible(), 'a rejected automatic rejoin after joining brings the join form back');
   await phones[0]!.evaluate((pid) => {
@@ -247,7 +247,7 @@ try {
       check(score?.includes('150') ?? false, 'minority voter Carla has 150 after round 1');
     }
   }
-  await hostClick(host, 'Finish game');
+  await hostClick(host, 'Back to town');
   await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   const classicTotal = await phones[0]!.locator('.your-score').textContent();
@@ -299,7 +299,7 @@ try {
       check(score?.includes('1000') ?? false, 'Ben refreshed mid-game and kept his 1000 points');
     }
   }
-  await hostClick(host, 'Finish game');
+  await hostClick(host, 'Back to town');
   await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   const splitTotal = await phones[0]!.locator('.your-score').textContent();

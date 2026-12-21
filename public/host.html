@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TOAST: host screen</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/variables.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
+<link rel="stylesheet" href="vendor/grain/styles/variables.css">
+<link rel="stylesheet" href="vendor/grain/styles/global.css">
+<link rel="stylesheet" href="vendor/grain/styles/grain.css">
 <link rel="stylesheet" href="styles/toast.css">
 <link rel="stylesheet" href="styles/oven.css">
 <link rel="stylesheet" href="styles/bakery.css"><link rel="stylesheet" href="styles/room.css"><link rel="stylesheet" href="styles/room-kit.css">
 <script src="styles/appearance.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
+<script src="vendor/htmx.min.js" defer></script>
+<script src="vendor/htmx-ws.js" defer></script>
 <script src="town/sfx.js" defer></script>
 <script src="town/camera.js" defer></script>
 <script src="town/town.js" defer></script>
@@ -49,12 +49,12 @@
   .leaderboard { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; font-size: 20px; width: 100%; }
   .leaderboard li.you, .you { color: var(--color-accent); }
   .status { font-size: 20px; color: var(--ink); }
-  #toast-error { color: var(--toast-jam); font-weight: 700; }
+  #toast-error { color: var(--toast-danger-ink, #7A1F12); background: var(--paper); border: 2px solid var(--toast-danger-ink, #7A1F12); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
   #toast-error:empty { display: none; }
   #start { display: grid; gap: 12px; max-width: 420px; }
   #start > button { justify-self: start; }
   #start[hidden] { display: none; }
-  #start-error { color: var(--toast-jam); font-weight: 700; }
+  #start-error { color: var(--toast-danger-ink, #7A1F12); font-weight: 700; }
   #start-error:empty { display: none; }
   #code-form { display: grid; gap: 10px; background: var(--paper); border: 4px solid var(--toast-wood-edge); border-radius: 16px; padding: 20px; max-width: 420px; }
   #code-form label { display: grid; gap: 6px; color: var(--ink-muted); }
@@ -92,7 +92,7 @@
   .vote-open select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .theme-form select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .primary { background: var(--toast-matcha); color: var(--toast-wood-edge); font-size: 18px; }
-  body.in-town #toast-error { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 4; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-jam); border-radius: 12px; padding: 8px 14px; }
+  body.in-town #toast-error { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 4; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-danger-ink, #7A1F12); border-radius: 12px; padding: 8px 14px; }
 </style>
 </head>
 <body class="oven oven-host" hx-ext="ws">

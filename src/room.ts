@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeElection, closeTown, electionWinner, handOver, openElection, voteHost, configureHotTakes, createRoom, disconnect, emote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, voteHost, configureHotTakes, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -30,6 +30,7 @@ type Msg =
   | { t: 'bump' }
   | { t: 'claim_host'; key: string }
   | { t: 'vote_host'; candidate: string }
+  | { t: 'kick'; id: string }
   | { t: 'set_theme'; theme: RoomTheme }
   | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
@@ -48,9 +49,13 @@ const VALID_PID = /^[A-Za-z0-9_-]{1,64}$/;
 const SOFT_MS = 90;
 /** Votes in a burst refresh everyone else's screen once per this window. */
 const VOTE_FAN_MS = 150;
-/** One error update per screen in this window; the rest of a burst is dropped. */
-const ERROR_GAP_MS = 400;
 const PERSIST_MS = 3000;
+/** Up to this many sockets, a joining player pushes straight away. Past it, joins coalesce. */
+const IMMEDIATE_FANOUT = 16;
+/** How long a crowd waits for one combined full push after a join. */
+const CROWD_PUSH_MS = 30;
+/** A repeated identical error on one socket is not sent again inside this window. */
+const ERROR_REPEAT_MS = 2000;
 const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 const PHASES: readonly Phase[] = ['town', 'lobby', 'prompt', 'answer', 'reveal', 'score'];
 
@@ -105,6 +110,9 @@ function parse(raw: string): Msg {
   }
   if (m.t === 'vote_host' && typeof m.candidate === 'string' && m.candidate.length > 0 && m.candidate.length <= 80) {
     return { t: 'vote_host', candidate: m.candidate };
+  }
+  if (m.t === 'kick' && typeof m.id === 'string' && VALID_PID.test(m.id)) {
+    return { t: 'kick', id: m.id };
   }
   if (m.t === 'set_theme' && (m.theme === 'oven' || m.theme === 'christmas' || m.theme === 'halloween')) {
     return { t: 'set_theme', theme: m.theme };
@@ -164,18 +172,34 @@ export class RoomDO extends DurableObject<Env> {
     });
   }
 
-  private electionTimer: ReturnType<typeof setTimeout> | null = null;
+  private graceMs(): number {
+    return Number(this.env.HOST_GRACE_MS) || HOST_GRACE_MS;
+  }
 
-  /** After the grace period with no host screen, the players are asked who hosts next. */
-  private armElection() {
-    if (this.electionTimer) return;
-    this.electionTimer = setTimeout(async () => {
-      this.electionTimer = null;
-      const s = await this.existing();
-      if (!s || this.hostHere(s)) return;
-      const next = openElection(s, Date.now());
-      if (next !== s) await this.save(next);
-    }, Number(this.env.HOST_GRACE_MS) || HOST_GRACE_MS);
+  /** The next time the room needs attention: the town vote closes or the host grace period ends. */
+  private alarmTime(state: RoomState): number | null {
+    const due: number[] = [];
+    if (state.townEndsAt !== null) due.push(state.townEndsAt);
+    if (state.electionDueAt != null && !state.election) due.push(state.electionDueAt);
+    return due.length ? Math.min(...due) : null;
+  }
+
+  private async syncAlarm(state: RoomState) {
+    const at = this.alarmTime(state);
+    if (at !== null) await this.ctx.storage.setAlarm(at);
+    else await this.ctx.storage.deleteAlarm();
+  }
+
+  /** Push the current state to every socket once, off the hot path of a crowd join or phase change. */
+  private queueFullPush() {
+    if (this.pushTimer) return;
+    this.pushTimer = setTimeout(() => {
+      this.pushTimer = null;
+      const s = this.state;
+      if (!s) return;
+      const sockets = this.ctx.getWebSockets();
+      for (const ws of sockets) void this.push(ws, s);
+    }, CROWD_PUSH_MS);
   }
 
   /** Phones are told when the host screen drops and when it returns. */
@@ -196,21 +220,45 @@ export class RoomDO extends DurableObject<Env> {
     if (a.surface === 'host' && (!a.hostKey || state.hostKey !== a.hostKey)) return;
     try {
       ws.send(await viewFor(state, a.surface, a.playerId));
-      if (a.surface === 'play') ws.send(hostVoteUpdate(state, a.playerId));
+      if (a.surface === 'play') {
+        if (state.election) {
+          ws.send(hostVoteUpdate(state, a.playerId));
+          this.voteShown.add(ws);
+        } else if (this.voteShown.has(ws)) {
+          ws.send(hostVoteUpdate(state, a.playerId));
+          this.voteShown.delete(ws);
+        }
+      }
     } catch {
       // A socket that just closed is skipped; the next save tries the rest.
     }
   }
 
-  private async save(next: RoomState) {
-    const hadVote = this.state?.townEndsAt != null;
+  private async save(next: RoomState, coalesceJoin = false) {
     this.state = next;
     this.dirty = false;
     this.lastPut = Date.now();
     await this.ctx.storage.put('state', next);
-    if (next.townEndsAt !== null) await this.ctx.storage.setAlarm(next.townEndsAt);
-    else if (hadVote) await this.ctx.storage.deleteAlarm();
-    for (const ws of this.ctx.getWebSockets()) await this.push(ws, next);
+    await this.syncAlarm(next);
+    const sockets = this.ctx.getWebSockets();
+    if (coalesceJoin && sockets.length > IMMEDIATE_FANOUT) {
+      // A crowd joining at once would otherwise send one full screen per joiner to every screen.
+      this.queueFullPush();
+      return;
+    }
+    this.fullPushing++;
+    try {
+      // The host's board must land before the crowd's screens update, so a host click always
+      // carries the phase the room is actually on.
+      const isHost = (ws: WebSocket) => {
+        const a = attachment(ws);
+        return a.surface === 'host' && !a.revoked && !!a.hostKey && a.hostKey === next.hostKey;
+      };
+      await Promise.all(sockets.filter(isHost).map((ws) => this.push(ws, next)));
+      await Promise.all(sockets.filter((ws) => !isHost(ws)).map((ws) => this.push(ws, next)));
+    } finally {
+      this.fullPushing--;
+    }
   }
 
   private viewTimer = false;
@@ -235,7 +283,7 @@ export class RoomDO extends DurableObject<Env> {
     this.viewTimer = false;
     const s = this.state;
     if (!s) return;
-    for (const ws of this.ctx.getWebSockets()) await this.push(ws, s);
+    await Promise.all(this.ctx.getWebSockets().map((ws) => this.push(ws, s)));
   }
 
   // Walking and emoting change the room many times a second. The rules run at once, but the screens
@@ -246,7 +294,12 @@ export class RoomDO extends DurableObject<Env> {
   private lastSent = new WeakMap<WebSocket, string>();
   /** When each screen last got an error, so a noisy client cannot flood itself. */
   private lastError = new WeakMap<WebSocket, number>();
+  private lastErrorText = new WeakMap<WebSocket, { text: string; at: number }>();
+  /** Phones that currently show the host-vote dialog, so it is cleared when the vote ends. */
+  private voteShown = new WeakSet<WebSocket>();
+  private pushTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
+  private fullPushing = 0;
   private lastPut = 0;
 
   private async saveSoft(next: RoomState) {
@@ -254,13 +307,22 @@ export class RoomDO extends DurableObject<Env> {
     this.dirty = true;
     if (this.flushing) return;
     this.flushing = true;
-    setTimeout(() => { void this.flush(); }, SOFT_MS);
+    // Past sixty sockets a slightly slower tick keeps the one Durable Object responsive.
+    const delay = this.ctx.getWebSockets().length > 60 ? 160 : SOFT_MS;
+    setTimeout(() => { void this.flush(); }, delay);
   }
 
   private async flush() {
     this.flushing = false;
     const state = this.state;
     if (!state || !this.dirty) return;
+    if (this.fullPushing > 0) {
+      // A full screen is on its way to everyone; do not let a soft frame carry the new phase
+      // to the phones before the host has its board.
+      this.flushing = true;
+      setTimeout(() => { void this.flush(); }, 20);
+      return;
+    }
     this.dirty = false;
     const now = Date.now();
     if (now - this.lastPut > PERSIST_MS) {
@@ -285,15 +347,50 @@ export class RoomDO extends DurableObject<Env> {
     }
   }
 
-  /** The vote clock ran out: the leading game starts. */
+  /** The town vote closed or the host grace window ended. */
   override async alarm() {
     const s = await this.existing();
-    if (!s || s.townEndsAt === null) return;
-    try {
-      await this.save(closeTown(s, Math.max(Date.now(), s.townEndsAt)));
-    } catch {
-      // The vote was closed some other way first; nothing to do.
+    if (!s) return;
+    const now = Date.now();
+    let next = s;
+    // A test or a slightly early wake can call alarm before the clock; only skip the town vote when
+    // the alarm is actually for an earlier host-election deadline.
+    const townDue = next.townEndsAt !== null
+      && (next.electionDueAt == null || next.electionDueAt >= next.townEndsAt || now >= next.townEndsAt);
+    if (townDue) {
+      try {
+        next = closeTown(next, Math.max(now, next.townEndsAt!));
+      } catch {
+        // The vote was closed some other way first; nothing to do.
+      }
     }
+    if (next.electionDueAt != null && !next.election && now >= next.electionDueAt) {
+      if (this.hostHere(next) || !Object.values(next.players).some((p) => p.online)) next = closeElection(next);
+      else next = openElection(next, now);
+    }
+    if (next !== s) await this.save(next);
+    else await this.syncAlarm(next);
+  }
+
+  /** The old host screens are cut loose, the winner gets a fresh key on their phone, and the room can vote again if nobody opens the host screen. */
+  private async handOverTo(next: RoomState, winner: string) {
+    const key = crypto.randomUUID();
+    let s = handOver(next, winner, key);
+    s = scheduleElection(s, Date.now() + this.graceMs());
+    for (const other of this.ctx.getWebSockets()) {
+      const oa = attachment(other);
+      if (oa.surface !== 'host') continue;
+      other.serializeAttachment({ ...oa, revoked: true } satisfies Attachment);
+      try { other.close(4002, 'handed over'); } catch { /* Already closing. */ }
+    }
+    await this.save(s);
+    for (const other of this.ctx.getWebSockets()) {
+      const oa = attachment(other);
+      if (oa.surface === 'play' && oa.playerId === winner && !oa.revoked) {
+        try { other.send(hostPromoUpdate(s.code, key)); } catch { /* A closing socket is skipped. */ }
+      }
+    }
+    if (!this.hostHere(s)) this.tellPhones(true);
   }
 
   override async fetch(req: Request): Promise<Response> {
@@ -336,7 +433,11 @@ export class RoomDO extends DurableObject<Env> {
     // A screen that just connected sees the room as it stands; the host screen waits to
     // claim the host key before it receives the host view.
     if (surface !== 'host') pair[1].send(await viewFor(state, surface, null));
-    if (surface === 'play' && state.hostKey && !this.hostHere(state)) { pair[1].send(hostAwayUpdate(true)); this.armElection(); }
+    if (surface === 'play' && state.hostKey && !this.hostHere(state)) {
+      pair[1].send(hostAwayUpdate(true));
+      const next = state.election ? state : scheduleElection(state, Date.now() + this.graceMs());
+      if (next !== state) await this.save(next);
+    }
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -356,11 +457,10 @@ export class RoomDO extends DurableObject<Env> {
       const msg = parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
       if (msg.t === 'claim_host') {
         if (att.surface !== 'host') throw new RoomError('not-host', 'Only the host screen can claim host.');
-        let next = closeElection(claimHost(s, msg.key));
+        const next = closeElection(claimHost(s, msg.key));
         ws.serializeAttachment({ ...att, hostKey: msg.key } satisfies Attachment);
         if (next !== s) await this.save(next);
         else await this.push(ws, next);
-        if (this.electionTimer) { clearTimeout(this.electionTimer); this.electionTimer = null; }
         this.tellPhones(false);
         return;
       }
@@ -382,7 +482,7 @@ export class RoomDO extends DurableObject<Env> {
             // Already closing.
           }
         }
-        await this.save(next);
+        await this.save(next, true);
         return;
       }
       const pid = att.playerId ?? socketId;
@@ -410,29 +510,12 @@ export class RoomDO extends DurableObject<Env> {
         if (next !== s) await this.saveSoft(next);
       }
       else if (msg.t === 'vote_host') {
-        let next = voteHost(s, pid, msg.candidate);
+        const next = voteHost(s, pid, msg.candidate);
         const winner = electionWinner(next);
         if (!winner) await this.save(next);
-        else {
-          // The old host screen is cut loose first, so the save below never shows it the new key's room.
-          const key = crypto.randomUUID();
-          next = handOver(next, winner, key);
-          for (const other of this.ctx.getWebSockets()) {
-            const oa = attachment(other);
-            if (oa.surface !== 'host') continue;
-            other.serializeAttachment({ ...oa, revoked: true } satisfies Attachment);
-            try { other.close(4002, 'handed over'); } catch { /* Already closing. */ }
-          }
-          await this.save(next);
-          for (const other of this.ctx.getWebSockets()) {
-            const oa = attachment(other);
-            if (oa.surface === 'play' && oa.playerId === winner && !oa.revoked) {
-              try { other.send(hostPromoUpdate(next.code, key)); } catch { /* A closing socket is skipped. */ }
-            }
-          }
-          this.tellPhones(false);
-        }
+        else await this.handOverTo(next, winner);
       }
+      else if (msg.t === 'kick') await this.save(kick(s, hostActor, msg.id));
       else if (msg.t === 'town_open') await this.save(openTown(s, hostActor, Date.now(), msg.seconds ?? undefined));
       else if (msg.t === 'town_skip') await this.save(skipTown(s, hostActor));
       else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
@@ -453,8 +536,12 @@ export class RoomDO extends DurableObject<Env> {
       // The player sees why; the room carries on.
       const text = e instanceof RoomError ? e.message : 'That did not work. Try again.';
       const at = Date.now();
-      if (at - (this.lastError.get(ws) ?? 0) >= ERROR_GAP_MS) {
+      const prev = this.lastErrorText.get(ws);
+      // A different explanation always reaches the player; the same one is collapsed for two seconds.
+      const repeat = prev?.text === text && at - prev.at < ERROR_REPEAT_MS;
+      if (!repeat) {
         this.lastError.set(ws, at);
+        this.lastErrorText.set(ws, { text, at });
         ws.send(errorUpdate(text));
       }
     }
@@ -462,15 +549,26 @@ export class RoomDO extends DurableObject<Env> {
 
   override async webSocketClose(ws: WebSocket) {
     const att = attachment(ws);
-    if (att.surface === 'host' && att.hostKey && !att.revoked && !this.hostHere(this.state ?? (await this.existing()), ws)) { this.tellPhones(true); this.armElection(); }
-    if (!att.playerId || att.revoked) return;
-    const pid = att.playerId;
-    // A refreshed page opens its new socket before the old one closes: stay online if any
-    // other socket still carries this player id.
-    const stillHere = this.ctx.getWebSockets().some((other) => other !== ws && attachment(other).playerId === pid);
-    if (stillHere) return;
-    const s = await this.load('');
-    const next = disconnect(s, pid);
+    const s = await this.existing();
+    if (!s) return;
+    let next = s;
+    if (att.surface === 'host' && att.hostKey && !att.revoked && !this.hostHere(s, ws)) {
+      this.tellPhones(true);
+      next = scheduleElection(next, Date.now() + this.graceMs());
+    }
+    if (att.playerId && !att.revoked) {
+      const pid = att.playerId;
+      // A refreshed page opens its new socket before the old one closes: stay online if any
+      // other socket still carries this player id.
+      const stillHere = this.ctx.getWebSockets().some((other) => other !== ws && attachment(other).playerId === pid);
+      if (!stillHere) {
+        next = disconnect(next, pid);
+        if (next.election) {
+          const winner = electionWinner(next);
+          if (winner) { await this.handOverTo(next, winner); return; }
+        }
+      }
+    }
     if (next !== s) await this.save(next);
   }
 }

@@ -85,6 +85,13 @@ const CHRISTMAS_TAKES = [
   'Homemade gifts are better than anything on a wish list.',
   'The week between Christmas and New Year should have no meetings.',
   'Holiday decorations should stay up until the end of January.',
+  'Secret Santa is better when nobody knows who brought what.',
+  'The tree should be real, even if it sheds everywhere.',
+  'New Year resolutions are worth making even when they fail.',
+  'A white Christmas is better on a postcard than in the commute.',
+  'Mulled everything is better than coffee in December.',
+  'The best holiday song is the one you never hear in a shop.',
+  'January should start on the second Monday.',
 ] as const;
 const HALLOWEEN_TAKES = [
   'Homemade costumes are always better than store-bought costumes.',
@@ -92,6 +99,13 @@ const HALLOWEEN_TAKES = [
   'Chocolate beats every other kind of Halloween candy.',
   'A pumpkin is better painted than carved.',
   'A costume party should have a theme everyone can ignore.',
+  'The best Halloween decorations are the ones a neighbour hates.',
+  'A good ghost story should end before the fire goes out.',
+  'Matching group costumes work best when one person gave up.',
+  'Candy corn is only bad when you eat it alone.',
+  'The best part of a costume is the mask you can take off.',
+  'Pumpkin spice is a season, not a personality.',
+  'The scariest thing about Halloween is the inbox the next morning.',
 ] as const;
 export type Vote = 'agree' | 'disagree';
 
@@ -148,6 +162,8 @@ export interface RoomState {
   stations?: Record<string, number>;
   /** A vote for a new host, open while the host screen has been gone for a while. */
   election?: Election | null;
+  /** When the host grace period ends and the next host vote should open, kept so a storage alarm can fire it. */
+  electionDueAt?: number | null;
 }
 
 /** Who each player voted to make the next host, by voter id. */
@@ -171,7 +187,7 @@ export class RoomError extends Error {
 export function createRoom(code: string, hostKey: string | null = null): RoomState {
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
-    counter: 0, lastBump: null, hotTakes: null, townEndsAt: null,
+    counter: 0, lastBump: null, hotTakes: null, townEndsAt: null, electionDueAt: null,
   };
 }
 
@@ -211,6 +227,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     lastBump: stored.lastBump ?? null,
     hotTakes,
     townEndsAt: stored.townEndsAt ?? null,
+    electionDueAt: stored.electionDueAt ?? null,
   };
 }
 
@@ -427,12 +444,18 @@ export const HOST_GRACE_MS = 20_000;
 export function openElection(state: RoomState, now: number): RoomState {
   if (state.election) return state;
   if (!Object.values(state.players).some((p) => p.online)) return state;
-  return { ...state, election: { since: now, votes: {} } };
+  return { ...state, election: { since: now, votes: {} }, electionDueAt: null };
+}
+
+/** Remember when the host grace window ends, so a durable alarm can open the vote after an eviction. */
+export function scheduleElection(state: RoomState, at: number): RoomState {
+  if (state.election || state.electionDueAt === at) return state;
+  return { ...state, electionDueAt: at };
 }
 
 /** End the vote, because the host came back or someone won it. */
 export function closeElection(state: RoomState): RoomState {
-  return state.election ? { ...state, election: null } : state;
+  return state.election || state.electionDueAt ? { ...state, election: null, electionDueAt: null } : state;
 }
 
 /** One vote each, and it can be changed. Only players who are here can vote or be voted for. */
@@ -466,7 +489,30 @@ export function electionWinner(state: RoomState): string | null {
 export function handOver(state: RoomState, winnerId: string, newKey: string): RoomState {
   if (!VALID_HOST_KEY.test(newKey)) throw new RoomError('not-host', 'That host key is not valid.');
   if (!playerOf(state, winnerId)) throw new RoomError('no-such-player', 'That player is not in the room.');
-  return { ...state, hostKey: newKey, hostId: winnerId, election: null };
+  return { ...state, hostKey: newKey, hostId: winnerId, election: null, electionDueAt: null };
+}
+
+/** Remove a disconnected seat so its name and slot are free again. Allowed between games only. */
+export function kick(state: RoomState, actor: HostActor, id: string): RoomState {
+  requireHost(state, actor);
+  if (state.phase !== 'town' && state.phase !== 'lobby') {
+    throw new RoomError('wrong-phase', 'Remove a disconnected player in town or in the lobby.');
+  }
+  const p = playerOf(state, id);
+  if (!p) throw new RoomError('no-such-player', 'That player is not in the room.');
+  if (p.online) throw new RoomError('wrong-phase', 'That player is still connected.');
+  const { [id]: _gone, ...players } = state.players;
+  const { [id]: _seat, ...seats } = state.seats ?? {};
+  const hostId = state.hostId === id
+    ? (Object.values(players).sort((a, b) => a.joinedAt - b.joinedAt)[0]?.id ?? null)
+    : state.hostId;
+  const election = state.election
+    ? {
+        ...state.election,
+        votes: Object.fromEntries(Object.entries(state.election.votes).filter(([voter, candidate]) => voter !== id && candidate !== id)),
+      }
+    : state.election;
+  return { ...state, players, seats, hostId, ...(election !== undefined ? { election } : {}) };
 }
 
 /** The host screen holding the room key. A player's host label never grants host controls. */

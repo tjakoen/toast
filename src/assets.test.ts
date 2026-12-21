@@ -81,3 +81,20 @@ describe('the generated town is in step with its sources', () => {
     }
   });
 });
+
+describe('the shipped vendor assets are self-hosted', () => {
+  test('the four Redaction fonts ship with the site', () => {
+    for (const f of ['redaction-400.woff2', 'redaction-35-400.woff2', 'redaction-50-400.woff2', 'redaction-70-400.woff2']) {
+      expect(existsSync(join(PUBLIC, 'fonts', f))).toBe(true);
+    }
+  });
+  test('htmx, the ws extension and the GRAIN styles are local', () => {
+    for (const f of ['vendor/htmx.min.js', 'vendor/htmx-ws.js', 'vendor/grain/styles/variables.css', 'vendor/grain/styles/global.css', 'vendor/grain/styles/grain.css', 'vendor/grain/styles/themes/brioche.css']) {
+      expect(existsSync(join(PUBLIC, f))).toBe(true);
+    }
+    for (const page of pages) {
+      const html = readFileSync(join(PUBLIC, page), 'utf8');
+      expect(html).not.toContain('cdn.jsdelivr.net');
+    }
+  });
+});

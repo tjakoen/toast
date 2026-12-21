@@ -47,7 +47,10 @@ body[data-theme="halloween"] .rk-beam { filter: hue-rotate(200deg); }
 @keyframes rk-off { from, to { opacity: 0; } }
 @keyframes rk-on { from, to { opacity: 1; } }
 .rk-debug .rk-plat { position: absolute; height: 3px; background: #ff3d7f; box-shadow: 0 0 0 1px #fff; }
-@media (prefers-reduced-motion: reduce) { .rk-sway, .rk-glow, .rk-beam, .rk-dust, .rk-clip, .rk-oven-glow, .rk-smoke i { animation: none; } .rk-smoke i:first-child { opacity: 0.5; transform: translate(10px, -40px) scale(1.6); } }
+@media (prefers-reduced-motion: reduce) {
+  .rk-sway, .rk-glow, .rk-beam, .rk-dust, .rk-clip, .rk-oven-glow, .rk-smoke i, .rk-board, .rk-firelight, .rk-mote, .rk-floor .pf, .rk-floor .sp, .rk-floor .ring, .rk-floor .pow, .rk-floor .sfx, .rk-floor .ap .em, .rk-floor .ap .fx, .rk-flash, .rk-scene.shake, body.rk-shaking .stage { animation: none !important; }
+  .rk-smoke i:first-child { opacity: 0.5; transform: translate(10px, -40px) scale(1.6); }
+}
 
 /* ---- Game feel: one light, one grade, shadows that ground things, and a room that reacts. ---- */
 .rk-board { animation: rk-board-idle 7s ease-in-out infinite alternate; transform: none; }

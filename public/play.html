@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TOAST: play</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/variables.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/global.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tjakoen/grain@0.1.49/styles/grain.css">
+<link rel="stylesheet" href="vendor/grain/styles/variables.css">
+<link rel="stylesheet" href="vendor/grain/styles/global.css">
+<link rel="stylesheet" href="vendor/grain/styles/grain.css">
 <link rel="stylesheet" href="styles/toast.css">
 <link rel="stylesheet" href="styles/oven.css">
 <link rel="stylesheet" href="styles/bakery.css"><link rel="stylesheet" href="styles/room.css"><link rel="stylesheet" href="styles/room-kit.css">
 <link rel="stylesheet" href="styles/modal.css">
 <script src="styles/appearance.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.4/dist/htmx.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/htmx-ext-ws@2.0.2/ws.js" defer></script>
+<script src="vendor/htmx.min.js" defer></script>
+<script src="vendor/htmx-ws.js" defer></script>
 <script src="town/sfx.js" defer></script>
 <script src="town/camera.js" defer></script>
 <script src="town/town.js" defer></script>
@@ -50,7 +50,7 @@
   .leaderboard { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
   .leaderboard li.you { color: var(--color-accent); font-weight: 700; }
   .you { color: var(--color-accent); }
-  #toast-error { color: var(--toast-jam); font-weight: 700; }
+  #toast-error { color: var(--toast-danger-ink, #7A1F12); background: var(--paper); border: 2px solid var(--toast-danger-ink, #7A1F12); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
   #toast-error:empty { display: none; }
   #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
   #host-away[hidden] { display: none; }
@@ -60,7 +60,7 @@
   #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
   #code-form { display: grid; gap: 10px; max-width: 360px; }
-  #code-error { color: var(--toast-jam); font-weight: 700; max-width: 360px; }
+  #code-error { color: var(--toast-danger-ink, #7A1F12); background: var(--paper); border-radius: 10px; padding: 6px 12px; font-weight: 700; max-width: 360px; }
   #code-error:empty { display: none; }
   #room[hidden], #code-form[hidden] { display: none; }
   .picker { display: grid; gap: 10px; }
@@ -83,7 +83,7 @@
   body.in-town #room { width: min(94vw, 440px); }
   body.in-town #stage { display: none; }
   body.in-town #joins { pointer-events: auto; max-height: 82vh; overflow: auto; margin-bottom: 12px; }
-  body.in-town #toast-error { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 12; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-jam); border-radius: 12px; padding: 8px 14px; max-width: 90vw; }
+  body.in-town #toast-error { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 12; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-danger-ink, #7A1F12); border-radius: 12px; padding: 8px 14px; max-width: 90vw; }
 </style>
 </head>
 <body class="oven" hx-ext="ws">
@@ -167,9 +167,11 @@
         const bases = picker.querySelector('.bases'), hats = picker.querySelector('.hats');
         const draw = () => {
           const [b, h] = avatar.split('.');
+          const focusGroup = bases.contains(document.activeElement) ? bases : hats.contains(document.activeElement) ? hats : null;
           bases.replaceChildren(...T.bases.map((base) => {
             const btn = Object.assign(document.createElement('button'), { type: 'button' });
             btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String(base === b)); btn.setAttribute('aria-label', base.replace('toast-', ''));
+            btn.tabIndex = base === b ? 0 : -1;
             btn.append(T.toast(base, 56));
             btn.addEventListener('click', () => { setAvatar(T.hatBases.includes(base) && h ? base + '.' + h : base); draw(); });
             return btn;
@@ -178,16 +180,35 @@
           hats.hidden = false; picker.querySelectorAll('h3')[1].hidden = false;
           if (!canHat) {
             hats.replaceChildren(Object.assign(document.createElement('p'), { className: 'nohat', textContent: 'This toast keeps its own look, so it has no hat. Pick a plain, butter, strawberry, chocolate, avocado or peanut toast to wear one.' }));
-            return;
+          } else {
+            hats.replaceChildren(...['', ...T.hats].map((hat) => {
+              const btn = Object.assign(document.createElement('button'), { type: 'button' });
+              btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String((h || '') === hat)); btn.setAttribute('aria-label', hat || 'no hat');
+              btn.tabIndex = (h || '') === hat ? 0 : -1;
+              if (hat) btn.append(T.toast(b + '.' + hat, 44)); else btn.textContent = 'None';
+              btn.addEventListener('click', () => { setAvatar(hat ? b + '.' + hat : b); draw(); });
+              return btn;
+            }));
           }
-          hats.replaceChildren(...['', ...T.hats].map((hat) => {
-            const btn = Object.assign(document.createElement('button'), { type: 'button' });
-            btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String((h || '') === hat)); btn.setAttribute('aria-label', hat || 'no hat');
-            if (hat) btn.append(T.toast(b + '.' + hat, 44)); else btn.textContent = 'None';
-            btn.addEventListener('click', () => { setAvatar(hat ? b + '.' + hat : b); draw(); });
-            return btn;
-          }));
+          if (focusGroup) {
+            const selected = focusGroup.querySelector('[aria-checked="true"]');
+            if (selected instanceof HTMLElement) selected.focus();
+          }
         };
+        const wireGroup = (group) => {
+          group.addEventListener('keydown', (e) => {
+            const btns = [...group.querySelectorAll('button[role="radio"]')];
+            const i = btns.indexOf(document.activeElement);
+            if (i < 0) return;
+            let next = -1;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (i + 1) % btns.length;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (i - 1 + btns.length) % btns.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = btns.length - 1;
+            if (next >= 0) { e.preventDefault(); btns[next].click(); }
+          });
+        };
+        wireGroup(bases); wireGroup(hats);
         draw();
         picker.hidden = false;
       });
@@ -259,6 +280,56 @@
       }).observe(room, { childList: true, subtree: true, characterData: true });
       room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));
       window.htmx.process(room);
+
+      // Dialogs move focus in when they open, keep Tab inside, and hand focus back on close.
+      let activeModal = null;
+      let modalReturnFocus = null;
+      const focusable = (root) => [...root.querySelectorAll('button:not([hidden]):not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.getClientRects().length > 0);
+      const currentModal = () => {
+        if (document.body.classList.contains('customizing') && !joinForm.hidden) return joinForm;
+        const promo = document.querySelector('#host-promo:not([hidden])');
+        if (promo) return promo;
+        const vote = document.querySelector('#host-vote:not([hidden])');
+        if (vote) return vote;
+        return null;
+      };
+      const syncModal = () => {
+        const next = currentModal();
+        if (next === activeModal) return;
+        if (activeModal && !next) {
+          const back = modalReturnFocus;
+          modalReturnFocus = null; activeModal = null;
+          if (back && document.contains(back) && back instanceof HTMLElement) back.focus();
+          return;
+        }
+        if (!modalReturnFocus && document.activeElement instanceof HTMLElement && !activeModal) modalReturnFocus = document.activeElement;
+        activeModal = next;
+        if (next) requestAnimationFrame(() => {
+          if (activeModal !== next) return;
+          const first = focusable(next)[0];
+          if (first instanceof HTMLElement) first.focus();
+          else if (next instanceof HTMLElement) next.focus();
+        });
+      };
+      document.addEventListener('keydown', (e) => {
+        if (!activeModal) return;
+        if (e.key === 'Escape') {
+          if (activeModal === joinForm) { closeLook(); e.preventDefault(); return; }
+          const dismiss = activeModal.querySelector('[data-dismiss]');
+          if (dismiss instanceof HTMLElement) { dismiss.click(); e.preventDefault(); }
+          return;
+        }
+        if (e.key !== 'Tab') return;
+        const items = focusable(activeModal);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !activeModal.contains(document.activeElement))) { last.focus(); e.preventDefault(); }
+        else if (!e.shiftKey && (document.activeElement === last || !activeModal.contains(document.activeElement))) { first.focus(); e.preventDefault(); }
+      });
+      new MutationObserver(syncModal).observe(room, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      new MutationObserver(syncModal).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      syncModal();
     };
 
     window.addEventListener('load', () => fetch('/api/rooms/' + code).then((res) => {

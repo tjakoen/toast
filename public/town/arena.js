@@ -5,6 +5,7 @@
 (() => {
   const W = 1000;
   const SPEED = 330, GRAVITY = 1900, JUMP = 760, MAXY = 300, SEND_MS = 90;
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LABEL = { bell: 'ring the bell', oven: 'stoke the oven' };
   let STATIONS = [];
   const ITEM = { pepper: '🌶️', butter: '🧈' };
@@ -48,9 +49,8 @@
     #arena .pad button.on{transform:translateY(3px);box-shadow:0 1px 0 #3E2414}
     #arena .pad button.red{background:radial-gradient(circle at 40% 35%,#F59A86,#D9534F 70%);color:#fff}
     #arena .pad button.grn{background:radial-gradient(circle at 40% 35%,#B7E394,#5BAA4A 70%);color:#fff}
-    @media (pointer:coarse){#arena .pad{display:flex}}
     #arena .hint{position:absolute;left:14px;top:8px;font:400 14px Redaction,Georgia,serif;color:#E7CFA0;opacity:.85;z-index:2}
-    @media (pointer:coarse){#arena .hint{display:none}}
+    @media (pointer:coarse), (any-pointer:coarse){#arena .pad{display:flex}#arena .hint{display:none}}
   `;
   document.head.appendChild(css);
 
@@ -129,7 +129,7 @@
   // ---------------------------------------------------------------- feel: particles, shake, light
   const rnd = (a, b) => a + Math.random() * (b - a);
   function particle(x, y, o = {}) {
-    if (!sc) return;
+    if (!sc || REDUCE) return;
     const p = document.createElement('i');
     p.className = `pf ${o.cls || ''}`;
     p.style.cssText = `left:${x}px;bottom:${y}px;--s:${o.s || 10}px;--d:${o.d || 0.5}s;--g:${o.g || 2};--x0:0px;--y0:0px;--x1:${o.dx || 0}px;--y1:${o.dy === undefined ? -20 : o.dy}px;${o.c ? `--c:${o.c};` : ''}`;
@@ -139,12 +139,12 @@
   const puff = (x, y, n, big) => { for (let i = 0; i < n; i++) particle(x + rnd(-14, 14), y + 4, { s: rnd(8, big ? 20 : 13), d: rnd(0.35, 0.6), dx: rnd(-34, 34) * (big ? 1.4 : 1), dy: rnd(-24, -6), g: 2.2, c: 'rgb(255 240 210 / .75)' }); };
   const burst = (x, y, n, c) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), r = rnd(30, 90); particle(x, y, { cls: 'spark', s: rnd(6, 11), d: rnd(0.4, 0.7), dx: Math.cos(a) * r, dy: Math.sin(a) * r * 0.8, c }); } };
   function shake() {
-    if (!R) return;
+    if (!R || REDUCE) return;
     R.root.classList.remove('shake'); document.body.classList.remove('rk-shaking'); void R.root.offsetWidth;
     R.root.classList.add('shake'); document.body.classList.add('rk-shaking');
     setTimeout(() => { R.root.classList.remove('shake'); document.body.classList.remove('rk-shaking'); }, 340);
   }
-  function flash() { const f = document.createElement('div'); f.className = 'rk-flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 200); }
+  function flash() { if (REDUCE) return; const f = document.createElement('div'); f.className = 'rk-flash'; document.body.appendChild(f); setTimeout(() => f.remove(), 200); }
   function pow(x, y, text) { const f = document.createElement('div'); f.className = 'pow'; f.textContent = text; f.style.left = `${x}px`; f.style.bottom = `${y + 60}px`; sc.appendChild(f); setTimeout(() => f.remove(), 560); }
   const POW = ['POW!', 'BONK!', 'WHAM!', 'CRUNCH!'];
 
@@ -160,7 +160,7 @@
       const fl = R.fx.firelight;
       if (id === 'oven' && fl) { fl.classList.remove('hit'); void fl.offsetWidth; fl.classList.add('hit'); setTimeout(() => fl.classList.remove('hit'), 850); }
       if (id === 'oven') for (let i = 0; i < 14; i++) particle(st.x + rnd(-20, 20), 70, { cls: 'spark', s: rnd(4, 8), d: rnd(0.7, 1.3), dx: rnd(-50, 50), dy: rnd(80, 190), c: 'rgb(255 170 60)' });
-      if (id === 'bell') { const r = document.createElement('div'); r.className = 'ring'; r.style.left = `${st.x + 14}px`; r.style.bottom = '150px'; sc.appendChild(r); setTimeout(() => r.remove(), 650); burst(st.x + 14, 150, 8, 'rgb(255 226 110)'); }
+      if (id === 'bell' && !REDUCE) { const r = document.createElement('div'); r.className = 'ring'; r.style.left = `${st.x + 14}px`; r.style.bottom = '150px'; sc.appendChild(r); setTimeout(() => r.remove(), 650); burst(st.x + 14, 150, 8, 'rgb(255 226 110)'); }
     }
     const f = document.createElement('div');
     f.className = 'sfx';

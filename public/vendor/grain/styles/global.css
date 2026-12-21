@@ -1,0 +1,81 @@
+/* grain/styles/global.css — GRAIN's base/skin: reset, paper, base layout, masthead.
+   The grade-as-signal MECHANISM is the sibling grain.css; the token VALUES live in
+   variables.css. The three are linked together as GRAIN's default theme. */
+
+/* Cross-document (MPA) view transitions: a slow fade fits e-ink; bouncy easing
+   would break the spell (DESIGN-SYSTEM §6). */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.15s; }
+
+* { box-sizing: border-box; }
+
+/* Smooth programmatic scrolling owned by CSS in ONE place — the AI spotlight just calls
+   scrollIntoview() with no behavior, and this decides (honoring reduced-motion). */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  font: var(--font-base);
+  color: var(--color-fg);
+  background: var(--paper);
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---- Paper grain (DESIGN-SYSTEM §6): one fixed full-screen SVG turbulence layer,
+   multiply-blended so it darkens the surface like fibre. Covers everything. */
+body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 9999;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: var(--paper-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- Layout: one left-aligned column, generous air (DESIGN-SYSTEM §4/§7) ---- */
+.container { max-width: var(--content-max); margin: var(--space-8) auto; padding: 0 var(--page-pad); }
+/* .board is the SAME reading-column treatment as .container, for content composed inside the
+   app-shell's __main pane (portfolio pages + MILL-rendered docs/notes — content.ts, mill/serve.ts).
+   Kept as a separate name (not a .container alias) since it lives inside a shell pane, not a bare
+   page body — but must carry the identical padding, or MILL content renders flush to the edge. */
+.board { max-width: var(--content-max); margin: var(--space-8) auto; padding: 0 var(--page-pad); }
+h1, h2, h3 { font-weight: var(--font-weight-regular); letter-spacing: -0.01em; text-wrap: balance; }
+p { margin: 0 0 var(--space-4); text-wrap: pretty; }   /* no orphans/ragged breaks — no JS */
+
+/* ---- Masthead (DESIGN-SYSTEM §5): display headline → byline → hairline rule ------
+   Context sits BELOW the headline, never above it: no eyebrow. The byline carries name + date. */
+.masthead { font-size: var(--display); line-height: var(--leading-tight); letter-spacing: -0.01em; margin: 0 0 var(--space-3); }
+.byline { font-size: var(--text-sm); color: var(--color-fg); margin: 0 0 var(--space-3); }
+.byline .name { text-decoration: underline; }
+.rule { border: 0; border-bottom: var(--rule); margin: 0 0 var(--space-6); }
+
+/* ---- Section header: label left, underlined action right -------------------- */
+.section-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: var(--text-xl); margin: var(--space-8) 0 var(--space-3);
+}
+.section-head .action { font-size: var(--text-sm); }
+
+/* ---- Links: always underlined; the underline IS the affordance. Colour = the ONE accent
+   (hueless by default: accent = ink); an accented theme tints links with its signature hue. --- */
+a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ::selection — part of the accent's "full reach", kept SUBTLE: a low-alpha wash of the one accent
+   (text keeps its own colour, stays readable). Hueless by default (accent = ink → a quiet grey
+   tint); an accented theme tints the selection with its signature hue. */
+::selection { background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+
+/* :focus-visible — the last of the accent's "full reach": keyboard focus draws a ring in the ONE
+   accent (hueless by default: accent = ink → an ink ring; an accented theme tints it with its
+   signature hue). Keyed off :focus-visible so pointer clicks stay quiet — only keyboard/AT users
+   see it. offset keeps it clear of the element's own edge/underline. */
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* form layout helper — a native <form> composed of atomic fields on a page */
+.add-form { display: flex; gap: var(--space-2); align-items: flex-end; margin-bottom: var(--space-6); }
+
+.muted { color: var(--color-muted); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.error { color: var(--color-fg); text-decoration: underline; }   /* monochrome: no red */

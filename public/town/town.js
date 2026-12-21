@@ -17,6 +17,7 @@
   const SPEED = 330; // world units per second
   const DEPTH_FIX = 1.25; // the ground is tilted, so walking "up" the screen is foreshortened
   const SEND_MS = 90;
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉', sit: '😌' };
 
   const HUD_CSS = `
@@ -388,6 +389,7 @@
   }
 
   function burst() {
+    if (reducedMotion()) return;
     const box = root.querySelector('.burst');
     if (!box) return;
     const colors = ['#F3D27A', '#5BAA4A', '#D9534F', '#6FB3E8', '#F2A3B3', '#fff'];
@@ -816,6 +818,41 @@
     hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.emote === 'hop') { actionA(); return; } window.Sfx?.play(b.dataset.emote); send({ t: 'emote', kind: b.dataset.emote }); }));
 
     const sheet = hud.querySelector('.sheet'), list = hud.querySelector('.list');
+    const help = hud.querySelector('.sheet.help'), snd = help.querySelector('.snd small');
+    const returnFocus = new WeakMap();
+    const focusables = (box) => [...box.querySelectorAll('button:not([disabled]):not([hidden]), [href], select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.getClientRects().length > 0);
+    const trapTab = (e, el) => {
+      if (e.key !== 'Tab' || el.hidden) return;
+      const card = el.querySelector('.card');
+      const items = focusables(card);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (root.activeElement === first || !card.contains(root.activeElement))) { last.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && (root.activeElement === last || !card.contains(root.activeElement))) { first.focus(); e.preventDefault(); }
+    };
+    const openSheet = (el, opener, focusIt = true) => {
+      if (el.hidden) {
+        returnFocus.set(el, opener || root.activeElement);
+        el.hidden = false;
+        if (focusIt) requestAnimationFrame(() => {
+          const card = el.querySelector('.card');
+          const first = focusables(card)[0];
+          (first || card).focus();
+        });
+      }
+    };
+    const closeSheet = (el) => {
+      if (el.hidden) return;
+      el.hidden = true;
+      const back = returnFocus.get(el);
+      returnFocus.delete(el);
+      if (back && back.focus) back.focus();
+    };
+    for (const el of [sheet, help]) {
+      const card = el.querySelector('.card');
+      if (card) { card.tabIndex = -1; card.addEventListener('keydown', (e) => trapTab(e, el)); }
+    }
     const open = () => {
       list.replaceChildren(...meta.rings
         .slice().sort((a, b) => Number(meta.playable.includes(b.game)) - Number(meta.playable.includes(a.game)))
@@ -826,28 +863,28 @@
           row.innerHTML = '<span></span><small></small>';
           row.firstChild.textContent = `${r.building}`;
           row.lastChild.textContent = ok ? `${r.title}` : 'Soon';
-          row.addEventListener('click', () => { send({ t: 'jump', game: r.game }); sheet.hidden = true; });
+          row.addEventListener('click', () => { send({ t: 'jump', game: r.game }); closeSheet(sheet); });
           return row;
         }));
-      sheet.hidden = false;
+      openSheet(sheet, ui.mini);
     };
     hud.querySelector('.me').addEventListener('click', () => window.dispatchEvent(new CustomEvent('toast:look')));
     ui.mini.addEventListener('click', open);
-    hud.querySelector('.card .x').addEventListener('click', () => { sheet.hidden = true; });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
+    hud.querySelector('.card .x').addEventListener('click', () => closeSheet(sheet));
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(sheet); });
     // The help card: how to play, and the sound switch. It opens by itself the first time on a device.
-    const help = hud.querySelector('.sheet.help'), snd = help.querySelector('.snd small');
     const paintSnd = () => { snd.textContent = window.Sfx?.muted ? 'Off' : 'On'; };
     paintSnd();
     window.addEventListener('toast:mute', paintSnd);
     help.querySelector('.snd').addEventListener('click', () => { window.Sfx?.toggle(); paintSnd(); });
-    const closeHelp = () => { help.hidden = true; try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } };
-    hud.querySelector('.title').addEventListener('click', () => { help.hidden = false; window.Sfx?.play('click'); });
+    const closeHelp = () => { closeSheet(help); try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } };
+    const titleBtn = hud.querySelector('.title');
+    titleBtn.addEventListener('click', () => { openSheet(help, titleBtn); window.Sfx?.play('click'); });
     help.querySelector('.x').addEventListener('click', closeHelp);
     help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && !help.hidden) closeHelp(); });
-    ui.firstHelp = () => { try { if (!localStorage.getItem('toast:help')) help.hidden = false; } catch { /* ignore */ } };
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.hidden = true; });
+    ui.firstHelp = () => { try { if (!localStorage.getItem('toast:help')) openSheet(help, null, false); } catch { /* ignore */ } };
+    sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(sheet); });
   }
 
   // ---------------------------------------------------------------- cache
@@ -910,11 +947,14 @@
     new MutationObserver(darkSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-scheme'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', darkSync);
 
-    // Preload the scene and every toast part so nothing pops in.
-    const urls = new Set([...root.querySelectorAll('img:not(.lg):not(.bd):not(.hat)')].filter((i) => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; }).map((i) => i.currentSrc || i.src));
+    // Decode the scene's own visible images, counting progress, but never hold the loader forever
+    // on a slow phone connection: after 2.5 s the town opens and the remaining art fills in.
+    const imgs = [...root.querySelectorAll('img:not(.lg):not(.bd):not(.hat)')]
+      .filter((i) => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; });
     const fill = root.querySelector('.loader .fill');
     let done = 0;
-    await Promise.all([...urls].map((u) => { const im = new Image(); im.src = u; return im.decode().catch(() => {}).then(() => { fill.style.width = `${(++done / urls.size) * 100}%`; }); }));
+    const waits = imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { fill.style.width = `${(++done / Math.max(1, imgs.length)) * 100}%`; }));
+    await Promise.race([Promise.all(waits), new Promise((resolve) => setTimeout(resolve, 2500))]);
     stage.classList.add('ready');
     root.querySelector('.loader').classList.add('done');
     ready = true;

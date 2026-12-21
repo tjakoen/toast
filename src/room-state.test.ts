@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ROUND_RANGE, closeElection, configureHotTakes, electionTally, electionWinner, handOver, openElection, setRoomTheme, voteHost } from './room-state.ts';
+import { ROUND_RANGE, closeElection, configureHotTakes, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, setRoomTheme, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -825,5 +825,51 @@ describe('seat secrets', () => {
     expect(JSON.stringify(s.players)).not.toContain('secret-a');
     const gone = leave(s, 'ana');
     expect(() => join(gone, { ...a, seat: 'other' }, 2)).not.toThrow();
+  });
+});
+
+describe('the long game and the winter decks', () => {
+  test('both seasonal decks fill every allowed round without repeating', () => {
+    for (const theme of ['christmas', 'halloween'] as const) {
+      let s = startHotTakes(setRoomTheme(room('Ana', 'Ben', 'Carla'), HOST, theme), HOST, 'classic', { rounds: ROUND_RANGE.max });
+      s = advanceHotTakes(s, HOST);
+      const takes = new Set([s.hotTakes!.take!.text]);
+      for (let r = 2; r <= ROUND_RANGE.max; r++) {
+        for (let i = 0; i < 4; i++) s = advanceHotTakes(s, HOST);
+        expect(s.hotTakes!.round).toBe(r);
+        takes.add(s.hotTakes!.take!.text);
+      }
+      expect(takes.size).toBe(ROUND_RANGE.max);
+    }
+  });
+});
+
+describe('a host schedules and clears the next host vote', () => {
+  test('scheduling stores the deadline until the vote opens or the host returns', () => {
+    const s = room('Ana', 'Ben');
+    const due = scheduleElection(s, 5000);
+    expect(due.electionDueAt).toBe(5000);
+    expect(openElection(due, 5000).election).toEqual({ since: 5000, votes: {} });
+    expect(openElection(due, 5000).electionDueAt).toBeNull();
+    expect(closeElection(due).electionDueAt).toBeNull();
+    expect(closeElection(s)).toBe(s);
+  });
+});
+
+describe('removing a disconnected seat', () => {
+  test('the host can free an offline seat and its name, but not a connected one', () => {
+    let s = disconnect(room('Ana', 'Ben', 'Carla'), 'ben');
+    expect(() => kick(s, OTHER, 'ben')).toThrow('Only the host');
+    expect(() => kick(s, HOST, 'ana')).toThrow('still connected');
+    const next = kick(s, HOST, 'ben');
+    expect(next.players.ben).toBeUndefined();
+    expect(next.seats?.ben).toBeUndefined();
+    expect(() => join(next, { id: 'ben2', name: 'Ben', avatar: '' }, 9)).not.toThrow();
+  });
+  test('a disconnected seat cannot be removed while a game is running', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+    s = advanceHotTakes(s, HOST);
+    s = disconnect(s, 'ben');
+    expect(() => kick(s, HOST, 'ben')).toThrow('town or in the lobby');
   });
 });

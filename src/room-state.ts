@@ -471,7 +471,7 @@ export function claimHost(state: RoomState, key: string): RoomState {
 export const HOST_GRACE_MS = 20_000;
 
 /** How long a phase may sit before the room moves it on when auto-advance is on. */
-export const PHASE_SECONDS = { prompt: 30, answer: 45, reveal: 20, score: 20 } as const;
+export const PHASE_SECONDS = { prompt: 45, answer: 90, reveal: 30, score: 30 } as const;
 
 function timedPhase(state: RoomState): boolean {
   if (state.autoAdvance === false) return false;

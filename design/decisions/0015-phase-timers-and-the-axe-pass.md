@@ -13,7 +13,7 @@ in the town HUD and phone modals.
 Game phases carry an optional deadline, `RoomState.phaseEndsAt`, driven by the same Durable
 Object storage alarm as the town vote and the host election. When auto-advance is on (the
 default), `autoAdvance` in room-state.ts steps the game on when the deadline passes: prompt
-after 30 seconds, answer after 45, reveal after 20 and score after 20. Split Decision's prompt
+after 45 seconds, answer after 90, reveal after 30 and score after 30. Split Decision's prompt
 has no timer because it waits for the author to write. Trivia uses the same clocks. The host
 lobby has an Auto-advance switch (`set_auto`), and the host can still click any phase early.
 The rules stay pure: `autoAdvance` takes the clock as an argument, `setAutoAdvance` stamps or

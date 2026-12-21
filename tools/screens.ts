@@ -44,8 +44,8 @@ const watch = (page: Page, label: string) => {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/Redaction|font|favicon|404/.test(m.text())) errors.push(`${label}: ${m.text()}`); });
 };
-const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 8000 });
-const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 20_000 });
+const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
+const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 60_000 });
 
 let browser;
 try {
@@ -53,7 +53,7 @@ try {
   browser = await chromium.launch();
   const hostCtx = await browser.newContext({ viewport: { width: 1440, height: 810 } });
   const host = await hostCtx.newPage();
-  host.setDefaultTimeout(45_000);
+  host.setDefaultTimeout(150_000);
   watch(host, 'host');
 
   const landing = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -76,7 +76,7 @@ try {
   for (const [i, name] of ['Ana', 'Ben', 'Cy'].entries()) {
     const ctx = await browser.newContext({ viewport: sizes[i]!, hasTouch: true, isMobile: true });
     const p = await ctx.newPage();
-    p.setDefaultTimeout(45_000);
+    p.setDefaultTimeout(150_000);
     watch(p, name);
     await p.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'domcontentloaded' });
     await p.locator('#player-name').waitFor();

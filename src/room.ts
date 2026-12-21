@@ -258,14 +258,15 @@ export class RoomDO extends DurableObject<Env> {
       return a.surface === 'host' && !a.revoked && !!a.hostKey && a.hostKey === next.hostKey;
     };
     const hosts = sockets.filter(isHost);
+    const counters = sockets.filter((ws) => { const a = attachment(ws); return a.surface === 'counter' && !a.revoked; });
     if (push === 'host') {
-      await Promise.all(hosts.map((ws) => this.push(ws, next)));
+      await Promise.all([...hosts, ...counters].map((ws) => this.push(ws, next)));
       return;
     }
     if (push === 'join' && sockets.length > IMMEDIATE_FANOUT) {
-      // In a crowd a join only changes the new player's screen and the host's roster; the
-      // other phones hear about the new toast through the soft town and arena updates.
-      const targets = new Set<WebSocket>(hosts);
+      // In a crowd a join only changes the new player's screen, the host's roster and any
+      // counter screens; the other phones hear about the new toast through soft updates.
+      const targets = new Set<WebSocket>([...hosts, ...counters]);
       if (actor) targets.add(actor);
       await Promise.all([...targets].map((ws) => this.push(ws, next)));
       return;

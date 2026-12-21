@@ -4,7 +4,7 @@
 //
 //   bun run e2e:town
 //
-// The pages load htmx and the ws extension from jsdelivr, so this needs network access.
+// The pages load htmx and the ws extension from the bundled /vendor files, so this needs no network.
 
 import { spawn } from 'node:child_process';
 import { chromium, type BrowserContext, type Page } from 'playwright';
@@ -161,9 +161,9 @@ try {
   check(true, 'a wave bubble shows over the toast on the host');
   await shot(host, 'town-host-emote');
 
-  // Everyone jumps to The Oven. The host starts a 15 second vote.
+  // Everyone jumps to The Oven from the town map. The host starts a 15 second vote.
   for (const p of [ana, ben]) {
-    await p.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('.jump') as HTMLElement).click());
+    await p.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('.mini') as HTMLElement).click());
     await p.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('.sheet .row:not([disabled])') as HTMLElement).click());
   }
   await host.waitForFunction(() => /Hot Takes|Oven/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? '') && /2 of 2/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? ''), null, { timeout: 10_000 });

@@ -50,7 +50,7 @@ async function hostClick(page: Page, text: string) {
   await page.locator('#stage button', { hasText: text }).first().click();
 }
 
-async function waitText(page: Page, text: string, timeout = 15_000) {
+async function waitText(page: Page, text: string, timeout = 60_000) {
   await page.waitForFunction(
     (t) => (document.querySelector('#stage')?.textContent ?? '').includes(t),
     text,
@@ -69,6 +69,7 @@ try {
 
   const hostCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const host = await hostCtx.newPage();
+  host.setDefaultTimeout(150_000);
   watch(host, 'host');
   await host.goto(`${BASE}/host.html`, { waitUntil: 'load' });
   await capture(host, '00-host-entry');
@@ -97,6 +98,7 @@ try {
   for (const name of names) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
+    page.setDefaultTimeout(150_000);
     watch(page, name);
     await page.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
     if (name === 'Ana') {
@@ -231,7 +233,7 @@ try {
     }
     for (let i = 0; i < phones.length; i++) {
       const phone = phones[i]!;
-      await phone.locator('button.vote').first().waitFor({ timeout: 15_000 });
+      await phone.locator('button.vote').first().waitFor({ timeout: 60_000 });
       const choice = classicVotes[i]![1];
       await phone.locator(`button.vote.${choice}`).click();
     }
@@ -278,7 +280,7 @@ try {
     if (round > 1) {
       await hostClick(host, `Next take (${round} of 6)`);
     }
-    await authorPhone.locator('textarea[name="text"]').waitFor({ timeout: 15_000 });
+    await authorPhone.locator('textarea[name="text"]').waitFor({ timeout: 60_000 });
     if (round === 1) await capture(authorPhone, '04-oven-split-decision-writer');
     await authorPhone.locator('textarea[name="text"]').fill(`Take ${round}: tabs over spaces.`);
     await authorPhone.locator('.take-form button').click();

@@ -44,7 +44,7 @@ def flag_for(n):
 
 PLQ = {  # cx, cy, width as fractions of the sprite
     'windmill': (.52, .94, .49), 'library': (.5, .31, .33), 'townhall': (.5, .43, .35), 'postoffice': (.43, .26, .47),
-    'icing': (.45, .33, .5), 'toastie-hall': (.49, .48, .30), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
+    'icing': (.45, .33, .5), 'toastie-hall': (.49, .48, .30), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47), 'stall': (.5, .80, .56), 'cellar': (.5, .72, .48)}
 def building(n, x, y, w, label):
     inner = ''
     if n == 'oven':  # puffs rise from the chimney mouth, which sits at 82% across and 31% down the sprite
@@ -225,7 +225,7 @@ for (x, y, n, fl) in BENCHES:
 for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
     B += bb('lamp', x, y, 34)
 B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
-B += bb('stall', 1430, 790, 220)
+B += building('stall', 1430, 790, 220, 'Market Scales')
 B += building('bandstand', 1700, 780, 240, 'Bandstand')
 B += bb('dock-ramp', 1830, 935, 120)
 B += ''.join(f'<div class="duckw" style="animation-delay:{d}s">' + bb(f'duck{i}', x, y, 54) + '</div>' for i, (x, y, d) in zip((1, 2, 3), [(1900, 790, 0), (1990, 840, .6), (1950, 900, 1.2)]))
@@ -233,7 +233,7 @@ B += bb('grass2', 2160, 760, 50) + bb('grass2', 1810, 860, 44)
 # bottom row
 B += bb('goal', 255, 1230, 120) + f'<div class="bb" style="left:700px;top:1230px;width:120px;height:120px;--lift:0px;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) scaleX(-1)"><img src="{U("goal")}" alt=""></div>'
 B += building('crumbclub', 880, 1250, 270, 'Crumb Club')
-B += bb('cellar', 1100, 1320, 170)
+B += building('cellar', 1100, 1320, 170, 'Cellar Door')
 B += bb('swing', 1300, 1230, 170)
 B += building('toastie-hall', 1540, 1270, 270, 'Toastie Hall')
 B += bb('silo', 1850, 1200, 250)

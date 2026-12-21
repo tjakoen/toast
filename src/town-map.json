@@ -1,36 +1,230 @@
 {
   "_how": "World units on the 2200 x 1500 town plane. rings are the vote circles, one per building. blocks are ground footprints [x1, y1, x2, y2] a toast cannot walk through. bases and hats are the avatar parts a player may pick; hatBases are the bases with a crown anchor in assets/art/chars.json. tools/town/gen.py checks this file against the art and draws the same blocks in debug view (?blocks).",
   "rings": [
-    {"game": "hot-takes", "building": "The Oven", "x": 470, "y": 880, "rx": 150, "ry": 110, "title": "Hot Takes"},
-    {"game": "category-clash", "building": "Town Hall", "x": 1100, "y": 470, "rx": 120, "ry": 60, "title": "Category Clash"},
-    {"game": "on-the-scale", "building": "Market Scales", "x": 1430, "y": 870, "rx": 120, "ry": 90, "title": "On the Scale"},
-    {"game": "trivia", "building": "Library", "x": 545, "y": 470, "rx": 110, "ry": 60, "title": "Trivia"},
-    {"game": "clue-grid", "building": "Post Office", "x": 1500, "y": 470, "rx": 110, "ry": 60, "title": "Clue Grid"},
-    {"game": "sketchy", "building": "Icing Studio", "x": 1810, "y": 470, "rx": 110, "ry": 60, "title": "Sketchy"},
-    {"game": "who-said-it", "building": "Gossip Café", "x": 790, "y": 860, "rx": 110, "ry": 70, "title": "Who Said It"},
-    {"game": "top-answers", "building": "Bandstand", "x": 1700, "y": 860, "rx": 110, "ry": 70, "title": "Top Answers"},
-    {"game": "bad-answers", "building": "Crumb Club", "x": 880, "y": 1320, "rx": 110, "ry": 60, "title": "Bad Answers"},
-    {"game": "who-broke-prod", "building": "Cellar Door", "x": 1100, "y": 1400, "rx": 100, "ry": 50, "title": "Who Broke Prod"},
-    {"game": "estimate-it", "building": "Windmill", "x": 290, "y": 470, "rx": 100, "ry": 55, "title": "Estimate It"},
-    {"game": "the-toasties", "building": "Toastie Hall", "x": 1540, "y": 1300, "rx": 100, "ry": 45, "title": "The Toasties"}
+    {
+      "game": "hot-takes",
+      "building": "The Oven",
+      "x": 470,
+      "y": 880,
+      "rx": 110,
+      "ry": 60,
+      "title": "Hot Takes"
+    },
+    {
+      "game": "category-clash",
+      "building": "Town Hall",
+      "x": 1100,
+      "y": 470,
+      "rx": 110,
+      "ry": 60,
+      "title": "Category Clash"
+    },
+    {
+      "game": "on-the-scale",
+      "building": "Market Scales",
+      "x": 1430,
+      "y": 870,
+      "rx": 110,
+      "ry": 60,
+      "title": "On the Scale"
+    },
+    {
+      "game": "trivia",
+      "building": "Library",
+      "x": 545,
+      "y": 470,
+      "rx": 110,
+      "ry": 60,
+      "title": "Trivia"
+    },
+    {
+      "game": "clue-grid",
+      "building": "Post Office",
+      "x": 1500,
+      "y": 470,
+      "rx": 110,
+      "ry": 60,
+      "title": "Clue Grid"
+    },
+    {
+      "game": "sketchy",
+      "building": "Icing Studio",
+      "x": 1810,
+      "y": 470,
+      "rx": 110,
+      "ry": 60,
+      "title": "Sketchy"
+    },
+    {
+      "game": "who-said-it",
+      "building": "Gossip Caf\u00e9",
+      "x": 790,
+      "y": 860,
+      "rx": 110,
+      "ry": 60,
+      "title": "Who Said It"
+    },
+    {
+      "game": "top-answers",
+      "building": "Bandstand",
+      "x": 1700,
+      "y": 860,
+      "rx": 110,
+      "ry": 60,
+      "title": "Top Answers"
+    },
+    {
+      "game": "bad-answers",
+      "building": "Crumb Club",
+      "x": 880,
+      "y": 1320,
+      "rx": 110,
+      "ry": 60,
+      "title": "Bad Answers"
+    },
+    {
+      "game": "who-broke-prod",
+      "building": "Cellar Door",
+      "x": 1100,
+      "y": 1400,
+      "rx": 110,
+      "ry": 60,
+      "title": "Who Broke Prod"
+    },
+    {
+      "game": "estimate-it",
+      "building": "Windmill",
+      "x": 290,
+      "y": 470,
+      "rx": 110,
+      "ry": 60,
+      "title": "Estimate It"
+    },
+    {
+      "game": "the-toasties",
+      "building": "Toastie Hall",
+      "x": 1540,
+      "y": 1300,
+      "rx": 110,
+      "ry": 60,
+      "title": "The Toasties"
+    }
   ],
-  "bases": ["toast-butter", "toast-plain", "toast-strawberry", "toast-chocolate", "toast-avocado", "toast-peanut", "toast-jam", "toast-headphones", "toast-party", "toast-sporty", "toast-choco"],
-  "hatBases": ["toast-butter", "toast-plain", "toast-strawberry", "toast-chocolate", "toast-avocado", "toast-peanut"],
-  "hats": ["chef", "beanie", "party", "paperboat", "sweatband", "deerstalker", "witch", "santa"],
+  "bases": [
+    "toast-butter",
+    "toast-plain",
+    "toast-strawberry",
+    "toast-chocolate",
+    "toast-avocado",
+    "toast-peanut",
+    "toast-jam",
+    "toast-headphones",
+    "toast-party",
+    "toast-sporty",
+    "toast-choco"
+  ],
+  "hatBases": [
+    "toast-butter",
+    "toast-plain",
+    "toast-strawberry",
+    "toast-chocolate",
+    "toast-avocado",
+    "toast-peanut"
+  ],
+  "hats": [
+    "chef",
+    "beanie",
+    "party",
+    "paperboat",
+    "sweatband",
+    "deerstalker",
+    "witch",
+    "santa"
+  ],
   "blocks": [
-    [452, 662, 638, 772],
-    [690, 716, 897, 792],
-    [1010, 826, 1190, 888],
-    [1338, 724, 1522, 792],
-    [1597, 708, 1803, 782],
-    [1771, 722, 2090, 908],
-    [767, 1169, 993, 1252],
-    [1427, 1189, 1653, 1272],
-    [1790, 1110, 1910, 1202],
-    [208, 298, 372, 382],
-    [432, 283, 658, 390],
-    [938, 160, 1262, 388],
-    [1378, 286, 1622, 390],
-    [1688, 280, 1932, 390]
+    [
+      452,
+      662,
+      638,
+      772
+    ],
+    [
+      690,
+      716,
+      897,
+      792
+    ],
+    [
+      1010,
+      826,
+      1190,
+      888
+    ],
+    [
+      1338,
+      724,
+      1522,
+      792
+    ],
+    [
+      1597,
+      708,
+      1803,
+      782
+    ],
+    [
+      1771,
+      722,
+      2090,
+      908
+    ],
+    [
+      767,
+      1169,
+      993,
+      1252
+    ],
+    [
+      1427,
+      1189,
+      1653,
+      1272
+    ],
+    [
+      1790,
+      1110,
+      1910,
+      1202
+    ],
+    [
+      208,
+      298,
+      372,
+      382
+    ],
+    [
+      432,
+      283,
+      658,
+      390
+    ],
+    [
+      938,
+      160,
+      1262,
+      388
+    ],
+    [
+      1378,
+      286,
+      1622,
+      390
+    ],
+    [
+      1688,
+      280,
+      1932,
+      390
+    ]
   ]
 }

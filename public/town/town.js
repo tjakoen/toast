@@ -421,7 +421,7 @@
     const ground = root.querySelector('.ground');
     let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
     const g = ground.getBoundingClientRect();
-    for (const el of [ground, ...root.querySelectorAll('.bb')]) {
+    for (const el of [ground, ...root.querySelectorAll('.bb'), ...root.querySelectorAll('.rt')]) {
       const q = el.getBoundingClientRect();
       if (!q.width) continue;
       // Only things that stand on the ground count: the wide apron of hills and forest around it must not shrink the fit.
@@ -452,7 +452,7 @@
     }
     const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
     let r = extent();
-    camera.z = ToastCamera.fitZoom(aw, ah, r.width, r.height, 0.97); applyCamera();
+    camera.z = ToastCamera.fitZoom(aw, ah, r.width, r.height, role === 'host' ? 0.9 : 0.97); applyCamera();
     // The ground is tilted in 3D, so one shift lands close but not exact: measure and shift again.
     for (let i = 0; i < 3; i++) {
       r = extent();
@@ -508,7 +508,7 @@
       L -= pad; R += pad; T -= pad * 0.9; B += pad * 0.45;
     }
     const lo = camera.fitZ || 0.3;
-    const hi = Math.min(1.5, Math.max(lo * 1.6, 1.1 * Math.min(v.w / 1280, v.h / 720)));
+    const hi = Math.min(1.5, lo * 1.1);
     const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB, r: inR }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: camera.map, margin: camera.map ? 0.97 : 1 });
     camera.z = m.z; camera.x += m.dx; camera.y += m.dy;
     applyCamera();

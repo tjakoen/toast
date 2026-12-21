@@ -50,14 +50,14 @@ LIVE_CSS = """
 .ring.on{transform:scale(1.03)}
 .ring.lead{animation:glow 1.1s ease-in-out infinite alternate;border-style:solid}
 .rl{pointer-events:none}
-.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:2px solid #3E2414;box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:14px;padding:3px 14px;font:400 22px/1.2 SERIFVAR;color:#FBEFD2;display:flex;gap:8px;align-items:center;transition:transform .25s}
-.rl .rn{display:none;min-width:28px;height:28px;border-radius:14px;background:#F3D27A;color:#3B2414;align-items:center;justify-content:center;font:400 20px SERIFVAR;padding:0 6px}
+.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:calc(2px / var(--zoom,.6)) solid #3E2414;box-shadow:inset 0 0 0 calc(1.5px / var(--zoom,.6)) #D9B25C;border-radius:calc(10px / var(--zoom,.6));padding:calc(2.5px / var(--zoom,.6)) calc(9px / var(--zoom,.6));font:400 calc(13px / var(--zoom,.6))/1.15 SERIFVAR;color:#FBEFD2;display:flex;gap:calc(5px / var(--zoom,.6));align-items:center;justify-content:center;line-height:1;transition:transform .25s}
+.rl .rn{display:none;min-width:calc(19px / var(--zoom,.6));height:calc(19px / var(--zoom,.6));border-radius:calc(10px / var(--zoom,.6));background:#F3D27A;color:#3B2414;align-items:center;justify-content:center;font:400 calc(12px / var(--zoom,.6))/1 SERIFVAR;padding:0 calc(4px / var(--zoom,.6))}
 .rl.on .rn{display:inline-flex}
 .rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
 .rl.pop .rn{animation:rnpop .4s ease-out}
 @keyframes rnpop{40%{transform:scale(1.6)}}
 .rl.soon .rt{opacity:.85}
-.rl .sn{font-size:14px;color:#F3DDB0;letter-spacing:.06em;text-transform:uppercase}
+.rl .sn{display:none}
 .rl.lead .sn{color:#3B2414}
 
 
@@ -114,8 +114,8 @@ LIVE_CSS = """
 
 /* vote labels: centred text on a plank that stays above the ground clutter */
 .rl{--push:36px}
-.rl .rt{align-items:center;justify-content:center;padding:5px 14px 4px;line-height:1}
-.rl .rn{padding:0 6px 1px}
+.rl .rt{align-items:center;justify-content:center}
+.rl .rn{padding:0 calc(4px / var(--zoom,.6))}
 
 /* debug: ?blocks */
 .dbg{position:absolute;background:rgba(255,0,0,.28);border:2px solid rgba(255,0,0,.8)}

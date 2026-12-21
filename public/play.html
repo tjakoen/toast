@@ -50,8 +50,13 @@
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-jam); font-weight: 700; }
   #toast-error:empty { display: none; }
-  #host-away { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 30; max-width: 92vw; padding: 8px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 600 0.95rem Redaction, Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgb(0 0 0 / 0.4); }
+  #host-away { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 30; max-width: 92vw; padding: 8px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 600 0.95rem Redaction, Georgia, serif; text-align: center; box-shadow: 0 4px 12px rgb(0 0 0 / 0.4); }
   #host-away[hidden] { display: none; }
+  #look-btn { position: fixed; right: 12px; top: 96px; z-index: 40; padding: 8px 12px; border-radius: 999px; border: 3px solid var(--toast-wood-edge); background: var(--toast-matcha); color: var(--toast-wood-edge); font: 700 0.95rem Redaction, Georgia, serif; box-shadow: 0 3px 0 var(--toast-wood-edge); }
+  #look-btn[hidden] { display: none; }
+  body.customizing #joins { position: fixed; inset: 0; z-index: 60; overflow: auto; background: rgb(40 24 12 / 0.9); display: block; padding: 16px; }
+  body.customizing #join-form { max-width: 440px; margin: 0 auto; }
+  body.customizing #look-btn { display: none; }
   #joins { display: grid; gap: 12px; }
   #joins[hidden] { display: none; }
   #join-form[hidden] { display: none; }
@@ -108,6 +113,7 @@
         <label>Your name <input name="name" id="player-name" maxlength="24" autocomplete="nickname" required></label>
         <div class="picker" id="picker" hidden><h3>Pick your toast</h3><div class="bases" role="radiogroup" aria-label="Pick your toast"></div><h3>Pick a hat</h3><div class="hats" role="radiogroup" aria-label="Pick a hat"></div></div>
         <button type="submit">Join room</button>
+        <button type="button" id="look-cancel" hidden>Cancel</button>
       </form>
       <form id="auto-join" data-room-send hidden>
         <input type="hidden" name="t" value="join">
@@ -116,6 +122,7 @@
         <input type="hidden" name="avatar" id="auto-avatar" value="toast-butter">
       </form>
     </div>
+    <button type="button" id="look-btn" hidden aria-label="Change your name, toast or hat">&#9998; My toast</button>
     <div id="toast-error" role="alert"></div>
     <div id="host-away" role="status" hidden>The host screen is offline. The game carries on when it comes back.</div>
     <div id="town-state" hidden></div>
@@ -194,7 +201,19 @@
       document.body.addEventListener('htmx:wsOpen', autoJoin);
       if (savedName) { joinForm.hidden = true; joins.hidden = true; }
 
+      // Once seated, the toast and the name stay editable: re-joining with the same id swaps the look and keeps the spot.
+      const closeLook = () => { document.body.classList.remove('customizing'); joinForm.hidden = true; joins.hidden = true; document.getElementById('look-btn').hidden = false; };
+      document.getElementById('look-btn').addEventListener('click', () => {
+        document.body.classList.add('customizing');
+        joinForm.hidden = false; joins.hidden = false;
+        joinForm.querySelector('h2').textContent = 'Your toast';
+        joinForm.querySelector('button[type=submit]').textContent = 'Save';
+        document.getElementById('look-cancel').hidden = false;
+      });
+      document.getElementById('look-cancel').addEventListener('click', closeLook);
       joinForm.addEventListener('submit', () => {
+        document.body.classList.remove('customizing');
+        document.getElementById('look-btn').hidden = false;
         const name = nameInput.value.trim();
         if (name) { localStorage.setItem('toast:name', name); savedName = name; }
         joined = false;
@@ -209,7 +228,7 @@
         const stageReplaced = records.some((r) =>
           r.type === 'childList'
           && Array.from(r.addedNodes).some((n) => n instanceof Element && (n.id === 'stage' || n.querySelector('#stage') !== null)));
-        if (stageReplaced && stage?.dataset.joined === 'true') joined = true;
+        if (stageReplaced && stage?.dataset.joined === 'true') { joined = true; document.getElementById('look-btn').hidden = document.body.classList.contains('customizing'); }
         if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
       }).observe(room, { childList: true, subtree: true, characterData: true });
       room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));

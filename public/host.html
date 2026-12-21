@@ -72,13 +72,15 @@
   body.in-town .join-bar { position: absolute; left: 14px; bottom: 14px; z-index: 3; pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0; max-width: 360px; }
   body.in-town .join-bar img { width: 84px; height: 84px; }
   body.in-town .join-bar .room-code { font-size: 28px; }
-  body.in-town .join-bar #join-link { display: none; }
+  body.in-town .join-bar { flex-wrap: wrap; }
+  body.in-town .join-bar #join-link { flex-basis: 100%; text-align: center; padding: 6px 10px; border-radius: 10px; background: var(--toast-matcha); color: var(--toast-wood-edge); font-weight: 700; text-decoration: none; }
   body.in-town #stage { position: absolute; right: 14px; bottom: 14px; width: min(360px, calc(100vw - 28px)); min-height: 0; max-height: calc(100vh - 120px); overflow: auto; pointer-events: auto; z-index: 3; padding: 16px 18px; gap: 10px; }
   body.in-town #stage h2 { font-size: 22px; }
   /* A tall or narrow screen: the tray spans the bottom and the join card moves up under the HUD. */
   @media (max-aspect-ratio: 1/1), (max-width: 900px) {
     body.in-town #stage { left: 12px; right: 12px; width: auto; bottom: 12px; max-height: 46vh; }
     body.in-town .join-bar { left: auto; right: 12px; top: 58px; bottom: auto; padding: 6px 10px; gap: 8px; }
+    body.in-town .join-bar #join-link { display: none; }
     body.in-town .join-bar img { width: 56px; height: 56px; }
     body.in-town .join-bar .room-code { font-size: 22px; }
     body.in-town .join-bar .eyebrow, body.in-town .join-bar [class*="label"] { display: none; }
@@ -117,7 +119,7 @@
     <header class="join-bar">
       <img id="join-qr" alt="Scan to join the room on your phone" width="96" height="96">
       <div><p class="eyebrow">Scan or enter this code</p><span class="room-code" id="room-code-big"></span></div>
-      <a id="join-link">Open phone view</a>
+      <a id="join-link" target="_blank" rel="noopener">Play on this device</a>
     </header>
     <div id="toast-error" role="alert"></div>
     <div id="town-state" hidden></div>

@@ -270,11 +270,14 @@ CSS = f'''
 .tw{{position:relative}}
 .tw img{{position:absolute;left:0;width:100%;height:auto;display:block}}
 .tw .bd{{top:0;width:100%;height:auto}}
+.tw .bk{{top:0;width:100%;height:auto;opacity:0;animation:blink 4.6s infinite;animation-delay:var(--bk,0s)}}
+@keyframes blink{{0%,94%,100%{{opacity:0}}95.5%,98%{{opacity:1}}}}
 .tw img.hat{{position:absolute;height:auto}}
 .walk .hat{{animation:bob .36s ease-in-out infinite alternate}}
 .walk .lg.L{{animation:legA .36s ease-in-out infinite alternate}}
 .walk .lg.R{{animation:legA .36s ease-in-out -.36s infinite alternate}}
 .walk .bd{{animation:bob .36s ease-in-out infinite alternate}}
+.walk .bk{{animation:blink 4.6s infinite,bob .36s ease-in-out infinite alternate;animation-delay:var(--bk,0s),0s}}
 .walk .fl{{animation-fill-mode:both}}
 .ch .fl{{position:relative;width:100%;height:100%;transform-style:preserve-3d}}
 .ch.idle .fl,.ch.hop .fl{{animation:breathe 2.4s ease-in-out infinite}}
@@ -438,7 +441,7 @@ if MODE == 'live':
         for part in ('body', 'legL', 'legR'): U(f'{b}-{part}')
     for h in TOWN_MAP['hats']: U(f'hat-{h}')
     U('plaque-brass'); U('minimap'); U('badge'); U('bar')
-    live.build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U)
+    live.build(ROOT, CH, HATS, size, SERIF, G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U)
     prev = json.load(open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json')))
     json.dump(sorted(set(prev) | USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
     print('live ok')

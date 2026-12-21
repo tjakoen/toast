@@ -24,7 +24,7 @@ LIVE_CSS = """
 /* people */
 #people{position:absolute;left:0;top:0;transform-style:preserve-3d}
 .pm{position:absolute;transform-style:preserve-3d;transition:left .11s linear,top .11s linear}
-.pm .flip{position:relative;width:100%;height:100%;transform:scaleX(var(--f,1));transform-style:preserve-3d;transition:transform .16s ease-out}
+.pm .flip{position:relative;width:100%;height:100%;transform:scaleX(calc(var(--f,1) * -1));transform-style:preserve-3d;transition:transform .16s ease-out}
 .pm.off{opacity:.4;filter:grayscale(.7)}
 .pm .ch .fl{animation:none}
 .pm.idle .ch .fl{animation:breathe 2.4s ease-in-out infinite}

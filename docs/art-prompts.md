@@ -159,3 +159,7 @@ Three rooms are shared. Who Said It and Two Truths and a Lie are two views of th
 ### Checking an interior
 
 By eye, until the checker has an interior kind: the room is empty, the floor band is level and clear, nothing hangs where the board will go, and the line weight and palette match the town. Then run the cutting script, open /rooms/preview.html?room=<id> and walk a toast around: a platform that looks wrong shows up there at once.
+
+## Blink overlays
+
+Every toast body has a matching toast-<base>-blink.webp: a skin-coloured patch over each eye with a closed-lid curve. tools/art/blink.py finds the eyes in the body sprite and draws it, so a new toast base needs only the command python3 tools/art/blink.py followed by the base name. The town fades the overlay in for a fraction of a second every 4.6 seconds, each toast on its own beat.

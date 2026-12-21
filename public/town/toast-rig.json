@@ -29,7 +29,7 @@
     "punch": {
       "seconds": 0.26, "ease": "ease-out",
       "tracks": {
-        "body": { "frames": [{ "at": 40, "transform": "scaleX(var(--f,1)) translateX(calc(var(--f,1) * 16px)) rotate(calc(var(--f,1) * 8deg))" }] }
+        "body": { "frames": [{ "at": 40, "transform": "scaleX(calc(var(--f,1) * -1)) translateX(calc(var(--f,1) * 16px)) rotate(calc(var(--f,1) * 8deg))" }] }
       }
     },
     "stun": {

@@ -107,7 +107,9 @@
     let html = `<div class="tw" style="width:${w}px;height:${H.toFixed(1)}px">`
       + `<img class="lg L" src="${url('L')}" alt="" style="top:${lt.toFixed(1)}px;transform-origin:${(m.hipL * s).toFixed(1)}px 0">`
       + `<img class="lg R" src="${url('R')}" alt="" style="top:${lt.toFixed(1)}px;transform-origin:${(m.hipR * s).toFixed(1)}px 0">`
-      + `<img class="bd" src="${meta.bodyUrl.replace('{base}', base)}" alt="" style="height:${bh.toFixed(1)}px">`;
+      + `<img class="bd" src="${meta.bodyUrl.replace('{base}', base)}" alt="" style="height:${bh.toFixed(1)}px">`
+      // The eyes close for a moment now and then, each toast on its own beat.
+      + `<img class="bk" src="${meta.bodyUrl.replace('{base}', base).replace('-body', '-blink')}" alt="" style="height:${bh.toFixed(1)}px;--bk:-${(Math.random() * 4.6).toFixed(2)}s" onerror="this.remove()">`;
     const hat = hatOverride || rawHat;
     if (hat && m.crownX !== undefined && meta.hats[hat]) {
       const c = meta.hats[hat], [hw, hh] = meta.hatSizes[hat];
@@ -209,6 +211,8 @@
         // My own toast is drawn from my predicted position. Adopt the room's only when it moved me
         // somewhere I did not walk (a jump to a building, or a rejected step).
         if (!me.seen || Math.hypot(x - me.x, y - me.y) > 220) { me.x = x; me.y = y; placePerson(en, x, y); }
+        // I move myself every frame, so the CSS glide that smooths other people only makes my own toast trail its target.
+        en.el.style.transition = 'none';
         me.seen = true;
       } else placePerson(en, x, y);
       if (d.et && Number(d.et) !== en.emoAt) {

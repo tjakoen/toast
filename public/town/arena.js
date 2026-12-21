@@ -28,7 +28,7 @@
     .rk-floor .sp.off{opacity:0;transform:scale(.3)}
     @keyframes arbob{50%{translate:0 -6px}}
     .rk-floor .ap{position:absolute;left:0;bottom:0;width:64px;margin-left:-32px;will-change:transform}
-    .rk-floor .ap .fl{position:relative;transform:scaleX(var(--f,1));transform-origin:50% 100%;transition:transform .12s}
+    .rk-floor .ap .fl{position:relative;transform:scaleX(calc(var(--f,1) * -1));transform-origin:50% 100%;transition:transform .12s}
     .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
     .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}

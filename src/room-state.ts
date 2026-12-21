@@ -31,7 +31,7 @@ export const PLAYABLE: readonly GameId[] = ['hot-takes'];
 export const TOWN_SECONDS = 45;
 /** The farthest one walk message may carry a toast, so a refresh or a cheat cannot teleport. */
 export const MAX_STEP = 140;
-export const EMOTES = ['wave', 'hop', 'cheer'] as const;
+export const EMOTES = ['wave', 'hop', 'cheer', 'sit'] as const;
 export type Emote = (typeof EMOTES)[number];
 
 /** An avatar is a base, or a base and a hat as base.hat. Anything else falls back to the default toast. */

@@ -118,3 +118,11 @@ Every panel that asks something of a player uses one modal: a dim backdrop, a ce
 ## Sound and help
 
 Sound is synthesized in the browser by public/town/sfx.js: a few oscillator notes and bursts of noise, no audio files. The audio context starts on the first tap, and the mute choice is kept per device in localStorage under toast:mute. Every sound has a visible twin, so a muted or blocked phone loses nothing. Tapping the title plank in the town HUD opens the How to play card, which also holds the Sound switch. The card opens by itself once per device, after the town has loaded.
+
+## Life in the town
+
+Ambient motion is CSS on the sprites' img elements, never on the placement element, so a sprite never shifts. Trees sway, bushes and the wheat rustle, bunting flutters, the swing rocks, the fountain sprays with droplets and ripples, the oven puffs from its chimney and a few leaves drift across the screen. All of it stops under prefers-reduced-motion. The forest apron is part of the live town, so the town stands in woods and hills instead of a void.
+
+A toast that walks behind a building is drawn over it, see-through and outlined, so it is never lost. The town checks this about ten times a second.
+
+Benches are listed in tools/town/gen.py and sent to the client in the scene meta. Next to a bench, the A button becomes Sit: the toast walks to the bench and sits until it moves, and the room shows the sit to everyone as an emote.

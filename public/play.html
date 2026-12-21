@@ -212,11 +212,13 @@
       };
       document.body.addEventListener('htmx:wsOpen', autoJoin);
       if (savedName) { joinForm.hidden = true; joins.hidden = true; }
+      else document.body.classList.add('customizing', 'first-join'); // the first seat uses the same modal as editing your toast
 
       // The player who wins the host vote gets the new key here and takes it to the host screen.
-      document.getElementById('host-promo').addEventListener('click', (e) => {
-        const box = e.currentTarget;
-        if (!(e.target instanceof HTMLButtonElement) || !box.dataset.key) return;
+      // Delegated from the document: the room replaces #host-promo with each push, which would drop a listener set on it.
+      document.addEventListener('click', (e) => {
+        const box = e.target instanceof Element ? e.target.closest('#host-promo') : null;
+        if (!box || !(e.target instanceof HTMLButtonElement) || !box.dataset.key) return;
         // Keep the key on this device either way, so a reload does not lose the host seat.
         localStorage.setItem('toast:host:' + box.dataset.code, box.dataset.key);
         if (e.target.hasAttribute('data-dismiss')) { box.hidden = true; return; }
@@ -237,7 +239,7 @@
       document.getElementById('look-x').addEventListener('click', closeLook);
       addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('customizing')) closeLook(); });
       joinForm.addEventListener('submit', () => {
-        document.body.classList.remove('customizing');
+        document.body.classList.remove('customizing', 'first-join');
         const name = nameInput.value.trim();
         if (name) { localStorage.setItem('toast:name', name); savedName = name; }
         joined = false;
@@ -253,7 +255,7 @@
           r.type === 'childList'
           && Array.from(r.addedNodes).some((n) => n instanceof Element && (n.id === 'stage' || n.querySelector('#stage') !== null)));
         if (stageReplaced && stage?.dataset.joined === 'true') joined = true;
-        if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; }
+        if (error.textContent.trim() && !joined) { joinForm.hidden = false; joins.hidden = false; if (!document.body.classList.contains('customizing')) document.body.classList.add('customizing', 'first-join'); }
       }).observe(room, { childList: true, subtree: true, characterData: true });
       room.querySelectorAll('[data-room-send]').forEach((form) => form.setAttribute('ws-send', ''));
       window.htmx.process(room);

@@ -17,7 +17,7 @@
   const SPEED = 330; // world units per second
   const DEPTH_FIX = 1.25; // the ground is tilted, so walking "up" the screen is foreshortened
   const SEND_MS = 90;
-  const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
+  const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉', sit: '😌' };
 
   const HUD_CSS = `
     .hud,.ui{position:absolute;z-index:6;color:#FBEFD2;font-family:Redaction,'Times New Roman',Georgia,serif}
@@ -178,6 +178,7 @@
     b.textContent = EMOJI[kind] || '✨';
     en.el.querySelector('.bb').appendChild(b);
     setTimeout(() => b.remove(), 2300);
+    if (kind === 'sit' && en !== entries.get(youId)) en.el.classList.add('sitting'); // others sit until they next move
     if (kind === 'hop' || kind === 'cheer') {
       en.el.classList.add('hopping');
       setTimeout(() => en.el.classList.remove('hopping'), 1200);
@@ -192,6 +193,7 @@
     }
     if (x !== en.x || y !== en.y) {
       en.x = x; en.y = y;
+      en.el.classList.remove('sitting');
       en.el.style.left = `${x}px`;
       en.el.style.top = `${y}px`;
       en.el.classList.add('walk');
@@ -521,6 +523,36 @@
     return meta.blocks.some(([x1, y1, x2, y2]) => x > x1 && x < x2 && y > y1 && y < y2);
   }
 
+  /** The bench within reach of my toast, if any: A turns into Sit there. */
+  function benchNear() {
+    let best = null, bd = 1;
+    for (const b of meta.benches || []) {
+      const d = Math.hypot((b.x - me.x) / 190, (b.y - me.y) / 120);
+      if (d < bd) { bd = d; best = b; }
+    }
+    return best;
+  }
+  /** A tap or A-to-sit walk has ended; a sit walk now sits and tells the room. */
+  function finishGo() {
+    me.go = null;
+    if (!me.sit) return;
+    me.sit = false;
+    entries.get(youId)?.el.classList.add('sitting');
+    window.Sfx?.play('click');
+    send({ t: 'emote', kind: 'sit' });
+  }
+  /** The A button: walk to a nearby bench and sit, or hop. */
+  function actionA() {
+    const b = role === 'play' ? benchNear() : null;
+    if (b) { me.go = { x: b.x, y: b.y + 6, at: performance.now() }; me.sit = true; window.Sfx?.play('click'); return; }
+    window.Sfx?.play('hop'); send({ t: 'emote', kind: 'hop' });
+  }
+  let aLabel = '';
+  function paintA() {
+    const btn = root.querySelector('.btn.a'); if (!btn) return;
+    const l = benchNear() ? 'Sit' : 'Hop';
+    if (l !== aLabel) { aLabel = l; btn.innerHTML = `<b>A</b>${l}`; }
+  }
   function stepMe(dt) {
     let vx = me.joyX, vy = me.joyY;
     const k = me.keys;
@@ -532,7 +564,7 @@
     if (len >= 0.1) me.go = null; // the stick and the keys take over from a tap
     else if (me.go) {
       const gx = me.go.x - me.x, gy = (me.go.y - me.y) / DEPTH_FIX, gd = Math.hypot(gx, gy);
-      if (gd < 14 || performance.now() - me.go.at > 12000) { me.go = null; return false; }
+      if (gd < 14 || performance.now() - me.go.at > 12000) { finishGo(); return false; }
       vx = gx / gd; vy = gy / gd; len = 1;
     }
     if (len < 0.1) return false;
@@ -545,10 +577,12 @@
       else if (!blocked(me.x, ty)) nx = me.x;
       else { nx = me.x; ny = me.y; }
     }
-    if (nx === me.x && ny === me.y) { me.go = null; return false; } // walked into a wall
+    if (nx === me.x && ny === me.y) { finishGo(); return false; } // walked into a wall
     me.x = nx; me.y = ny;
+    me.sit = me.go ? me.sit : false;
     const en = entries.get(youId);
     if (en) placePerson(en, nx, ny);
+    paintA();
     return true;
   }
 
@@ -565,6 +599,23 @@
     lastFrame = 0;
     requestAnimationFrame(loop);
   }
+  /** A toast standing behind a building is drawn on top of it, see-through with an outline, so nobody gets lost. */
+  let frameNo = 0, bldCache = null;
+  function xray() {
+    if (!bldCache) bldCache = [...root.querySelectorAll('.bb.bld')].map((el) => ({ el, y: parseFloat(el.style.top) || 0 }));
+    const rects = bldCache.map((b) => { const q = b.el.getBoundingClientRect(); const px = q.width * 0.1, py = q.height * 0.08; return { y: b.y, l: q.left + px, r: q.right - px, t: q.top + py, b: q.bottom }; });
+    const reads = [];
+    for (const en of entries.values()) {
+      const q = en.el.querySelector('.bb')?.getBoundingClientRect();
+      if (!q || !q.width) continue;
+      const cx = q.left + q.width / 2, mid = q.top + q.height * 0.5;
+      let hide = false;
+      for (const r of rects) if (r.y > en.y + 8 && cx > r.l && cx < r.r && mid > r.t && mid < r.b) { hide = true; break; }
+      reads.push([en, hide]);
+    }
+    for (const [en, hide] of reads) if (en.hid !== hide) { en.hid = hide; en.el.classList.toggle('xr', hide); }
+  }
+
   function loop(now) {
     if (hidden || !ready) { looping = false; return; }
     const dt = Math.min(0.05, (now - (lastFrame || now)) / 1000);
@@ -578,6 +629,7 @@
     }
     if (camera.mode === 'follow') { if (fm) followApply(fm, now, dt); }
     else if (camera.mode === 'frame') frameStep();
+    if ((frameNo = (frameNo + 1) % 6) === 0) xray();
     clockTick();
     requestAnimationFrame(loop);
   }
@@ -703,13 +755,14 @@
       if (hidden || typing(e)) return;
       const k = KEYS[e.key];
       if (k) { me.keys.add(k); e.preventDefault(); return; }
-      const em = { j: 'hop', ' ': 'hop', h: 'wave', c: 'cheer' }[e.key];
+      if (e.key === 'j' || e.key === ' ') { actionA(); e.preventDefault(); return; }
+      const em = { h: 'wave', c: 'cheer' }[e.key];
       if (em) { send({ t: 'emote', kind: em }); e.preventDefault(); }
     });
     window.addEventListener('keyup', (e) => { const k = KEYS[e.key]; if (k) me.keys.delete(k); });
     window.addEventListener('blur', () => me.keys.clear());
 
-    hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { window.Sfx?.play(b.dataset.emote); send({ t: 'emote', kind: b.dataset.emote }); }));
+    hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.emote === 'hop') { actionA(); return; } window.Sfx?.play(b.dataset.emote); send({ t: 'emote', kind: b.dataset.emote }); }));
 
     const sheet = hud.querySelector('.sheet'), list = hud.querySelector('.list');
     const open = () => {

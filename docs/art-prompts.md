@@ -163,3 +163,23 @@ By eye, until the checker has an interior kind: the room is empty, the floor ban
 ## Blink overlays
 
 Every toast body has a matching toast-<base>-blink.webp: a skin-coloured patch over each eye with a closed-lid curve. tools/art/blink.py finds the eyes in the body sprite and draws it, so a new toast base needs only the command python3 tools/art/blink.py followed by the base name. The town fades the overlay in for a fraction of a second every 4.6 seconds, each toast on its own beat.
+
+## Town props still to paint
+
+The town now moves: the oven puffs, the fountain sprays, trees sway, bunting flutters and leaves drift, all by animating the sprites already there. Each of these sprites would look better painted for the job. Use the shared style line from the top of this file, a transparent background and 80px of space around each item, so the cutter separates them.
+
+| Sprite | Prompt |
+|---|---|
+| bench-wood-back | The same wooden park bench as bench-wood, seen from behind at the same three-quarter angle, so the slatted backrest faces the viewer. Same wood, same line weight. |
+| bench-iron-back | The same cast-iron and wood park bench as bench-iron, seen from behind at the same three-quarter angle. |
+| bench-wood-side | The same wooden park bench seen from its left end, three-quarter angle, the seat running away from the viewer. |
+| flag-townhall | A small cloth flag on a thin pole, in the town colors (cream with a toast emblem), flying to the right, three frames in a row: relaxed, half lifted, fully lifted. Sheet with 80px between frames. |
+| flag-bakery | The same flag as a swallow-tailed pennant in warm red, three frames as above. |
+| lantern-hanging | A hanging shop lantern on a short iron arm, glowing warm yellow, swung slightly left, centred, and slightly right, three frames in a row. |
+| shop-sign-hanging | A small wooden hanging shop sign on two short chains, blank, three frames swinging left, centre, right. |
+| windsock | A cream and red windsock on a pole, three frames from limp to full. |
+| smoke-puff | A single soft cartoon smoke puff, cream-white with a faint grey underside, five sizes in a row from small to large. |
+| leaf-drift | Six single falling leaves in greens and ochre, each rotated differently, 40px each, on a transparent sheet. |
+| forest-edge-left, forest-edge-right | A dense painted forest edge seen from the town side, a vertical strip 600 wide by 1500 tall, with irregular tree heights, a few clearings, undergrowth at the base and no straight lines. It must tile vertically. |
+| forest-edge-top | The same forest seen as a horizontal strip 2400 wide by 500 tall, deeper trees fading to haze at the top. It must tile horizontally. |
+| cliff-rock | A grey mossy rock outcrop with ferns, three sizes, to break up the town border. |

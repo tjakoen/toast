@@ -52,3 +52,7 @@ body.customizing #join-form [aria-checked="true"] { border-color: var(--toast-wo
 @media (prefers-reduced-motion: reduce) { .tm, .tm-card, body.customizing #join-form { animation: none; } }
 body.customizing #join-form [hidden] { display: none !important; }
 body.customizing #join-form .nohat { margin: 0; font-size: 14px; color: #7E5232; }
+
+/* The first seat has nothing to go back to, so no close button; the host chip stays out from behind any modal. */
+body.first-join #look-x, body.first-join #look-cancel { display: none !important; }
+body.customizing #host-away { display: none; }

@@ -59,6 +59,48 @@ LIVE_CSS = """
 .rl .sn{font-size:14px;color:#F3DDB0;letter-spacing:.06em;text-transform:uppercase}
 .rl.lead .sn{color:#3B2414}
 
+
+/* the oven's chimney smoke, the fountain's water */
+.puff{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:radial-gradient(circle,rgba(252,249,241,.95),rgba(236,230,218,.55) 60%,rgba(236,230,218,0) 72%);pointer-events:none;opacity:0;animation:puff 4.4s ease-out infinite}
+@keyframes puff{0%{transform:translate(0,0) scale(.5);opacity:0}12%{opacity:.85}100%{transform:translate(26px,-120px) scale(2.6);opacity:0}}
+.fountain .dr{position:absolute;width:7px;height:9px;margin:-4px 0 0 -3px;border-radius:50% 50% 55% 55%;background:rgba(214,240,255,.95);box-shadow:0 0 3px rgba(255,255,255,.9);pointer-events:none;opacity:0;animation:drop 1.5s cubic-bezier(.3,.7,.5,1) infinite}
+@keyframes drop{0%{transform:translate(0,0);opacity:0}12%{opacity:1}55%{transform:translate(calc(var(--dx) * .6),-34px);opacity:1}100%{transform:translate(var(--dx),56px);opacity:0}}
+.fountain .rp{position:absolute;width:44px;height:16px;margin:-8px 0 0 -22px;border-radius:50%;border:2px solid rgba(255,255,255,.75);pointer-events:none;opacity:0;animation:ripple 2.2s ease-out infinite}
+@keyframes ripple{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+.fountain>img{animation:shimmer 3.2s ease-in-out infinite}
+@keyframes shimmer{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07) saturate(1.08)}}
+.flipx>img{transform:scaleX(-1)}
+
+/* the town breathes: trees sway, bushes rustle, bunting flutters, leaves drift. Only the img moves, so placement stays put. */
+.bb.tree>img{transform-origin:50% 97%;animation:sway 6.2s ease-in-out infinite}
+.bb.tree:nth-of-type(3n)>img{animation-duration:7.4s;animation-delay:-2.1s}
+.bb.tree:nth-of-type(3n+1)>img{animation-duration:5.4s;animation-delay:-3.6s}
+@keyframes sway{0%,100%{transform:rotate(-.9deg) skewX(-.8deg)}50%{transform:rotate(1deg) skewX(.9deg)}}
+.bb>img[src*="bush"],.bb>img[src*="hedge"],.bb>img[src*="tulip"],.bb>img[src*="grass2"],.bb>img[src*="wheat"],.bb>img[src*="flowerpot"]{transform-origin:50% 100%;animation:rustle 3.3s ease-in-out infinite}
+.bb:nth-of-type(2n)>img[src*="bush"],.bb:nth-of-type(2n)>img[src*="wheat"]{animation-duration:2.7s;animation-delay:-1.2s}
+@keyframes rustle{0%,100%{transform:rotate(-1.2deg) scaleY(1)}35%{transform:rotate(1.4deg) scaleY(1.012)}70%{transform:rotate(-.4deg) scaleY(.994)}}
+.bb>img[src*="bunting"]{transform-origin:50% 0;animation:flutter 3.1s ease-in-out infinite}
+.bb>img[src*="bunting2"]{animation-duration:3.7s;animation-delay:-1.4s}
+@keyframes flutter{0%,100%{transform:skewX(-2.2deg) scaleY(1)}50%{transform:skewX(2.4deg) scaleY(1.03)}}
+.bb>img[src*="swing"]{transform-origin:50% 8%;animation:swingy 4.6s ease-in-out infinite}
+@keyframes swingy{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+.leaves{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
+.leaves i{position:absolute;top:-24px;width:12px;height:8px;border-radius:80% 0 80% 0;background:#8DB154;opacity:.85;animation:leaf 20s linear infinite}
+.leaves i:nth-child(3n){background:#C79A3E}
+.leaves i:nth-child(4n){background:#6E9B45}
+@keyframes leaf{0%{transform:translate(0,-30px) rotate(0)}25%{transform:translate(calc(var(--dr) * .6),26vh) rotate(160deg)}50%{transform:translate(calc(var(--dr) * -.3),52vh) rotate(300deg)}100%{transform:translate(var(--dr),110vh) rotate(620deg)}}
+@media (prefers-reduced-motion: reduce){.bb>img,.bb.tree>img,.puff,.fountain .dr,.fountain .rp,.leaves{animation:none !important}.leaves{display:none}}
+
+.xr .bb.ch{--push:520px;opacity:.7;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #F3D27A)}
+.sitting .tw{transform:translateY(20px)}
+.sitting .tw .lg{opacity:0}
+.sitting .nt{transform:translateY(20px)}
+
+/* vote labels: centred text on a plank that stays above the ground clutter */
+.rl{--push:36px}
+.rl .rt{align-items:center;justify-content:center;padding:5px 14px 4px;line-height:1}
+.rl .rn{padding:0 6px 1px}
+
 /* debug: ?blocks */
 .dbg{position:absolute;background:rgba(255,0,0,.28);border:2px solid rgba(255,0,0,.8)}
 
@@ -70,7 +112,10 @@ LIVE_CSS = """
 """
 
 
-def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_playable, SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U):
+LEAVES = '<div class="leaves" aria-hidden="true">' + ''.join(f'<i style="left:{l}%;animation-duration:{du}s;animation-delay:-{de}s;--dr:{dr}px"></i>' for (l, du, de, dr) in [(4, 19, 3, 60), (13, 24, 11, -40), (22, 17, 6, 80), (31, 26, 17, -70), (40, 21, 9, 50), (49, 18, 14, -55), (58, 25, 2, 65), (66, 20, 12, -45), (75, 23, 7, 75), (84, 17, 16, -60), (92, 22, 5, 55)]) + '</div>'
+
+
+def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_playable, SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta=None):
     ring_html = ''
     lab_html = ''
     for r in rings:
@@ -87,9 +132,10 @@ def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_
         'hatSizes': {k: list(size(f'hat-{k}')) for k in HATS if not k.startswith('_')},
         'bodyUrl': '/art/{base}-body.webp', 'legUrl': '/art/{base}-leg{side}.webp', 'hatUrl': '/art/hat-{hat}.webp',
     }
+    meta.update(extra_meta or {})
     css = CSS + SEASON_CSS + LOADER_CSS + LIVE_CSS.replace('SERIFVAR', SERIF)
     html = (f'<style>{css}</style>'
             f'<div class="stage" role="application" aria-label="Toast Town"><div class="cam"><div class="world">{G}{ring_html}{B}{PAMB}{SMOKE}{lab_html}<div id="people"></div>{SEASON}</div></div>'
-            f'{SEASON_FX}<div class="burst" aria-hidden="true"></div>{LOADER_HTML}</div>'
+            f'{SEASON_FX}{LEAVES}<div class="burst" aria-hidden="true"></div>{LOADER_HTML}</div>'
             f'<script type="application/json" id="town-meta">{json.dumps(meta, separators=(",", ":"), ensure_ascii=False)}</script>')
     open(os.path.join(ROOT, 'public', 'town', 'town-scene.html'), 'w').write(html)

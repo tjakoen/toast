@@ -26,10 +26,20 @@ PLQ = {  # cx, cy, width as fractions of the sprite
     'icing': (.45, .33, .5), 'toastie-hall': (.49, .48, .30), 'oven': (.43, .33, .33), 'cafe': (.46, .22, .53), 'bandstand': (.49, .16, .55), 'crumbclub': (.51, .30, .47)}
 def building(n, x, y, w, label):
     inner = ''
+    if n == 'oven':  # puffs rise from the chimney mouth, which sits at 82% across and 31% down the sprite
+        inner += ''.join(f'<i class="puff" style="left:82%;top:30%;animation-delay:{d}s"></i>' for d in (0, 1.1, 2.2, 3.3))
     if n in PLQ:
         cx, cy, pw = PLQ[n]; fs = max(19 if n == 'toastie-hall' else 13, pw * w / (len(label) * 0.5 + 1.2))
         inner = f'<span class="sign" style="left:{cx*100}%;top:{cy*100}%;width:{pw*100}%;font-size:{min(fs, 30):.0f}px">{label}</span>'
-    return bb(n, x, y, w, inner=inner)
+    return bb(n, x, y, w, inner=inner, cls='bld')
+
+def fountain_water():
+    drops = ''.join(f'<i class="dr" style="left:{l}%;top:{t}%;--dx:{dx}px;animation-delay:{d}s"></i>' for (l, t, dx, d) in
+                    [(50, 6, -34, 0), (50, 6, 30, .35), (50, 6, -14, .7), (50, 6, 16, 1.05), (38, 18, -40, .2), (62, 18, 42, .55), (44, 12, -22, .9), (56, 12, 24, 1.25)])
+    ripples = ''.join(f'<i class="rp" style="left:{l}%;top:{t}%;animation-delay:{d}s"></i>' for (l, t, d) in [(27, 59, 0), (50, 66, .9), (70, 59, .45), (38, 70, 1.3), (62, 70, .2)])
+    return drops + ripples
+
+BENCHES = [(1990, 515, 'bench-wood', 0), (760, 515, 'bench-iron', 0), (960, 650, 'bench-wood', 0), (1240, 650, 'bench-wood', 1), (940, 990, 'bench-wood', 0), (1260, 990, 'bench-wood', 1)]
 
 def ground_svg():
     s = f'<svg class="ground" width="{WW}" height="{WD}" viewBox="0 0 {WW} {WD}" aria-hidden="true">'
@@ -184,16 +194,13 @@ B += bb('bunting', 1310, 330, 260, lift=0, style='') + bb('bunting', 860, 330, 2
 # street furniture
 for x in (420, 900, 1290, 1680):
     B += bb('lamp', x, 506, 34)
-B += bb('bench-wood', 1990, 515, 110) + bb('bench-iron', 760, 515, 100)
 # middle row
 B += building('oven', 470, 770, 330, 'The Oven')
 B += bb('sack-pile', 660, 790, 80) + bb('barrel', 280, 790, 44)
 B += building('cafe', 790, 790, 250, 'Gossip Café')
-B += bb('fountain', 1100, 880, 270)
-for (x, y) in [(960, 650), (1240, 650)]:
-    B += bb('bench-wood', x, y, 100)
-for (x, y) in [(940, 990), (1260, 990)]:
-    B += bb('bench-wood', x, y, 100)
+B += bb('fountain', 1100, 880, 270, cls='fountain', inner=fountain_water())
+for (x, y, n, fl) in BENCHES:
+    B += bb(n, x, y, 110 if n == 'bench-wood' else 100, cls='bench' + (' flipx' if fl else ''))
 for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
     B += bb('lamp', x, y, 34)
 B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
@@ -242,7 +249,7 @@ P += (f'<div class="mv" style="offset-path:path(\'M 330 575 L 1880 575\');animat
       f'<span class="nt gold">Lea</span></div>')
 PAMB = untag(P)
 P = PNAMED + P
-SMOKE = ''.join(f'<div class="smoke" style="left:598px;top:520px;animation-delay:{d}s"></div>' for d in (0, 1.3, 2.6))
+SMOKE = ''  # the oven's smoke is now part of the oven sprite (see building)
 RIB = f'<div class="bb rib" style="left:600px;top:800px;width:300px;height:92px;--lift:222px;--push:60px"><img src="{U("ribbon")}" alt="" loading="eager"><span>Hot Takes · Leading 5 of 12</span></div>'
 RIB2 = ''
 HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;height:0;--lift:{lift}px"><span class="hint"><b class="k{k}">{k}</b>{t}</span></div>'
@@ -441,7 +448,7 @@ if MODE == 'live':
         for part in ('body', 'legL', 'legR'): U(f'{b}-{part}')
     for h in TOWN_MAP['hats']: U(f'hat-{h}')
     U('plaque-brass'); U('minimap'); U('badge'); U('bar')
-    live.build(ROOT, CH, HATS, size, SERIF, G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U)
+    live.build(ROOT, CH, HATS, size, SERIF, APRON + G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta={'benches': [{'x': x, 'y': y} for (x, y, _n, _f) in BENCHES]})
     prev = json.load(open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json')))
     json.dump(sorted(set(prev) | USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
     print('live ok')

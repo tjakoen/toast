@@ -561,3 +561,31 @@ describe('a Trivia game through the socket', () => {
     expect(a.last('You got it!')).toBeDefined();
   });
 });
+
+describe('a phase timer advances the game without the host', () => {
+  test('the alarm moves the room from prompt to answer and the host can switch it off', async () => {
+    const h = await host();
+    const a = await player('Ana', 'ana');
+    await player('Ben', 'ben');
+    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    let s = await stored();
+    await say(h, { t: 'advance', phase: s.phase, round: 1, game: s.hotTakes!.serial });
+    s = await stored();
+    expect(s.phase).toBe('prompt');
+    expect(s.phaseEndsAt).not.toBeNull();
+    expect(env.ctx.storage.alarm).toBe(s.phaseEndsAt);
+    // Move the deadline into the past and let the alarm wake the room.
+    const inner = room as unknown as { state: import('./room-state.ts').RoomState };
+    inner.state = { ...inner.state!, phaseEndsAt: Date.now() - 1 };
+    await room.alarm();
+    s = await stored();
+    expect(s.phase).toBe('answer');
+    expect(s.phaseEndsAt).not.toBeNull();
+    expect(a.last('Agree')).toBeDefined();
+    await say(h, { t: 'set_auto', on: false });
+    s = await stored();
+    expect(s.autoAdvance).toBe(false);
+    expect(s.phaseEndsAt).toBeNull();
+    expect(env.ctx.storage.alarm).toBeNull();
+  });
+});

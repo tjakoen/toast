@@ -116,6 +116,12 @@
   padding: 6px;
 }
 
+/* A heading that is available to assistive tech and not painted over the layout. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
 /* The plaque: TOAST's one new component. The painted brass plaque stretches to any text. */
 .plaque {
   border: 22px solid transparent;

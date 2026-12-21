@@ -487,3 +487,13 @@ describe('Trivia screens', () => {
     expect(playerStage(s, 'ben')).toContain('Ana wins with 300!');
   });
 });
+
+test('the host lobby has an auto-advance switch that reflects the room state', () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
+  expect(hostStage(s)).toContain('name="t" value="set_auto"');
+  expect(hostStage(s)).toContain('<option value="1" selected>On</option>');
+  const off = { ...s, autoAdvance: false };
+  expect(hostStage(off)).toContain('<option value="0" selected>Off</option>');
+  const t = startTrivia(hotTakesRoom('Ana', 'Ben'), HOST, { rounds: 3 });
+  expect(hostStage(t)).toContain('name="t" value="set_auto"');
+});

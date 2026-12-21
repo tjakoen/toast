@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, voteHost, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
   hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startHotTakes, startTrivia, submitTake, voteHotTakes, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
 } from './room-state.ts';
@@ -36,6 +36,7 @@ type Msg =
   | { t: 'start_trivia'; game: number }
   | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
   | { t: 'set_trivia'; rounds?: number }
+  | { t: 'set_auto'; on: boolean }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
   | { t: 'submit_take'; text: string; round: number; serial: number }
   | { t: 'vote'; choice: Vote; round: number; serial: number }
@@ -137,6 +138,11 @@ function parse(raw: string): Msg {
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
     if (rounds !== null) return { t: 'set_trivia', rounds };
   }
+  if (m.t === 'set_auto') {
+    const raw = m.on;
+    const on = raw === true || raw === '1' || raw === 'on' ? true : raw === false || raw === '0' || raw === 'off' ? false : null;
+    if (on !== null) return { t: 'set_auto', on };
+  }
   if (m.t === 'advance' && PHASES.includes(m.phase as Phase)) {
     const round = wholeNumber(m.round);
     const serial = wholeNumber(m.game);
@@ -196,6 +202,7 @@ export class RoomDO extends DurableObject<Env> {
     const due: number[] = [];
     if (state.townEndsAt !== null) due.push(state.townEndsAt);
     if (state.electionDueAt != null && !state.election) due.push(state.electionDueAt);
+    if (state.autoAdvance !== false && state.phaseEndsAt != null) due.push(state.phaseEndsAt);
     return due.length ? Math.min(...due) : null;
   }
 
@@ -383,6 +390,9 @@ export class RoomDO extends DurableObject<Env> {
       if (this.hostHere(next) || !Object.values(next.players).some((p) => p.online)) next = closeElection(next);
       else next = openElection(next, now);
     }
+    if (next.autoAdvance !== false && next.phaseEndsAt != null && now >= next.phaseEndsAt) {
+      next = autoAdvance(next, now);
+    }
     if (next !== s) await this.save(next);
     else await this.syncAlarm(next);
   }
@@ -546,12 +556,16 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'set_trivia') {
         await this.save(configureTrivia(s, hostActor, { rounds: msg.rounds }));
       }
+      else if (msg.t === 'set_auto') {
+        await this.save(setAutoAdvance(s, hostActor, msg.on, Date.now()));
+      }
       else if (msg.t === 'advance') {
         const expect = { phase: msg.phase, round: msg.round, serial: msg.serial };
-        if (s.game === 'trivia') await this.save(advanceTrivia(s, hostActor, expect));
-        else await this.save(advanceHotTakes(s, hostActor, expect));
+        const at = Date.now();
+        if (s.game === 'trivia') await this.save(advanceTrivia(s, hostActor, expect, at));
+        else await this.save(advanceHotTakes(s, hostActor, expect, at));
       } else if (msg.t === 'submit_take') {
-        await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }));
+        await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }, Date.now()));
       } else if (msg.t === 'vote') {
         await this.saveVote(voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial }), ws);
       } else if (msg.t === 'trivia_answer') {

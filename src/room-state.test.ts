@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
+import { PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceTrivia, answerTrivia, autoAdvance, closeElection, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreTrivia, setAutoAdvance, setRoomTheme, startTrivia, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -963,5 +963,61 @@ describe('Trivia', () => {
     const r = scoreTrivia(q, { ana: 1, ben: 0, ghost: 1, carla: 7 }, players);
     expect(r.counts).toEqual([1, 1, 0, 0]);
     expect(r.points).toEqual({ ana: 100 });
+  });
+});
+
+describe('phase timers and auto advance', () => {
+  test('Hot Takes classic advances itself through every phase and back to town', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+    expect(s.phaseEndsAt).toBeNull();
+    s = advanceHotTakes(s, HOST, undefined, 1000);
+    expect(s.phase).toBe('prompt');
+    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000);
+    expect(autoAdvance(s, s.phaseEndsAt! - 1)).toBe(s);
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('answer');
+    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000 + PHASE_SECONDS.answer * 1000);
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('reveal');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('score');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('town');
+    expect(s.phaseEndsAt).toBeNull();
+    expect(autoAdvance(s, 1e12)).toBe(s);
+  });
+
+  test('the host can turn auto advance off and on, and a Split author is never timed', () => {
+    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+    s = advanceHotTakes(s, HOST, undefined, 1000);
+    expect(() => setAutoAdvance(s, OTHER, false)).toThrow('Only the host');
+    const off = setAutoAdvance(s, HOST, false);
+    expect(off.autoAdvance).toBe(false);
+    expect(off.phaseEndsAt).toBeNull();
+    expect(autoAdvance(off, 1e12)).toBe(off);
+    const on = setAutoAdvance(off, HOST, true, 5000);
+    expect(on.phaseEndsAt).toBe(5000 + PHASE_SECONDS.prompt * 1000);
+    let split = startHotTakes(room('Ana', 'Ben'), HOST, 'split');
+    split = advanceHotTakes(split, HOST, undefined, 1000);
+    expect(split.phase).toBe('prompt');
+    expect(split.phaseEndsAt).toBeNull();
+    split = submitTake(split, 'ana', 'Tabs over spaces.', undefined, 2000);
+    expect(split.phase).toBe('answer');
+    expect(split.phaseEndsAt).toBe(2000 + PHASE_SECONDS.answer * 1000);
+  });
+
+  test('Trivia uses the same timer and starts the next question', () => {
+    let s = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    s = advanceTrivia(s, HOST, undefined, 1000);
+    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000);
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('answer');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('reveal');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('score');
+    s = autoAdvance(s, s.phaseEndsAt!);
+    expect(s.phase).toBe('prompt');
+    expect(s.trivia!.round).toBe(2);
   });
 });

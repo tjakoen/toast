@@ -741,8 +741,8 @@
     } else {
       hud.innerHTML = `
         <div class="ui top">
-          <button class="plq s title" type="button" aria-label="How to play and sound" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:20px;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
-          <button class="me plq s" aria-label="Change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
+          <button class="plq s title" type="button" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:20px;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
+          <button class="me plq s" aria-label="My toast: change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
           <button class="mini" aria-label="Open the town map" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
         </div>
         <div class="ui strip plq s" style="height:40px;font-size:15px;gap:8px" aria-live="polite"><span class="gold" style="font-size:20px">&#8592;</span><span class="lead-text"></span></div>

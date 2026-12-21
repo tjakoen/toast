@@ -46,7 +46,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - The Fix first list in docs/design-audit.md is not done.
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
 - Browser e2e for the M0 counter page and the M1 Hot Takes session: bun run e2e:counter and
-  bun run e2e:game. No axe scan yet.
+  bun run e2e:game. Accessibility is checked by bun run a11y (axe-core) over the main pages,
+  town and Trivia screens; there is no browser e2e for Trivia yet.
 
 ## Tools that exist
 

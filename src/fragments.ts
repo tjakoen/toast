@@ -154,6 +154,12 @@ function advanceForm(state: RoomState, label: string): string {
   return `<form ws-send><input type="hidden" name="t" value="advance"><input type="hidden" name="phase" value="${state.phase}"><input type="hidden" name="round" value="${round}"><input type="hidden" name="game" value="${game}"><button type="submit">${label}</button></form>`;
 }
 
+/** Host switch for the phase timer. On by default; off means only the host button moves the game. */
+function autoForm(state: RoomState): string {
+  const on = state.autoAdvance !== false;
+  return `<form ws-send class="chalk-form auto-form" aria-label="Auto advance"><input type="hidden" name="t" value="set_auto"><label>Auto-advance <select name="on" onchange="this.form.requestSubmit()"><option value="1"${on ? ' selected' : ''}>On</option><option value="0"${on ? '' : ' selected'}>Off</option></select></label></form>`;
+}
+
 const ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 /** The four options on the host board. Counts and the correct mark appear only on the reveal. */
@@ -184,6 +190,7 @@ function hostTriviaStage(state: RoomState, game: TriviaGame, open: string): stri
             ${picks.map((r) => `<option value="${r}"${game.totalRounds === r ? ' selected' : ''}>${r}</option>`).join('')}
           </select></label>
         </form>
+        ${autoForm(state)}
         <dl><dt>Content pack</dt><dd>Team classics, more packs on the way</dd></dl>
       </div>
       ${seatList(state)}
@@ -351,10 +358,12 @@ export function chalkSetup(state: RoomState): string {
         </select></label>
       </form>`
     : '';
+  const auto = autoForm(state);
   return `<div class="chalk-setup" aria-label="Setup for ${esc(spec.title)}">
     <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
     <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}${l.mode === 'teams' || l.mode === 'heats' ? esc(groups) : ''}</p>
     ${choose}
+    ${auto}
     ${pack ? `<dl><dt>${esc(pack.label)}</dt><dd>${esc(String(pack.default))}, more packs on the way</dd></dl>` : ''}
   </div>`;
 }

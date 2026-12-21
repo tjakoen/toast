@@ -185,6 +185,10 @@ export interface RoomState {
   election?: Election | null;
   /** When the host grace period ends and the next host vote should open, kept so a storage alarm can fire it. */
   electionDueAt?: number | null;
+  /** Whether the room moves the current game phase on by itself when the timer runs out. On by default. */
+  autoAdvance?: boolean;
+  /** When the current game phase advances by itself (epoch ms), or null while no timer is running. */
+  phaseEndsAt?: number | null;
 }
 
 /** Who each player voted to make the next host, by voter id. */
@@ -209,6 +213,7 @@ export function createRoom(code: string, hostKey: string | null = null): RoomSta
   return {
     code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     counter: 0, lastBump: null, hotTakes: null, trivia: null, townEndsAt: null, electionDueAt: null,
+    autoAdvance: true, phaseEndsAt: null,
   };
 }
 
@@ -250,6 +255,8 @@ export function hydrate(stored: StoredRoom): RoomState {
     trivia: stored.trivia ?? null,
     townEndsAt: stored.townEndsAt ?? null,
     electionDueAt: stored.electionDueAt ?? null,
+    autoAdvance: stored.autoAdvance ?? true,
+    phaseEndsAt: stored.phaseEndsAt ?? null,
   };
 }
 
@@ -463,6 +470,46 @@ export function claimHost(state: RoomState, key: string): RoomState {
 /** How long the host screen may be gone before the players are asked who hosts next. */
 export const HOST_GRACE_MS = 20_000;
 
+/** How long a phase may sit before the room moves it on when auto-advance is on. */
+export const PHASE_SECONDS = { prompt: 30, answer: 45, reveal: 20, score: 20 } as const;
+
+function timedPhase(state: RoomState): boolean {
+  if (state.autoAdvance === false) return false;
+  if (state.phase === 'town' || state.phase === 'lobby') return false;
+  // Split Decision's prompt waits for the author, so it is not put on a timer.
+  if (state.phase === 'prompt' && state.game === 'hot-takes' && state.hotTakes?.mode === 'split') return false;
+  return state.phase === 'prompt' || state.phase === 'answer' || state.phase === 'reveal' || state.phase === 'score';
+}
+
+/** Stamp a phase timer on a game state that has just entered a new phase, or clear it. */
+function withDeadline(state: RoomState, now?: number): RoomState {
+  if (now === undefined || !timedPhase(state)) return state.phaseEndsAt == null ? state : { ...state, phaseEndsAt: null };
+  const seconds = PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS];
+  return { ...state, phaseEndsAt: now + seconds * 1000 };
+}
+
+/** Turn the phase timer on or off. Turning it on starts a fresh timer for the current phase. */
+export function setAutoAdvance(state: RoomState, actor: HostActor, on: boolean, now?: number): RoomState {
+  requireHost(state, actor);
+  const next = { ...state, autoAdvance: on };
+  if (!on) return { ...next, phaseEndsAt: null };
+  return withDeadline(next, now);
+}
+
+/** The phase clock ran out: move the game on as the host's button would. Pure and clockless. */
+export function autoAdvance(state: RoomState, now: number): RoomState {
+  if (state.autoAdvance === false || state.phaseEndsAt == null || now < state.phaseEndsAt) return state;
+  if (state.phase === 'town' || state.phase === 'lobby') return { ...state, phaseEndsAt: null };
+  try {
+    if (state.game === 'hot-takes') return stepHotTakes(state, now);
+    if (state.game === 'trivia') return stepTrivia(state, now);
+  } catch {
+    // A split author dropped or the phase is no longer valid: clear the timer rather than loop.
+    return { ...state, phaseEndsAt: null };
+  }
+  return { ...state, phaseEndsAt: null };
+}
+
 /** Start a host vote, if anyone is here to hold it. Opening twice keeps the first vote. */
 export function openElection(state: RoomState, now: number): RoomState {
   if (state.election) return state;
@@ -624,6 +671,7 @@ export function configureHotTakes(
   }
   return {
     ...state,
+    phaseEndsAt: null,
     hotTakes: { ...game, mode, totalRounds: rounds, round: 1, authorId: mode === 'split' ? authorForRound(state, 1) : null },
   };
 }
@@ -648,6 +696,7 @@ function launchHotTakes(
     phase: 'lobby',
     game: 'hot-takes',
     trivia: null,
+    phaseEndsAt: null,
     hotTakes: {
       serial, mode, round: 1, totalRounds, take: null,
       authorId: mode === 'split' ? authorForRound(state, 1) : null,
@@ -656,20 +705,20 @@ function launchHotTakes(
   };
 }
 
-function beginRound(state: RoomState, game: HotTakesGame): RoomState {
+function beginRound(state: RoomState, game: HotTakesGame, now?: number): RoomState {
   if (game.mode === 'classic') {
-    return {
+    return withDeadline({
       ...state,
       phase: 'prompt',
       hotTakes: { ...game, take: classicTake(game.round, state.theme), authorId: null, votes: {}, result: null },
-    };
+    }, now);
   }
   const authorId = authorForRound(state, game.round);
-  return {
+  return withDeadline({
     ...state,
     phase: 'prompt',
     hotTakes: { ...game, take: null, authorId, votes: {}, result: null },
-  };
+  }, now);
 }
 
 /** Vote tallies and round points. Voters read the room (+100 majority, +150 minority, ties +100); Split authors score for closeness. */
@@ -716,6 +765,7 @@ export function advanceHotTakes(
   state: RoomState,
   actor: HostActor,
   expect?: { phase: Phase; round: number; serial?: number },
+  now?: number,
 ): RoomState {
   requireHost(state, actor);
   const game = state.hotTakes;
@@ -724,9 +774,14 @@ export function advanceHotTakes(
     || (expect.serial !== undefined && expect.serial !== game.serial))) {
     throw new RoomError('stale', 'That move was for an earlier phase.');
   }
+  return stepHotTakes(state, now);
+}
+
+function stepHotTakes(state: RoomState, now?: number): RoomState {
+  const game = state.hotTakes!;
   switch (state.phase) {
     case 'lobby':
-      return beginRound(state, game);
+      return beginRound(state, game, now);
     case 'prompt':
       if (game.mode === 'split') {
         const author = game.authorId ? playerOf(state, game.authorId) : undefined;
@@ -738,27 +793,27 @@ export function advanceHotTakes(
           ? nextOnlineFrom(state, order, at >= 0 ? (at + 1) % order.length : 0)
           : null;
         if (!authorId) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
-        return {
+        return withDeadline({
           ...state,
           phase: 'prompt',
           hotTakes: { ...game, take: null, authorId, votes: {}, result: null },
-        };
+        }, now);
       }
-      return { ...state, phase: 'answer', hotTakes: { ...game, votes: {}, result: null } };
+      return withDeadline({ ...state, phase: 'answer', hotTakes: { ...game, votes: {}, result: null } }, now);
     case 'answer': {
       const take = game.take;
       if (!take) throw new RoomError('wrong-phase', 'There is no take to reveal.');
       const result = scoreHotTakes(game.mode, take, game.votes, state.players);
       const scored = applyRoundPoints(state, result);
-      return { ...scored, phase: 'reveal', hotTakes: { ...game, result } };
+      return withDeadline({ ...scored, phase: 'reveal', hotTakes: { ...game, result } }, now);
     }
     case 'reveal':
-      return { ...state, phase: 'score' };
+      return withDeadline({ ...state, phase: 'score' }, now);
     case 'score': {
       if (game.round < game.totalRounds) {
-        return beginRound(state, { ...game, round: game.round + 1, take: null, authorId: null, votes: {}, result: null });
+        return beginRound(state, { ...game, round: game.round + 1, take: null, authorId: null, votes: {}, result: null }, now);
       }
-      return { ...state, phase: 'town', game: null, hotTakes: null, townEndsAt: null, players: respawn(state.players) };
+      return withDeadline({ ...state, phase: 'town', game: null, hotTakes: null, townEndsAt: null, players: respawn(state.players) }, now);
     }
     default:
       throw new RoomError('no-game', 'No Hot Takes game is running.');
@@ -771,6 +826,7 @@ export function submitTake(
   id: string,
   text: string,
   expect?: { round: number; serial?: number },
+  now?: number,
 ): RoomState {
   const game = state.hotTakes;
   if (state.game !== 'hot-takes' || !game) throw new RoomError('no-game', 'No Hot Takes game is running.');
@@ -783,7 +839,7 @@ export function submitTake(
   if (id !== game.authorId) throw new RoomError('wrong-phase', 'Only this round\'s author can write the take.');
   const clean = text.trim().slice(0, MAX_TAKE);
   if (!clean) throw new RoomError('take-empty', 'Write a take first.');
-  return {
+  return withDeadline({
     ...state,
     phase: 'answer',
     hotTakes: {
@@ -792,7 +848,7 @@ export function submitTake(
       votes: {},
       result: null,
     },
-  };
+  }, now);
 }
 
 /** A joined player votes agree or disagree, and may change it until the host closes voting. */
@@ -841,6 +897,7 @@ function launchTrivia(state: RoomState, options: { rounds?: number; gameCount?: 
     phase: 'lobby',
     game: 'trivia',
     hotTakes: null,
+    phaseEndsAt: null,
     trivia: { serial, round: 1, totalRounds, question: null, answers: {}, result: null },
   };
 }
@@ -870,11 +927,11 @@ export function configureTrivia(state: RoomState, actor: HostActor, options: { r
   if (!Number.isInteger(rounds) || rounds < TRIVIA_ROUND_RANGE.min || rounds > TRIVIA_ROUND_RANGE.max) {
     throw new RoomError('wrong-phase', `Pick between ${TRIVIA_ROUND_RANGE.min} and ${TRIVIA_ROUND_RANGE.max} questions.`);
   }
-  return { ...state, trivia: { ...game, totalRounds: rounds, round: 1, question: null, answers: {}, result: null } };
+  return { ...state, phaseEndsAt: null, trivia: { ...game, totalRounds: rounds, round: 1, question: null, answers: {}, result: null } };
 }
 
-function beginTriviaRound(state: RoomState, game: TriviaGame): RoomState {
-  return {
+function beginTriviaRound(state: RoomState, game: TriviaGame, now?: number): RoomState {
+  return withDeadline({
     ...state,
     phase: 'prompt',
     trivia: {
@@ -883,7 +940,7 @@ function beginTriviaRound(state: RoomState, game: TriviaGame): RoomState {
       answers: {},
       result: null,
     },
-  };
+  }, now);
 }
 
 /** Score every recorded answer for the current question. Correct answers pay 100 points. */
@@ -910,6 +967,7 @@ export function advanceTrivia(
   state: RoomState,
   actor: HostActor,
   expect?: { phase: Phase; round: number; serial?: number },
+  now?: number,
 ): RoomState {
   requireHost(state, actor);
   const game = state.trivia;
@@ -918,11 +976,16 @@ export function advanceTrivia(
     || (expect.serial !== undefined && expect.serial !== game.serial))) {
     throw new RoomError('stale', 'That move was for an earlier phase.');
   }
+  return stepTrivia(state, now);
+}
+
+function stepTrivia(state: RoomState, now?: number): RoomState {
+  const game = state.trivia!;
   switch (state.phase) {
     case 'lobby':
-      return beginTriviaRound(state, game);
+      return beginTriviaRound(state, game, now);
     case 'prompt':
-      return { ...state, phase: 'answer' };
+      return withDeadline({ ...state, phase: 'answer' }, now);
     case 'answer': {
       const question = game.question;
       if (!question) throw new RoomError('wrong-phase', 'There is no question to score.');
@@ -933,18 +996,18 @@ export function advanceTrivia(
           return [id, pts === 0 ? p : { ...p, score: p.score + pts }];
         }),
       );
-      return { ...state, players, phase: 'reveal', trivia: { ...game, result } };
+      return withDeadline({ ...state, players, phase: 'reveal', trivia: { ...game, result } }, now);
     }
     case 'reveal':
-      return { ...state, phase: 'score' };
+      return withDeadline({ ...state, phase: 'score' }, now);
     case 'score': {
       if (game.round < game.totalRounds) {
-        return beginTriviaRound(state, { ...game, round: game.round + 1, question: null, answers: {}, result: null });
+        return beginTriviaRound(state, { ...game, round: game.round + 1, question: null, answers: {}, result: null }, now);
       }
-      return {
+      return withDeadline({
         ...state, phase: 'town', game: null, hotTakes: null, trivia: null, townEndsAt: null,
         players: respawn(state.players),
-      };
+      }, now);
     }
     default:
       throw new RoomError('no-game', 'No Trivia game is running.');

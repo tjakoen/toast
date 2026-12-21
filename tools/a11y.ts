@@ -1,0 +1,102 @@
+// Accessibility audit with axe-core over the main static pages and a live Trivia room.
+// Starts wrangler dev itself unless TOAST_URL points at a running server.
+//
+//   bun run a11y
+
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { chromium, type Page } from 'playwright';
+
+const PORT = Number(process.env.PORT ?? 8794);
+const BASE = process.env.TOAST_URL ?? `http://127.0.0.1:${PORT}`;
+const server = process.env.TOAST_URL ? null : spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore', detached: true });
+const stop = () => { if (server?.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* gone */ } };
+const axeSource = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
+
+async function ready() {
+  const end = Date.now() + 120_000;
+  while (Date.now() < end) { try { if ((await fetch(`${BASE}/host.html`)).ok) return; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 300)); }
+  throw new Error('server did not start');
+}
+
+interface Violation { id: string; impact: string | null; help: string; nodes: Array<{ target: string[]; failureSummary?: string }>; }
+const results: Array<{ screen: string; violations: Violation[] }> = [];
+
+async function audit(page: Page, screen: string) {
+  await page.waitForTimeout(1200);
+  await page.addScriptTag({ content: axeSource });
+  const violations = await page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: (ctx: Document, opts: object) => Promise<{ violations: unknown[] }> } }).axe;
+    const res = await axe.run(document, { resultTypes: ['violations'] });
+    return res.violations as Violation[];
+  });
+  results.push({ screen, violations });
+  console.log(`${violations.length ? 'FAIL' : 'ok  '} ${screen}: ${violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ') || 'no violations'}`);
+}
+
+let browser;
+try {
+  await ready();
+  browser = await chromium.launch();
+  const watch = (page: Page, label: string) => page.on('pageerror', (e) => console.log(`pageerror ${label}: ${e.message}`));
+  const host = await (await browser.newContext({ viewport: { width: 1440, height: 810 } })).newPage();
+  host.setDefaultTimeout(60_000);
+  watch(host, 'host');
+
+  const landing = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  await landing.goto(`${BASE}/`, { waitUntil: 'load' });
+  await audit(landing, 'landing');
+  const avatar = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
+  await avatar.goto(`${BASE}/avatar.html`, { waitUntil: 'load' });
+  await audit(avatar, 'avatar builder');
+
+  await host.goto(`${BASE}/host.html`, { waitUntil: 'load' });
+  await audit(host, 'host start');
+  await host.locator('#create-room').click();
+  await host.waitForURL(/code=/, { waitUntil: 'commit' });
+  const code = new URL(host.url()).searchParams.get('code')!;
+  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Walk the town'));
+
+  const phones: Page[] = [];
+  for (const name of ['Ana', 'Ben']) {
+    const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+    p.setDefaultTimeout(60_000);
+    watch(p, name);
+    await p.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
+    await p.locator('#player-name').waitFor();
+    if (name === 'Ana') await audit(p, 'phone join');
+    await p.locator('#player-name').fill(name);
+    await p.locator('#join-form button[type=submit]').click();
+    await p.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 60_000 });
+    phones.push(p);
+  }
+  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('2 in town'));
+  await host.waitForTimeout(1200);
+  await audit(host, 'host town');
+  await audit(phones[0]!, 'phone town');
+
+  await host.locator('#stage button', { hasText: 'Start Trivia' }).click();
+  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Lobby'));
+  await audit(host, 'host Trivia lobby');
+  await phones[0]!.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Get ready'));
+  await audit(phones[0]!, 'phone Trivia lobby');
+
+  await host.locator('#stage button', { hasText: 'Start round 1' }).click();
+  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Open answers'));
+  await audit(host, 'host Trivia question');
+  await host.locator('#stage button', { hasText: 'Open answers' }).click();
+  await phones[0]!.waitForFunction(() => document.querySelector('button.answer-choice') !== null);
+  await audit(phones[0]!, 'phone Trivia answers');
+
+  const total = results.reduce((n, r) => n + r.violations.length, 0);
+  if (total) {
+    for (const r of results) for (const v of r.violations) {
+      console.log(`\n${r.screen}: ${v.id} [${v.impact}] ${v.help}`);
+      for (const n of v.nodes.slice(0, 4)) console.log(`  ${n.target.join(' ')} :: ${(n.failureSummary ?? '').replace(/\s+/g, ' ').slice(0, 180)}`);
+    }
+    process.exitCode = 1;
+  } else console.log('\nAccessibility audit passed.');
+} finally {
+  await browser?.close().catch(() => {});
+  stop();
+}

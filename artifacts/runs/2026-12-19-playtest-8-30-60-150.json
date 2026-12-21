@@ -1,0 +1,130 @@
+{
+  "date": "2026-12-19",
+  "seconds": 143,
+  "results": [
+    {
+      "size": 8,
+      "ok": false,
+      "problems": [
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s",
+        "2 players ended disconnected: Bot002(flaky, code 1000), Bot006(flaky, code 1000) [reconnects: Bot006 ok, Bot002 ok, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 0.2,
+        "calmFramesPerSec": 5,
+        "calmKBPerSec": 5.2,
+        "spamFramesPerSec": 8,
+        "spamKBPerSec": 8.9,
+        "gameFramesPerSec": 6.6,
+        "gameKBPerSec": 13.4,
+        "maxFrameKB": 3,
+        "echoP50ms": 134,
+        "echoP95ms": 255,
+        "convergenceP50ms": 46,
+        "convergenceP95ms": 85,
+        "convergenceMaxMs": 100,
+        "harnessLagP95ms": 3,
+        "errorFragments": 11,
+        "online": 6,
+        "drops": 2
+      }
+    },
+    {
+      "size": 30,
+      "ok": false,
+      "problems": [
+        "27 of 30 screens were still not on \"town\" after 5 s (Bot000 hog on score, Bot001 brawler on score, Bot003 idle on score)",
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s; Bot010 FAILED Error: the socket did not open in 8 s",
+        "3 players ended disconnected: Bot002(flaky, code 1000), Bot006(flaky, code 1000), Bot010(flaky, code 1000) [reconnects: Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 0.8,
+        "calmFramesPerSec": 4.8,
+        "calmKBPerSec": 16.2,
+        "spamFramesPerSec": 7.8,
+        "spamKBPerSec": 28.5,
+        "gameFramesPerSec": 7.3,
+        "gameKBPerSec": 30,
+        "maxFrameKB": 6.7,
+        "echoP50ms": 109,
+        "echoP95ms": 190,
+        "convergenceP50ms": 49,
+        "convergenceP95ms": 109,
+        "convergenceMaxMs": 5000,
+        "harnessLagP95ms": 3,
+        "errorFragments": 61,
+        "online": 27,
+        "drops": 3
+      }
+    },
+    {
+      "size": 60,
+      "ok": false,
+      "problems": [
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s; Bot010 FAILED Error: the socket did not open in 8 s",
+        "3 players ended disconnected: Bot002(flaky, code 1000), Bot006(flaky, code 1000), Bot010(flaky, code 1000) [reconnects: Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 1.5,
+        "calmFramesPerSec": 5,
+        "calmKBPerSec": 16.4,
+        "spamFramesPerSec": 7.3,
+        "spamKBPerSec": 25.9,
+        "gameFramesPerSec": 7.7,
+        "gameKBPerSec": 34.7,
+        "maxFrameKB": 9,
+        "echoP50ms": 124,
+        "echoP95ms": 279,
+        "convergenceP50ms": 66,
+        "convergenceP95ms": 172,
+        "convergenceMaxMs": 236,
+        "harnessLagP95ms": 3,
+        "errorFragments": 169,
+        "online": 57,
+        "drops": 3
+      }
+    },
+    {
+      "size": 150,
+      "ok": false,
+      "problems": [
+        "147 of 150 screens were still not on \"score\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "147 of 150 screens were still not on \"prompt\" after 5 s (Bot000 hog on score, Bot001 brawler on score, Bot003 idle on score)",
+        "147 of 150 screens were still not on \"answer\" after 5 s (Bot000 hog on prompt, Bot001 brawler on prompt, Bot003 idle on prompt)",
+        "147 of 150 screens were still not on \"reveal\" after 5 s (Bot000 hog on prompt, Bot001 brawler on prompt, Bot003 idle on prompt)",
+        "147 of 150 screens were still not on \"score\" after 5 s (Bot000 hog on answer, Bot001 brawler on answer, Bot003 idle on answer)",
+        "147 of 150 screens were still not on \"prompt\" after 5 s (Bot000 hog on answer, Bot001 brawler on answer, Bot003 idle on answer)",
+        "147 of 150 screens were still not on \"reveal\" after 5 s (Bot000 hog on answer, Bot001 brawler on answer, Bot003 idle on answer)",
+        "147 of 150 screens were still not on \"score\" after 5 s (Bot000 hog on answer, Bot001 brawler on answer, Bot003 idle on answer)",
+        "147 of 150 screens were still not on \"prompt\" after 5 s (Bot000 hog on answer, Bot001 brawler on answer, Bot003 idle on answer)",
+        "147 of 150 screens were still not on \"score\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "147 of 150 screens were still not on \"prompt\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "147 of 150 screens were still not on \"answer\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "147 of 150 screens were still not on \"score\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "147 of 150 screens were still not on \"town\" after 5 s (Bot000 hog on reveal, Bot001 brawler on reveal, Bot003 idle on reveal)",
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s; Bot010 FAILED Error: the socket did not open in 8 s",
+        "3 players ended disconnected: Bot002(flaky, code 1000), Bot006(flaky, code 1000), Bot010(flaky, code 1000) [reconnects: Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s]",
+        "p95 time for every screen to follow a host move was 5000 ms"
+      ],
+      "metrics": {
+        "joinSeconds": 3.1,
+        "calmFramesPerSec": 6,
+        "calmKBPerSec": 20.3,
+        "spamFramesPerSec": 6.7,
+        "spamKBPerSec": 24.8,
+        "gameFramesPerSec": 2.6,
+        "gameKBPerSec": 13.2,
+        "maxFrameKB": 15.6,
+        "echoP50ms": 188,
+        "echoP95ms": 725,
+        "convergenceP50ms": 409,
+        "convergenceP95ms": 5000,
+        "convergenceMaxMs": 5000,
+        "harnessLagP95ms": 3,
+        "errorFragments": 1287,
+        "online": 147,
+        "drops": 3
+      }
+    }
+  ]
+}

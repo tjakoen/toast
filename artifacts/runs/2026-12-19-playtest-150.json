@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-19",
+  "seconds": 47,
+  "results": [
+    {
+      "size": 150,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 2.2,
+        "calmFramesPerSec": 6.6,
+        "calmKBPerSec": 22.5,
+        "spamFramesPerSec": 7.8,
+        "spamKBPerSec": 28.9,
+        "gameFramesPerSec": 8.6,
+        "gameKBPerSec": 44.4,
+        "maxFrameKB": 21.9,
+        "echoP50ms": 125,
+        "echoP95ms": 184,
+        "convergenceP50ms": 79,
+        "convergenceP95ms": 116,
+        "convergenceMaxMs": 131,
+        "harnessLagP95ms": 3,
+        "errorFragments": 227,
+        "online": 150,
+        "drops": 0
+      }
+    }
+  ]
+}

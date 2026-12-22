@@ -19,6 +19,13 @@
 - **Themed fullscreen:** fullscreen board surface, wooden frame, trim, edge and the Full screen /
   Exit button now use theme tokens with dedicated Christmas, Halloween, Valentines, Easter and
   base oven palettes; fullscreen padding and font scaling were rebalanced.
+- **Fullscreen lifecycle:** leaving a game back to town now exits the fullscreen board automatically,
+  restoring the town controls and updating the button state.
+- **Theme asset isolation and blink fix:** forest alternates were all display:block because `.bb>img`
+  outranked `.forest-alt`; every season stacked base + Christmas + Halloween forests and the top
+  image could flicker on lazy load. Seasonal forest and side-forest classes now use full theme
+  names, hidden alternates lose correctly, and forest alts load eagerly so switching seasons never
+  pops or blinks. Each season layer and flag set is grouped by full theme id.
 - **Town seasonal placement:** reduced and raised Valentine/Easter bunting so it sits on the
   roofline instead of covering the Town Hall sign; moved the big holiday arches off the spawn
   path; removed accessory props from the path; resized balloons; moved the animated market scales
@@ -30,7 +37,7 @@
 ## Verification
 
 - `bun run check`: clean
-- `bun run test`: 346 pass, 0 fail
+- `bun run test`: 347 pass, 0 fail
 - `bun run test:integration`: 15 pass, 0 fail
 - `bun run e2e:counter`, `e2e:game`, `e2e:trivia`, `e2e:estimate`, `e2e:town`: passed
 - `bun run a11y`: all 10 audited screens pass

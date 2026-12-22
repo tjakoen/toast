@@ -75,7 +75,7 @@
   let stationAt = {};
   const spotEls = new Map();
   const people = new Map();
-  let state = null, toastFn = null, toastForFn = null, stateTheme = 'oven', on = false;
+  let state = null, toastFn = null, toastForFn = null, stateTheme = 'oven', on = false, closeBoardFull = null;
   const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, stunUntil: 0, punchAt: 0 };
 
   function loadRoom(id) {
@@ -225,6 +225,7 @@
 
   function apply(s) {
     if (!s.on) {
+      if (closeBoardFull) closeBoardFull();
       if (s.room && s.room !== ROOM_ID) loadRoom(s.room);
       on = false;
       if (R) { R.root.hidden = true; }
@@ -467,6 +468,7 @@
       if (!on2 && document.fullscreenElement) document.exitFullscreen().catch(() => {});
       requestAnimationFrame(() => requestAnimationFrame(fitText));
     };
+    closeBoardFull = () => { if (document.body.classList.contains('board-full')) setFull(false); };
     fs.addEventListener('click', () => setFull(!document.body.classList.contains('board-full')));
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('board-full')) setFull(false); });
     window.addEventListener('keydown', (e) => {

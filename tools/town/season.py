@@ -29,10 +29,10 @@ LAMPS = [(420, 506), (900, 506), (1290, 506), (1680, 506), (900, 760), (1300, 76
 
 CSS = """
 .season{position:absolute;left:0;top:0;display:none;transform-style:preserve-3d}
-.stage[data-season="christmas"] .season.xmas,
-.stage[data-season="halloween"] .season.hall,
-.stage[data-season="valentines"] .season.val,
-.stage[data-season="easter"] .season.east{display:block}
+.stage[data-season="christmas"] .season.christmas,
+.stage[data-season="halloween"] .season.halloween,
+.stage[data-season="valentines"] .season.valentines,
+.stage[data-season="easter"] .season.easter{display:block}
 .flat{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
 .season-tint,.fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
 .season-tint{z-index:3}
@@ -165,8 +165,8 @@ def build(U, size):
     east += sp('season-east-bunny-basket', 820, 850, 96) + sp('season-east-chicks', 360, 1160, 105)
     east += sp('season-east-flowers', 720, 1090, 100) + sp('season-east-flowers', 1680, 1280, 92)
 
-    props = (f'<div class="season xmas">{xmas}</div><div class="season hall">{hall}</div>'
-             f'<div class="season val">{val}</div><div class="season east">{east}</div>')
+    props = (f'<div class="season christmas">{xmas}</div><div class="season halloween">{hall}</div>'
+             f'<div class="season valentines">{val}</div><div class="season easter">{east}</div>')
 
     def rnd(i, m, o=0):
         # a seeded generator per flake and field, so the snow is scattered and never lines up in rows

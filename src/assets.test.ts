@@ -108,6 +108,19 @@ describe('the shipped vendor assets are self-hosted', () => {
   });
 });
 
+describe('seasonal layers stay in their own theme', () => {
+  test('forest and season groups use full theme names and hidden alternates stay hidden', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    for (const t of ['christmas', 'halloween', 'valentines', 'easter']) expect(scene).toContain(`class="season ${t}"`);
+    expect(scene).toContain('.bb>img.forest-alt,.bb>img.fs-sea{position:absolute;inset:0;display:none}');
+    expect(scene).toContain('.stage[data-season="christmas"] .bb>img.forest-alt.christmas');
+    expect(scene).toContain('.stage[data-season="halloween"] .bb>img.forest-alt.halloween');
+    expect(scene).toContain('class="forest-alt christmas"');
+    expect(scene).toContain('class="forest-alt halloween"');
+    expect(scene).not.toContain('class="forest-alt xmas"');
+  });
+});
+
 describe('the town scene knows every playable building', () => {
   test('the scene metadata lists both playable circles', () => {
     const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');

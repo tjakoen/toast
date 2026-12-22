@@ -215,8 +215,8 @@ def apron():
     # the painted forest: a deep row behind a near row to the north, a low row to the south, and an edge strip down each side
     def forest_top(x, y, w, cls='apron-tree', far='', style=''):
         sw, sh = size('forest-top'); h = w * sh / sw
-        alts = (f'<img class="forest-alt xmas" src="{U("forest-top-christmas")}" alt="" draggable="false" loading="lazy" decoding="async">'
-                f'<img class="forest-alt hall" src="{U("forest-top-halloween")}" alt="" draggable="false" loading="lazy" decoding="async">')
+        alts = (f'<img class="forest-alt christmas" src="{U("forest-top-christmas")}" alt="" draggable="false" loading="eager" decoding="async">'
+                f'<img class="forest-alt halloween" src="{U("forest-top-halloween")}" alt="" draggable="false" loading="eager" decoding="async">')
         return (f'<div class="bb {cls} has-season-forest{far}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:0px;{style}">'
                 f'<img class="forest-base" src="{U("forest-top")}" alt="" draggable="false" loading="eager" decoding="async">{alts}</div>')
     for y, far, fw, dx0 in [(-360, ' far', 2700, 0), (-30, '', 2400, 0)]:
@@ -230,8 +230,8 @@ def apron():
     # seasonal forest edges, painted for the holidays
     for side, x, flip in (('left', -500, ''), ('right', WW + 500, ' flipx')):
         o += (f'<div class="bb forest-side-sea{flip}" style="left:{x}px;top:1780px;width:1000px;height:1830px;--lift:0px">'
-              f'<img class="fs-sea xmas" src="{U("forest-side-christmas")}" alt="" draggable="false" loading="lazy" decoding="async">'
-              f'<img class="fs-sea hall" src="{U("forest-side-halloween")}" alt="" draggable="false" loading="lazy" decoding="async"></div>')
+              f'<img class="fs-sea christmas" src="{U("forest-side-christmas")}" alt="" draggable="false" loading="eager" decoding="async">'
+              f'<img class="fs-sea halloween" src="{U("forest-side-halloween")}" alt="" draggable="false" loading="eager" decoding="async"></div>')
     return o
 
 # ---------------- scene ----------------
@@ -327,19 +327,21 @@ SHEET_CSS = '''
 @keyframes frames{to{background-position:100% 0}}
 .flipx>img{transform:scaleX(-1)}
 .frm.fl-sea{display:none}
-.forest-alt,.fs-sea{position:absolute;inset:0;display:none}
-.forest-base{display:block}
+.bb>img.forest-alt,.bb>img.fs-sea{position:absolute;inset:0;display:none}
+.bb>img.forest-base{display:block}
 .forest-side-sea{display:none}
-.stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .forest-base,
-.stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .forest-base,
+.stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .bb>img.forest-base,
+.stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .bb>img.forest-base,
 .stage[data-season="valentines"] .fl-base,.stage[data-season="easter"] .fl-base{display:none}
 .stage[data-season="christmas"] .fl-christmas{display:block}
 .stage[data-season="halloween"] .fl-halloween{display:block}
 .stage[data-season="valentines"] .fl-valentines{display:block}
 .stage[data-season="easter"] .fl-easter{display:block}
-.stage[data-season="christmas"] .forest-alt.xmas,.stage[data-season="christmas"] .fs-sea.xmas{display:block}
+.stage[data-season="christmas"] .bb>img.forest-alt.christmas,
+.stage[data-season="christmas"] .bb>img.fs-sea.christmas{display:block}
 .stage[data-season="christmas"] .forest-side-sea{display:block}
-.stage[data-season="halloween"] .forest-alt.hall,.stage[data-season="halloween"] .fs-sea.hall{display:block}
+.stage[data-season="halloween"] .bb>img.forest-alt.halloween,
+.stage[data-season="halloween"] .bb>img.fs-sea.halloween{display:block}
 .stage[data-season="halloween"] .forest-side-sea{display:block}
 .stage[data-season="christmas"] .side-patch,.stage[data-season="halloween"] .side-patch{display:none}
 .stage[data-season="christmas"] .forest-side-sea .fs-sea,.stage[data-season="halloween"] .forest-side-sea .fs-sea{filter:none}

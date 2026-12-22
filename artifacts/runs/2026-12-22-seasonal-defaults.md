@@ -26,7 +26,7 @@ Decision record: `design/decisions/0024-seasonal-defaults-and-sheets.md`.
 ## Gates
 
 - `bun run check`: clean
-- `bun run test`: 338 pass, 0 fail
+- `bun run test`: 339 pass, 0 fail
 - `bun run test:integration`: 15 pass, 0 fail
 - `bun run a11y`: all 10 audited screens pass
 - `bun run screens`: 44 screens, 0 findings (Valentine, Easter, Halloween and Christmas towns)
@@ -35,7 +35,12 @@ Decision record: `design/decisions/0024-seasonal-defaults-and-sheets.md`.
 
 ## Notes
 
-- Valentine and Easter room themes use the day room backdrops with a seasonal grade until
-  dedicated Valentine/Easter room backdrops exist.
+- Valentine and Easter room themes now use dedicated painted backdrops for bakery, library
+  and windmill, with matching pack entries. Seasonal flags and toast accessories (heart
+  headband, bunny ears) are wired into the town; the accessories stay out of the normal hat
+  picker and appear only in season.
 - Seasonal town assets are self-hosted in `public/art/`; the source sheets are in
   `assets/art/sheets/seasonal-*.png`.
+- Dedicated Valentine and Easter room backdrops for all three rooms, Valentine/Easter flag
+  strips, and the heart-balloon headband and bunny-ears seasonal toast accessories are wired
+  in (`design/decisions/0026-seasonal-room-backdrops-flags-and-accessories.md`).

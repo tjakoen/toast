@@ -141,7 +141,11 @@
 
   const SEASONS = ['valentines', 'easter', 'halloween', 'christmas'];
   function seasonHat() {
-    return season === 'christmas' ? 'santa' : season === 'halloween' ? 'witch' : '';
+    if (season === 'christmas') return 'santa';
+    if (season === 'halloween') return 'witch';
+    if (season === 'valentines') return 'valentines-headband';
+    if (season === 'easter') return 'easter-bunny-ears';
+    return '';
   }
 
   // ---------------------------------------------------------------- people
@@ -945,7 +949,7 @@
     root.innerHTML = await res.text();
     meta = JSON.parse(root.getElementById('town-meta').textContent);
     // The toast picker only needs the scene's data, so it does not wait for the art.
-    window.Town.resolve({ toast: previewToast, bases: Object.keys(meta.chars), hats: Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
+    window.Town.resolve({ toast: previewToast, bases: Object.keys(meta.chars), hats: meta.pickHats ?? Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
     stage = root.querySelector('.stage');
     cam = root.querySelector('.cam');
     const tickTownClock = () => {

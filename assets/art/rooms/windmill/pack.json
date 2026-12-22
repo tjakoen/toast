@@ -1,9 +1,49 @@
 {
- "title": "The windmill",
- "games": ["estimate-it", "coding-race"],
- "ops": [
-  {"op": "backdrop", "src": "windmill-day.jpg", "name": "bg-day", "theme": "day", "width": 1920, "quality": 80},
-  {"op": "backdrop", "src": "windmill-halloween.jpg", "name": "bg-halloween", "theme": "halloween", "width": 1920, "quality": 80},
-  {"op": "backdrop", "src": "windmill-christmas.jpg", "name": "bg-christmas", "theme": "christmas", "width": 1920, "quality": 80}
- ]
+  "title": "The windmill",
+  "games": [
+    "estimate-it",
+    "coding-race"
+  ],
+  "ops": [
+    {
+      "op": "backdrop",
+      "src": "windmill-day.jpg",
+      "name": "bg-day",
+      "theme": "day",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "windmill-valentines.jpg",
+      "name": "bg-valentines",
+      "theme": "valentines",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "windmill-easter.jpg",
+      "name": "bg-easter",
+      "theme": "easter",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "windmill-halloween.jpg",
+      "name": "bg-halloween",
+      "theme": "halloween",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "windmill-christmas.jpg",
+      "name": "bg-christmas",
+      "theme": "christmas",
+      "width": 1920,
+      "quality": 80
+    }
+  ]
 }

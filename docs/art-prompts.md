@@ -191,7 +191,7 @@ The town now moves: the oven puffs, the fountain sprays, trees sway, bunting flu
 
 ## Seasonal town sheets
 
-The extra seasonal town sheets live in assets/art/sheets/ as seasonal-*.png and are cut by tools/art/cut-seasonal.py. They cover Christmas and Halloween weather, hanging street props and flags, painted forest top/side strips, plus Valentine and Easter prop sheets for the monthly defaults.
+The extra seasonal town sheets live in assets/art/sheets/ as seasonal-*.png and are cut by tools/art/cut-seasonal.py. They cover Christmas and Halloween weather, hanging street props and flags, painted forest top/side strips, Valentine and Easter prop sheets, Valentine/Easter flag sheets, and the Valentine headband and Easter bunny-ears accessories.
 
 
 ## Animated town props

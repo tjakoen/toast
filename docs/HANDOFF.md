@@ -49,10 +49,12 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
   screens. Content packs are checked by `bun run packs:check`.
 - Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
   Truths); arena items are painted jam and butter sprites.
-- The library, windmill and bakery backdrops are painted day, Halloween and Christmas sets
-  with the same composition and room-kit fixtures; the interactive stations sit over them.
+- The library, windmill and bakery backdrops are painted across all five themes (day,
+  Valentines, Easter, Halloween, Christmas) with the same composition and room-kit fixtures;
+  the interactive stations sit over them.
 - Seasonal defaults are month-based: February valentines, April easter, October halloween,
-  December christmas, other months oven (see docs/seasons.md).
+  December christmas, other months oven (see docs/seasons.md). Seasonal flags and toast
+  accessories (heart headband, bunny ears) swap automatically with the season.
 
 ## Tools that exist
 

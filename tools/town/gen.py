@@ -56,6 +56,8 @@ FLAGS = {'townhall': ('flag-cream-strip', .50, 62), 'library': ('flag-red-strip'
 SEASON_FLAGS = {
     'christmas': {'flag-cream-strip': 'flag-christmas-cream-strip', 'flag-red-strip': 'flag-christmas-red-strip'},
     'halloween': {'flag-cream-strip': 'flag-halloween-pumpkin-strip', 'flag-red-strip': 'flag-halloween-ghost-strip'},
+    'valentines': {'flag-cream-strip': 'flag-valentines-cream-strip', 'flag-red-strip': 'flag-valentines-red-strip'},
+    'easter': {'flag-cream-strip': 'flag-easter-butter-strip', 'flag-red-strip': 'flag-easter-mint-strip'},
 }
 def flag_for(n):
     if n not in FLAGS: return ''
@@ -328,12 +330,15 @@ SHEET_CSS = '''
 .forest-alt,.fs-sea{position:absolute;inset:0;display:none}
 .forest-base{display:block}
 .forest-side-sea{display:none}
-.stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .forest-base{display:none}
-.stage[data-season="christmas"] .fl-xmas{display:block}
+.stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .forest-base,
+.stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .forest-base,
+.stage[data-season="valentines"] .fl-base,.stage[data-season="easter"] .fl-base{display:none}
+.stage[data-season="christmas"] .fl-christmas{display:block}
+.stage[data-season="halloween"] .fl-halloween{display:block}
+.stage[data-season="valentines"] .fl-valentines{display:block}
+.stage[data-season="easter"] .fl-easter{display:block}
 .stage[data-season="christmas"] .forest-alt.xmas,.stage[data-season="christmas"] .fs-sea.xmas{display:block}
 .stage[data-season="christmas"] .forest-side-sea{display:block}
-.stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .forest-base{display:none}
-.stage[data-season="halloween"] .fl-hall{display:block}
 .stage[data-season="halloween"] .forest-alt.hall,.stage[data-season="halloween"] .fs-sea.hall{display:block}
 .stage[data-season="halloween"] .forest-side-sea{display:block}
 .stage[data-season="christmas"] .side-patch,.stage[data-season="halloween"] .side-patch{display:none}
@@ -540,8 +545,9 @@ if MODE == 'live':
     for b in TOWN_MAP['bases']:
         for part in ('body', 'legL', 'legR'): U(f'{b}-{part}')
     for h in TOWN_MAP['hats']: U(f'hat-{h}')
+    U('hat-valentines-headband'); U('hat-easter-bunny-ears')
     U('plaque-brass'); U('minimap'); U('badge'); U('bar')
-    live.build(ROOT, CH, HATS, size, SERIF, APRON + G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes', 'trivia', 'estimate-it']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta={'benches': [{'x': x, 'y': y} for (x, y, _n, _f) in BENCHES]})
+    live.build(ROOT, CH, HATS, size, SERIF, APRON + G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes', 'trivia', 'estimate-it']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta={'benches': [{'x': x, 'y': y} for (x, y, _n, _f) in BENCHES], 'pickHats': TOWN_MAP['hats']})
     prev = json.load(open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json')))
     json.dump(sorted(set(prev) | USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
     print('live ok')

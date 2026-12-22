@@ -1,9 +1,49 @@
 {
- "title": "The library",
- "games": ["trivia", "stack-trace"],
- "ops": [
-  {"op": "backdrop", "src": "library-day.jpg", "name": "bg-day", "theme": "day", "width": 1920, "quality": 80},
-  {"op": "backdrop", "src": "library-halloween.jpg", "name": "bg-halloween", "theme": "halloween", "width": 1920, "quality": 80},
-  {"op": "backdrop", "src": "library-christmas.jpg", "name": "bg-christmas", "theme": "christmas", "width": 1920, "quality": 80}
- ]
+  "title": "The library",
+  "games": [
+    "trivia",
+    "stack-trace"
+  ],
+  "ops": [
+    {
+      "op": "backdrop",
+      "src": "library-day.jpg",
+      "name": "bg-day",
+      "theme": "day",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "library-valentines.jpg",
+      "name": "bg-valentines",
+      "theme": "valentines",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "library-easter.jpg",
+      "name": "bg-easter",
+      "theme": "easter",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "library-halloween.jpg",
+      "name": "bg-halloween",
+      "theme": "halloween",
+      "width": 1920,
+      "quality": 80
+    },
+    {
+      "op": "backdrop",
+      "src": "library-christmas.jpg",
+      "name": "bg-christmas",
+      "theme": "christmas",
+      "width": 1920,
+      "quality": 80
+    }
+  ]
 }

@@ -98,5 +98,25 @@
   "w": 300.0,
   "h": 323,
   "frames": 4
+ },
+ "flag-valentines-cream-strip": {
+  "w": 300.0,
+  "h": 348,
+  "frames": 3
+ },
+ "flag-valentines-red-strip": {
+  "w": 300.0,
+  "h": 328,
+  "frames": 3
+ },
+ "flag-easter-butter-strip": {
+  "w": 300.0,
+  "h": 348,
+  "frames": 3
+ },
+ "flag-easter-mint-strip": {
+  "w": 300.0,
+  "h": 328,
+  "frames": 3
  }
 }

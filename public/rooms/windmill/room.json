@@ -8,7 +8,9 @@
   "bg": {
     "day": "bg-day.webp",
     "halloween": "bg-halloween.webp",
-    "christmas": "bg-christmas.webp"
+    "christmas": "bg-christmas.webp",
+    "easter": "bg-easter.webp",
+    "valentines": "bg-valentines.webp"
   },
   "clips": {
     "fire": {

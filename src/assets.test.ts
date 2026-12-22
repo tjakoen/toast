@@ -75,6 +75,15 @@ describe('the generated town is in step with its sources', () => {
     const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
     for (const r of RINGS) expect(scene).toContain(r.building);
   });
+  test('seasonal flags, forests, accessories and room backdrops ship', () => {
+    const artFiles = new Set(readdirSync(join(PUBLIC, 'art')).map((f) => f.replace(/\.webp$/, '')));
+    for (const f of ['flag-valentines-cream-strip', 'flag-valentines-red-strip', 'flag-easter-butter-strip', 'flag-easter-mint-strip', 'forest-top-christmas', 'forest-top-halloween', 'forest-side-christmas', 'forest-side-halloween', 'hat-valentines-headband', 'hat-easter-bunny-ears']) {
+      expect(artFiles.has(f)).toBe(true);
+    }
+    for (const room of ['bakery', 'library', 'windmill']) {
+      for (const theme of ['valentines', 'easter']) expect(existsSync(join(PUBLIC, 'rooms', room, `bg-${theme}.webp`))).toBe(true);
+    }
+  });
   test('the prototype pages hand over to the live pages', () => {
     for (const p of ['host.html', 'phone.html']) {
       expect(readFileSync(join(PUBLIC, 'town', p), 'utf8')).toContain('location');

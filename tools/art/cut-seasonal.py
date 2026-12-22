@@ -137,6 +137,8 @@ def rows3():
     for src, prefix, names in [
         ('season-christmas-flags.png', 'christmas', ['cream', 'red']),
         ('season-halloween-flags.png', 'halloween', ['pumpkin', 'ghost']),
+        ('season-valentines-flags.png', 'valentines', ['cream', 'red']),
+        ('season-easter-flags.png', 'easter', ['butter', 'mint']),
     ]:
         im = Image.open(os.path.join(SHEETS, src)).convert('RGBA')
         rows = by_rows(components(im, 4, 2000), [(0, 585), (585, 1125)])
@@ -220,12 +222,56 @@ def easter():
         save(cell_crop(rgba, (x0, 560, x1, 1125)), f'season-east-{name}', 340)
 
 
+def key_grey(src):
+    """Remove a textured grey background from a sheet that arrived without alpha."""
+    rgb = src.convert('RGB')
+    hsv = rgb.convert('HSV')
+    w, h = rgb.size
+    rgba = rgb.convert('RGBA')
+    alpha = Image.new('L', (w, h), 255)
+    pa = alpha.load(); ph = hsv.load()
+    bg = bytearray(w * h)
+    stack = []
+    ok_bg = lambda x, y, s_max=58, v_min=100, v_max=208: ph[x, y][1] <= s_max and v_min <= ph[x, y][2] <= v_max
+    for x in range(w):
+        for y in (0, h - 1):
+            i = y * w + x
+            if ok_bg(x, y): bg[i] = 1; stack.append(i)
+    for y in range(h):
+        for x in (0, w - 1):
+            i = y * w + x
+            if not bg[i] and ok_bg(x, y): bg[i] = 1; stack.append(i)
+    while stack:
+        i = stack.pop(); x = i % w; y = i // w
+        for n, ok in ((i - 1, x > 0), (i + 1, x + 1 < w), (i - w, y > 0), (i + w, y + 1 < h)):
+            if not ok or bg[n]: continue
+            nx, ny = n % w, n // w
+            if ok_bg(nx, ny, 62, 96, 212):
+                bg[n] = 1; stack.append(n)
+    for y in range(h):
+        for x in range(w):
+            if bg[y * w + x]: pa[x, y] = 0
+    rgba.putalpha(alpha)
+    return rgba
+
+
+def accessories():
+    for src, name in [
+        ('season-valentines-accessory.png', 'hat-valentines-headband'),
+        ('season-easter-accessory.png', 'hat-easter-bunny-ears'),
+    ]:
+        import tempfile
+        im = key_grey(Image.open(os.path.join(SHEETS, src)))
+        save(trim(im), name, 480, 88)
+
+
 if __name__ == '__main__':
     weather()
     rows3()
     forests()
     valentines()
     easter()
+    accessories()
     json.dump(ANIM, open(ANIM_PATH, 'w'), indent=1)
     open(ANIM_PATH, 'a').write('\n')
     print('wrote anim frames and seasonal sprites')

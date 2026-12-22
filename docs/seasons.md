@@ -25,7 +25,12 @@ The rule is pure and lives in `src/room-state.ts`: `THEMES`, `SEASON_BY_MONTH` a
 
 ## Rooms
 
-Bakery, library and windmill each ship day, Halloween and Christmas backdrops. Valentines and Easter use the day room kit with a soft seasonal grade in `public/styles/room-kit.css` and the seasonal banner and accent tokens in `public/styles/toast.css` and `public/styles/oven.css`.
+Bakery, library and windmill each ship all five seasonal backdrops: day, Valentines, Easter, Halloween and Christmas. Their `pack.json` files list every backdrop, and the room manifests pick the right image from the host theme. Seasonal banner and accent tokens live in `public/styles/toast.css` and `public/styles/oven.css`.
+
+## Seasonal flags and toast accessories
+
+- Valentine and Easter building flags are cut from `season-valentines-flags.png` and `season-easter-flags.png` into three-frame strips and replace the base flags during those seasons.
+- Valentine toasts wear a heart-balloon headband and Easter toasts wear bunny ears. The accessory sheets are keyed to transparency by `cut-seasonal.py` and written to `public/art/hat-valentines-headband.webp` and `hat-easter-bunny-ears.webp`; `assets/art/hats.json` holds their crown anchors and the live town swaps them in seasonally without adding them to the normal picker.
 
 ## Animated town props
 

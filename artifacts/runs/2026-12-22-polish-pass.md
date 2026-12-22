@@ -11,6 +11,9 @@
 - **Arena seasonal accessories:** toasts in the arena now wear the same seasonal hat as the town
   (Valentine headband, Easter ears, Santa hat, witch hat) through the room theme; hats are
   refreshed if the theme changes and stay out of the normal picker.
+- **Boards as focal point:** enlarged the host chalkboard from 46-52% to 68% of the room
+  width and moved it up slightly; slate text now scales up with the board and stays clear of
+  the arena toasts.
 - **Town seasonal placement:** reduced and raised Valentine/Easter bunting so it sits on the
   roofline instead of covering the Town Hall sign; moved the big holiday arches off the spawn
   path; removed accessory props from the path; resized balloons; moved the animated market scales

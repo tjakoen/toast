@@ -56,7 +56,7 @@
   #town-state, #arena-state { display: none; }
   body.in-town { overflow: hidden; overscroll-behavior: none; background: #8EB656; }
   body.in-town main { position: fixed; inset: 0; width: auto; margin: 0; display: grid; align-content: end; justify-items: center; z-index: 2; pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }
-  body.in-town .oven-banner, body.in-town #code-form, body.in-town .toast-appearance { display: none; }
+  body.in-town .oven-banner, body.in-town #code-form { display: none; }
   body.in-town #room { width: min(94vw, 440px); }
   body.in-town #stage { display: none; }
   body.in-town #joins { pointer-events: auto; max-height: 82vh; overflow: auto; margin-bottom: 12px; }

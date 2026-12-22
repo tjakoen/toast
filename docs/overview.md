@@ -127,13 +127,12 @@ On phones and small screens the town camera follows you: the map zooms in with y
 
 A holiday variant is a theme plus a content pack, so it doubles as the template for company events (anniversaries, hackathons, onboarding week). TOAST suggests the matching variant when the date is close, and the host can say no.
 
-The current Hot Takes build has three room presets: The Oven, Christmas, and Halloween.
-The host changes the preset between games, and the room sends that choice to every phone.
-Christmas and Halloween each add seasonal decoration and five bundled Classic takes.
-Split Decision still uses takes
-written by players. Appearance is a separate,
-browser-local choice: Light, Dark, or System. Toast Town is still a standalone prototype
-and uses the browser’s appearance without joining the room’s theme.
+Five room themes ship: The Oven, Valentines, Easter, Halloween and Christmas. The host changes
+the theme between games, and the room sends that choice to every phone. Each season adds its own
+decoration and seasonal takes. Split Decision still uses takes written by players. Appearance
+(Light, Dark or System) and sound are separate, browser-local choices. In Toast Town they sit on
+the Settings plaque in the HUD, which keeps plain controls off the painted map; the landing and
+avatar pages also offer Appearance. Neither setting joins the room’s theme.
 
 ## Motion
 
@@ -190,7 +189,7 @@ The town is also the BREAD stack you can walk through: the Windmill is MILL, the
 | The Bandstand | The Toasties |
 | The Crumb Club | Bad Answers, Commit Message Roulette |
 | Cellar Door | Who Broke Prod |
-| GRAIN Silo | Wardrobe: change your avatar or the theme |
+| GRAIN Silo | Settings plaque: appearance and sound for this device |
 
 **Moving: walk around as your character.** Players steer their character freely with a joystick on the phone, or WASD and the arrow keys on desktop. Every building has a dashed circle in front of it, and standing inside a circle is your vote. A “Jump to a building” button stays for anyone who’d rather not steer, and it’s also how keyboard-only and screen reader players get around.
 

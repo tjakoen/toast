@@ -1,0 +1,28 @@
+$ bun run tools/e2e-game.ts
+ok the host invite opens the current room on a phone
+ok the room QR renders on the host invite
+ok a mistyped room code has no joinable room
+ok a mistyped room code on a phone shows the code form
+ok a mistyped room code on a phone does not open the room
+ok a mistyped room code stays in the code field
+ok host and 3 phones joined room GCWF
+ok Halloween reaches the phone and updates the lobby
+ok appearance survives a reload
+ok the room theme reaches every phone without changing local appearance
+ok a failed join explains why and brings the form back
+ok a rejected action after joining shows the error and keeps the game screen
+ok a rejected automatic rejoin after joining brings the join form back
+ok joining again after a rejected reconnect restores the game screen
+ok a second browser without the room key cannot open the host screen
+ok the create room button works from a host link without the key
+ok a second host screen with a wrong key is refused the host controls
+ok Christmas supplies the Classic take on the host and phone
+ok classic round 1 prompt reached host and phones
+ok phone and host refresh keep the round and seats
+ok minority voter Carla has 150 after round 1
+ok after five classic rounds Ana has 500 (5 x majority +100)
+ok a delayed start from the first game is refused
+ok Ben refreshed mid-game and kept his 1000 points
+ok Split Decision added 1000: author 300 twice, voter 100 four times
+ok no page errors (none)
+E2E game passed: room GCWF

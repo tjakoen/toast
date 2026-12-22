@@ -81,6 +81,19 @@ try {
   await host.waitForTimeout(1200);
   await audit(host, 'host town');
   await audit(phones[0]!, 'phone town');
+  // The town Settings sheet, where Appearance and Sound moved.
+  await host.locator('#town .setbtn').click();
+  await host.locator('#town .sheet.settings').waitFor({ state: 'visible' });
+  await audit(host, 'host town settings');
+  await host.locator('#town .sheet.settings .x').click();
+  await phones[0]!.evaluate(() => {
+    const help = document.getElementById('town')?.shadowRoot?.querySelector('.sheet.help') as HTMLElement | null;
+    if (help && !help.hidden) (help.querySelector('.card .x') as HTMLElement | null)?.click();
+  });
+  await phones[0]!.locator('#town .setbtn').click();
+  await phones[0]!.locator('#town .sheet.settings').waitFor({ state: 'visible' });
+  await audit(phones[0]!, 'phone town settings');
+  await phones[0]!.locator('#town .sheet.settings .x').click();
 
   const hostClick = (text: string) => host.locator('#stage button', { hasText: text }).first().click();
   const waitHost = (text: string) => host.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), text, { timeout: 60_000 });

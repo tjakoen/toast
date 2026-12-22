@@ -94,9 +94,6 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
 }
 @media (prefers-reduced-motion: reduce) { body.has-arena .stage, body.has-arena .stage * { animation: none !important; transition: none !important; } }
 
-/* The Appearance control sits on the bakery shelf, not over the board. */
-body.has-arena .toast-appearance { position: fixed; right: 14px; top: 40px; z-index: 5; }
-
 /* The toasts play in front of the board, in the same room: the arena floats over the lower part of
    the wall instead of sitting under the page, and only its on-screen pad takes a touch. */
 body.has-arena #arena { pointer-events: none; }
@@ -108,7 +105,6 @@ body.has-arena main {
 }
 body.has-arena #arena .hint { top: auto; bottom: 4px; left: 12px; }
 
-@media (max-width: 699px) { body.has-arena .toast-appearance { display: none; } }
 
 /* The settings are chalked on the board: two lines with a drop-down each, in the board's own lettering. */
 .chalk-form { display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }

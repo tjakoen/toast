@@ -125,6 +125,16 @@ try {
   await snap(phones[1]!, '07c-phone-toast-editor');
   await phones[1]!.locator('#look-cancel').click();
   await phones[1]!.waitForFunction(() => !document.body.classList.contains('customizing'));
+  // The town's own Settings plaque holds Appearance and Sound; no plain control floats over the town.
+  await closeHelp(phones[0]!);
+  await phones[0]!.locator('#town .setbtn').click();
+  await phones[0]!.locator('#town .sheet.settings').waitFor({ state: 'visible' });
+  await snap(phones[0]!, '07d-phone-town-settings');
+  await phones[0]!.locator('#town .sheet.settings .x').click();
+  await host.locator('#town .setbtn').click();
+  await host.locator('#town .sheet.settings').waitFor({ state: 'visible' });
+  await snap(host, '05b-host-town-settings');
+  await host.locator('#town .sheet.settings .x').click();
 
   for (const theme of ['valentines', 'easter', 'halloween', 'christmas']) {
     await host.getByLabel('Room theme').selectOption(theme);
@@ -153,9 +163,9 @@ try {
   await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await snap(host, '12-host-game-lobby', 'Lobby');
   await snap(phones[0]!, '13-phone-game-lobby');
-  await host.locator('.toast-appearance select').selectOption('dark');
+  await host.evaluate(() => (window as unknown as { ToastAppearance: { set: (m: string) => void } }).ToastAppearance.set('dark'));
   await snap(host, '12b-host-game-lobby-dark');
-  await host.locator('.toast-appearance select').selectOption('system');
+  await host.evaluate(() => (window as unknown as { ToastAppearance: { set: (m: string) => void } }).ToastAppearance.set('system'));
   await hostClick(host, 'Start round 1');
   await waitText(host, 'The take');
   await snap(host, '14-host-game-prompt', 'The take');

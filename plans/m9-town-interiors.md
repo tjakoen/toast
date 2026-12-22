@@ -25,7 +25,7 @@ Games stop being panels over the town and become rooms inside it, as the decisio
 - [x] Crowd rendering: clients receive only the nearest toasts (30 in town, 24 in the arena) and phones throttle movement as rooms grow; the 150-player playtest passes with 0 drops.
 - [ ] Post office and cellar interiors for the unplaced games still to come.
 - [x] Lineups in the room: a game's head count becomes teams, heats or a spotlight through lineup() in src/games.ts, and the host sees the result before starting. Shown on the lobby chalkboard.
-- [ ] The Appearance control and other settings move onto an object in the town, so no plain control sits over it.
+- [x] The Appearance control and other settings live on the town's Settings plaque, in a sheet with Appearance and Sound, so no plain control sits over the map.
 
 ## Gate
 

@@ -53,8 +53,11 @@
     .btn.b{left:0;top:0;width:64px;height:64px;background:var(--toast-jam,#D9534F)}
     .btn.y{left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:#3B2414}
     .btn.b b,.btn.y b{font-size:19px}
-    .me{background-color:transparent;width:64px;height:70px;flex:none;flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font:400 14px/1.05 Redaction,serif;color:#FBEFD2;cursor:pointer;text-align:center}
-    .me .gold{font-size:20px}
+    .me,.gear{background-color:transparent;width:64px;height:70px;flex:none;flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font:400 14px/1.05 Redaction,serif;color:#FBEFD2;cursor:pointer;text-align:center}
+    .me .gold,.gear .gold{font-size:20px}
+    .gear{width:48px;font-size:12px}
+    .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:6px 8px 6px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;color:#3B2414;font:400 18px Redaction,serif}
+    .setrow select{font:inherit;padding:7px 9px;border-radius:10px;border:2px solid var(--toast-wood-edge,#3E2414);background:#F7E7C4;color:#3B2414;cursor:pointer}
     /* The modal: the same cream card, wood border, gold ring and round close button as every other panel (public/styles/modal.css). */
     .sheet{position:absolute;inset:0;z-index:20;background:rgba(40,24,12,.6);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadein .2s}
     .sheet[hidden]{display:none}
@@ -762,17 +765,23 @@
     style.textContent = HUD_CSS;
     root.appendChild(style);
     const hud = document.createElement('div');
+    const settingsSheet = `<div class="sheet settings" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Settings"><button class="x" type="button" aria-label="Close">&times;</button><h3>Settings</h3><p class="sub">Saved on this device.</p>
+      <label class="setrow"><span>Appearance</span><select class="set-appearance"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <button class="row snd" type="button"><span>Sound</span><small></small></button></div></div>`;
     if (role === 'host') {
       hud.innerHTML = `
         <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px"><span class="tit">TOAST</span><span style="font-size:24px">Toast Town</span></div>
         <div class="hud plq lead" style="height:28px;font-size:20px" aria-live="polite"><span class="lead-text"></span></div>
         <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>
-        <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="right:14px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>`;
+        <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="right:14px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>
+        <div class="hud plq setbtn" role="button" tabindex="0" aria-haspopup="dialog" style="right:116px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9881;</span> Settings</div>
+        ${settingsSheet}`;
     } else {
       hud.innerHTML = `
         <div class="ui top">
-          <button class="plq s title" type="button" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:20px;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
+          <button class="plq s title" type="button" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:clamp(14px,4vw,17px);white-space:nowrap;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
           <button class="me plq s" aria-label="My toast: change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
+          <button class="gear plq s setbtn" aria-label="Settings" aria-haspopup="dialog" type="button"><span class="gold">&#9881;</span></button>
           <button class="mini" aria-label="Open the town map" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
         </div>
         <div class="ui strip plq s" style="height:40px;font-size:15px;gap:8px" aria-live="polite"><span class="gold" style="font-size:20px">&#8592;</span><span class="lead-text"></span></div>
@@ -783,10 +792,10 @@
           <button class="btn b" type="button" data-emote="wave"><b>B</b>Wave</button>
           <button class="btn y" type="button" data-emote="cheer"><b>Y</b>Cheer</button>
         </div>
-        <div class="sheet" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Town map"><button class="x" type="button" aria-label="Close">&times;</button><h3>Town map</h3><p class="sub">Tap a building to go there.</p><div class="list"></div></div></div>
+        <div class="sheet map" hidden><div class="card" role="dialog" aria-modal="true" aria-label="Town map"><button class="x" type="button" aria-label="Close">&times;</button><h3>Town map</h3><p class="sub">Tap a building to go there.</p><div class="list"></div></div></div>
         <div class="sheet help" hidden><div class="card" role="dialog" aria-modal="true" aria-label="How to play"><button class="x" type="button" aria-label="Close">&times;</button><h3>How to play</h3>
-          <ul class="how"><li><b>Walk</b> Drag the stick, use the arrow keys or WASD, or tap the ground.</li><li><b>Vote</b> Stand in a glowing circle. The game with the most toasts wins.</li><li><b>Say hi</b> A hops, B waves, Y cheers.</li><li><b>In a game</b> Run, jump, punch and grab items while the host's board asks the questions.</li></ul>
-          <button class="row snd" type="button"><span>Sound</span><small></small></button></div></div>`;
+          <ul class="how"><li><b>Walk</b> Drag the stick, use the arrow keys or WASD, or tap the ground.</li><li><b>Vote</b> Stand in a glowing circle. The game with the most toasts wins.</li><li><b>Say hi</b> A hops, B waves, Y cheers.</li><li><b>In a game</b> Run, jump, punch and grab items while the host's board asks the questions.</li></ul></div></div>
+        ${settingsSheet}`;
     }
     root.querySelector('.stage').appendChild(hud);
     ui.clock = hud.querySelector('.clock') || hud.querySelector('.plq .t')?.closest('.plq');
@@ -795,7 +804,9 @@
     ui.lead = hud.querySelector('.lead') || hud.querySelector('.strip');
     ui.leadText = hud.querySelector('.lead-text');
     ui.mini = hud.querySelector('.mini');
-    if (role === 'play') wireControls(hud);
+    const kit = sheetKit(hud);
+    if (role === 'play') wireControls(hud, kit);
+    wireSettings(hud, kit);
     if (role === 'host') {
       const btn = hud.querySelector('.mapbtn');
       const toggleMap = () => {
@@ -812,7 +823,82 @@
     }
   }
 
-  function wireControls(hud) {
+  /** One keyboard/focus kit for every card in the town's shadow HUD. */
+  function sheetKit(hud) {
+    const sheets = [...hud.querySelectorAll('.sheet')];
+    const returnFocus = new WeakMap();
+    const focusables = (box) => [...box.querySelectorAll('button:not([disabled]):not([hidden]), [href], select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter((el) => el.getClientRects().length > 0);
+    const trapTab = (e, el) => {
+      if (e.key !== 'Tab' || el.hidden) return;
+      const card = el.querySelector('.card');
+      const items = focusables(card);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && (root.activeElement === first || !card.contains(root.activeElement))) { last.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && (root.activeElement === last || !card.contains(root.activeElement))) { first.focus(); e.preventDefault(); }
+    };
+    const closeSheet = (el) => {
+      if (el.hidden) return;
+      el.hidden = true;
+      const back = returnFocus.get(el);
+      returnFocus.delete(el);
+      if (back && back.focus) back.focus();
+      el.dispatchEvent(new Event('sheet-closed'));
+    };
+    const openSheet = (el, opener, focusIt = true) => {
+      for (const other of sheets) if (other !== el && !other.hidden) closeSheet(other);
+      if (el.hidden) {
+        returnFocus.set(el, opener || root.activeElement);
+        el.hidden = false;
+        if (focusIt) requestAnimationFrame(() => {
+          const card = el.querySelector('.card');
+          const first = focusables(card)[0];
+          (first || card).focus();
+        });
+      }
+    };
+    for (const el of sheets) {
+      const card = el.querySelector('.card');
+      if (card) { card.tabIndex = -1; card.addEventListener('keydown', (e) => trapTab(e, el)); }
+      el.addEventListener('click', (e) => { if (e.target === el) closeSheet(el); });
+      el.querySelector('.x')?.addEventListener('click', () => closeSheet(el));
+    }
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      for (const el of sheets) if (!el.hidden) { closeSheet(el); break; }
+    });
+    return { openSheet, closeSheet };
+  }
+
+  /** Settings live in the town itself: appearance and sound, saved on this device. */
+  function wireSettings(hud, kit) {
+    const settings = hud.querySelector('.sheet.settings');
+    const select = settings.querySelector('.set-appearance');
+    const api = window.ToastAppearance;
+    const paintAppearance = () => {
+      const value = api?.value ?? 'system';
+      if (select.value !== value) select.value = value;
+    };
+    paintAppearance();
+    select.addEventListener('change', () => api?.set(select.value));
+    document.addEventListener('toast:appearance', paintAppearance);
+    const snd = settings.querySelector('.snd small');
+    const paintSnd = () => { snd.textContent = window.Sfx?.muted ? 'Off' : 'On'; };
+    paintSnd();
+    window.addEventListener('toast:mute', paintSnd);
+    settings.querySelector('.snd').addEventListener('click', () => { window.Sfx?.toggle(); paintSnd(); });
+    for (const opener of hud.querySelectorAll('.setbtn')) {
+      opener.addEventListener('click', () => kit.openSheet(settings, opener));
+      if (opener.getAttribute('role') === 'button') {
+        opener.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); kit.openSheet(settings, opener); }
+        });
+      }
+    }
+  }
+
+  function wireControls(hud, kit) {
     const joy = hud.querySelector('.joy'), knob = hud.querySelector('.knob');
     let pid = null;
     const setStick = (e) => {
@@ -855,44 +941,10 @@
 
     hud.querySelectorAll('[data-emote]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.emote === 'hop') { actionA(); return; } window.Sfx?.play(b.dataset.emote); send({ t: 'emote', kind: b.dataset.emote }); }));
 
-    const sheet = hud.querySelector('.sheet'), list = hud.querySelector('.list');
-    const help = hud.querySelector('.sheet.help'), snd = help.querySelector('.snd small');
-    const returnFocus = new WeakMap();
-    const focusables = (box) => [...box.querySelectorAll('button:not([disabled]):not([hidden]), [href], select:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')]
-      .filter((el) => el.getClientRects().length > 0);
-    const trapTab = (e, el) => {
-      if (e.key !== 'Tab' || el.hidden) return;
-      const card = el.querySelector('.card');
-      const items = focusables(card);
-      if (!items.length) return;
-      const first = items[0], last = items[items.length - 1];
-      if (e.shiftKey && (root.activeElement === first || !card.contains(root.activeElement))) { last.focus(); e.preventDefault(); }
-      else if (!e.shiftKey && (root.activeElement === last || !card.contains(root.activeElement))) { first.focus(); e.preventDefault(); }
-    };
-    const openSheet = (el, opener, focusIt = true) => {
-      if (el.hidden) {
-        returnFocus.set(el, opener || root.activeElement);
-        el.hidden = false;
-        if (focusIt) requestAnimationFrame(() => {
-          const card = el.querySelector('.card');
-          const first = focusables(card)[0];
-          (first || card).focus();
-        });
-      }
-    };
-    const closeSheet = (el) => {
-      if (el.hidden) return;
-      el.hidden = true;
-      const back = returnFocus.get(el);
-      returnFocus.delete(el);
-      if (back && back.focus) back.focus();
-    };
-    for (const el of [sheet, help]) {
-      const card = el.querySelector('.card');
-      if (card) { card.tabIndex = -1; card.addEventListener('keydown', (e) => trapTab(e, el)); }
-    }
+    const { openSheet, closeSheet } = kit;
+    const sheet = hud.querySelector('.sheet.map'), list = hud.querySelector('.list');
+    const help = hud.querySelector('.sheet.help');
     const open = () => {
-      if (!help.hidden) closeSheet(help);
       list.replaceChildren(...meta.rings
         .slice().sort((a, b) => Number(meta.playable.includes(b.game)) - Number(meta.playable.includes(a.game)))
         .map((r) => {
@@ -909,21 +961,11 @@
     };
     hud.querySelector('.me').addEventListener('click', () => window.dispatchEvent(new CustomEvent('toast:look')));
     ui.mini.addEventListener('click', open);
-    hud.querySelector('.card .x').addEventListener('click', () => closeSheet(sheet));
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(sheet); });
-    // The help card: how to play, and the sound switch. It opens by itself the first time on a device.
-    const paintSnd = () => { snd.textContent = window.Sfx?.muted ? 'Off' : 'On'; };
-    paintSnd();
-    window.addEventListener('toast:mute', paintSnd);
-    help.querySelector('.snd').addEventListener('click', () => { window.Sfx?.toggle(); paintSnd(); });
-    const closeHelp = () => { closeSheet(help); try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } };
+    // The help card opens by itself the first time on a device; closing it remembers that.
+    help.addEventListener('sheet-closed', () => { try { localStorage.setItem('toast:help', '1'); } catch { /* ignore */ } });
     const titleBtn = hud.querySelector('.title');
-    titleBtn.addEventListener('click', () => { if (!sheet.hidden) closeSheet(sheet); openSheet(help, titleBtn); window.Sfx?.play('click'); });
-    help.querySelector('.x').addEventListener('click', closeHelp);
-    help.addEventListener('click', (e) => { if (e.target === help) closeHelp(); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !help.hidden) closeHelp(); });
+    titleBtn.addEventListener('click', () => { openSheet(help, titleBtn); window.Sfx?.play('click'); });
     ui.firstHelp = () => { try { if (!localStorage.getItem('toast:help')) openSheet(help, null, false); } catch { /* ignore */ } };
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(sheet); });
   }
 
   // ---------------------------------------------------------------- cache

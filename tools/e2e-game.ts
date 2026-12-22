@@ -119,8 +119,19 @@ try {
   await capture(host, '05-halloween-host-lobby');
   await capture(phones[0]!, '06-halloween-phone-ready');
 
-  // The town hides the Appearance control, so set it the way the control does.
-  const setAppearance = (page: Page, mode: string) => page.getByLabel('Appearance').evaluate((el, m) => { (el as HTMLSelectElement).value = m; el.dispatchEvent(new Event('change')); }, mode);
+  // Appearance moved into the town's own Settings sheet.
+  const closeTownHelp = (page: Page) => page.evaluate(() => {
+    const help = document.getElementById('town')?.shadowRoot?.querySelector('.sheet.help') as HTMLElement | null;
+    if (help && !help.hidden) (help.querySelector('.card .x') as HTMLElement | null)?.click();
+  });
+  const setAppearance = async (page: Page, mode: string) => {
+    await closeTownHelp(page);
+    await page.locator('#town .setbtn').click();
+    const select = page.locator('#town .sheet.settings select.set-appearance');
+    await select.waitFor({ state: 'visible' });
+    await select.selectOption(mode);
+    await page.locator('#town .sheet.settings .x').click();
+  };
   await setAppearance(host, 'dark');
   await host.reload({ waitUntil: 'load' });
   await waitText(host, '3 in town');

@@ -18,5 +18,5 @@ and System as a separate browser preference, shared across pages on that device.
 
 Refreshing a host or phone retains the room preset without overriding the browser’s
 appearance. Classic takes come from the selected preset and stay consistent throughout
-the game. The standalone town prototype follows browser appearance on its own until it
-joins the room.
+the game. The live town follows browser appearance and lets a device change it from the town
+Settings plaque without changing the room theme.

@@ -1,0 +1,33 @@
+$ bun run tools/a11y.ts
+ok   landing: no violations
+ok   landing (dark): no violations
+ok   landing (reduced motion): no violations
+ok   avatar builder: no violations
+ok   host start: no violations
+ok   phone join: no violations
+ok   host town: no violations
+ok   phone town: no violations
+ok   host town settings: no violations
+ok   phone town settings: no violations
+ok   host Category Clash lobby: no violations
+ok   phone Category Clash lobby: no violations
+ok   host Category Clash clue: no violations
+ok   host Category Clash answering: no violations
+ok   phone Category Clash answer: no violations
+ok   host Category Clash reveal: no violations
+ok   phone Category Clash reveal: no violations
+ok   host Stack Trace lobby: no violations
+ok   phone Stack Trace lobby: no violations
+ok   host Stack Trace question: no violations
+ok   host Stack Trace answering: no violations
+ok   phone Stack Trace answers: no violations
+ok   host Stack Trace reveal: no violations
+ok   phone Stack Trace reveal: no violations
+ok   host Trivia lobby: no violations
+ok   phone Trivia lobby: no violations
+ok   host Trivia question: no violations
+ok   phone Trivia answers: no violations
+ok   host Trivia question (dark): no violations
+ok   phone Trivia answers (dark): no violations
+
+Accessibility audit passed.

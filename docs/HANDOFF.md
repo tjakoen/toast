@@ -52,6 +52,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
   Content packs are checked by `bun run packs:check` and art by `bun run art:check`.
 - Three games are still unplaced (Commit Message Roulette, Coding Race and Two Truths); arena
   items are painted jam and butter sprites.
+- The town settings live on the HUD Settings plaque (Appearance and Sound, saved per device); host and phone HUDs share one sheet kit for help, map and settings.
 - The bakery, library and windmill backdrops are painted across all five themes (day,
   Valentines, Easter, Halloween, Christmas) with the same composition and room-kit fixtures;
   the interactive stations sit over them.

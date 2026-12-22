@@ -46,7 +46,7 @@
   #town-state, #arena-state { display: none; }
   body.in-town { overflow: hidden; background: #8EB656; }
   body.in-town main { position: fixed; inset: 0; width: auto; padding: 0; display: block; z-index: 2; pointer-events: none; }
-  body.in-town .oven-banner, body.in-town #start, body.in-town .toast-appearance { display: none; }
+  body.in-town .oven-banner, body.in-town #start { display: none; }
   body.in-town #room { position: absolute; inset: 0; display: block; }
   body.in-town .join-bar { position: absolute; left: 14px; bottom: 14px; z-index: 3; pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin: 0; max-width: 360px; }
   body.in-town .join-bar img { width: 84px; height: 84px; }

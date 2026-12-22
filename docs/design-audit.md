@@ -43,7 +43,7 @@ component is shared, and the timer is a shrinking ring around the live phase bad
 
 Still open from the bigger bets:
 
-- Move the Appearance control onto an in-world town object (tracked in M9).
+- The town Settings plaque now holds Appearance and Sound (M9 item done); the landing and avatar pages keep their own Appearance control.
 - Upstream the vote bar, timer, player chip and room code into shared GRAIN components.
 - Name the bounce and fade motion tokens and use them across screens.
 - Check the remaining waiting/reconnecting edge states visually across every screen; host-away

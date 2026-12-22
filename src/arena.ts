@@ -5,8 +5,8 @@
 //
 // Pure rules, in the same style as room-state.ts: take a state, return a new one.
 
-import BAKERY from '../public/rooms/bakery/room.json';
-import { surfacesOf, type Scene } from './scene.ts';
+import { surfacesOf } from './scene.ts';
+import { DEFAULT_ITEM_SPOTS, sceneForRoom, sceneForState } from './rooms.ts';
 import { RoomError, type ArenaBody, type Player, type RoomState } from './room-state.ts';
 
 export const ARENA = {
@@ -30,32 +30,24 @@ export const ARENA = {
  * and the oven. Using them with empty hands makes a shared effect every screen shows, and it never
  * touches the score. Each one has a short wait so a held key cannot spam the room.
  */
-export const STATIONS: readonly { id: 'bell' | 'oven'; x: number; reach: number }[] = [
-  { id: 'oven', x: 110, reach: 90 },
-  { id: 'bell', x: 745, reach: 90 },
-];
-/** What a toast can stand on. Hot Takes is the only room so far, so this reads the bakery's scene file. */
-export const SURFACES = surfacesOf(BAKERY as unknown as Scene);
+/** The bakery's stations, kept as the default export for tests and older callers. */
+export const STATIONS = sceneForRoom('bakery').stations as readonly { id: string; x: number; reach: number }[];
+/** What a toast can stand on in the default room. */
+export const SURFACES = surfacesOf(sceneForRoom('bakery'));
 /** The most a jump rises, from the same numbers the screen uses (JUMP 760, GRAVITY 1900), plus a little give for lag. */
 export const JUMP_RISE = 152 + 14;
 
 /** The highest a toast at (x, fromY) can be after one update: the surface under it, plus a jump. Falling is always allowed. */
-export function reachableY(x: number, fromY: number): number {
+export function reachableY(x: number, fromY: number, surfaces = SURFACES): number {
   let base = 0;
-  for (const s of SURFACES) if (x >= s.x0 && x <= s.x1 && s.top <= fromY + 2 && s.top > base) base = s.top;
+  for (const s of surfaces) if (x >= s.x0 && x <= s.x1 && s.top <= fromY + 2 && s.top > base) base = s.top;
   return Math.min(ARENA.maxY, base + JUMP_RISE);
 }
 
 export const STATION_WAIT = 1200;
 
 /** Where items appear, and how long a spot waits before it has a new one. */
-export const ITEM_SPOTS: readonly { id: string; x: number; y: number }[] = [
-  { id: 'a', x: 170, y: 0 },
-  { id: 'b', x: 450, y: 118 },
-  { id: 'c', x: 640, y: 118 },
-  { id: 'd', x: 285, y: 84 },
-  { id: 'e', x: 885, y: 84 },
-];
+export const ITEM_SPOTS: readonly { id: string; x: number; y: number }[] = DEFAULT_ITEM_SPOTS;
 export const ITEM_WAIT = 12_000;
 export const ITEMS = ['jam', 'butter'] as const;
 export type Item = (typeof ITEMS)[number];
@@ -101,16 +93,19 @@ export function arenaMove(state: RoomState, id: string, x: number, y: number, fa
   const p = seat(state, id);
   const b = bodyOf(p);
   if (stunned(b, now)) return p.arena ? state : withBody(state, id, b);
+  const scene = sceneForState(state);
+  const surfaces = surfacesOf(scene);
+  const itemSpots = scene.items ?? ITEM_SPOTS;
   let nx = clamp(x, 0, ARENA.w);
   const dx0 = clamp(x, 0, ARENA.w);
-  const ny = Math.min(clamp(y, 0, ARENA.maxY), Math.max(reachableY(dx0, b.y), b.y));
+  const ny = Math.min(clamp(y, 0, ARENA.maxY), Math.max(reachableY(dx0, b.y, surfaces), b.y));
   const dx = nx - b.x;
   if (Math.abs(dx) > ARENA.step) nx = b.x + Math.sign(dx) * ARENA.step;
   const f: 1 | -1 = face < 0 ? -1 : 1;
   let body: ArenaBody = { ...b, x: nx, y: ny, f };
   let spots = state.arenaSpots;
   if (!body.item) {
-    const spot = ITEM_SPOTS.find((s) => Math.abs(s.x - nx) < 46 && Math.abs(s.y - ny) < 60 && (spots?.[s.id] ?? 0) <= now);
+    const spot = itemSpots.find((s) => Math.abs(s.x - nx) < 46 && Math.abs(s.y - ny) < 60 && (spots?.[s.id] ?? 0) <= now);
     if (spot) {
       const pick = ITEMS[(hashOf(id) + Math.floor(now / 1000)) % ITEMS.length]!;
       body = { ...body, item: pick };
@@ -150,7 +145,7 @@ export function arenaUse(state: RoomState, id: string, now: number): RoomState {
   if (stunned(me, now)) return state;
   if (!me.item) {
     // Empty hands: work whatever station the toast is standing in front of.
-    const st = STATIONS.find((t) => Math.abs(t.x - me.x) <= t.reach && me.y < 90);
+    const st = sceneForState(state).stations.find((t) => Math.abs(t.x - me.x) <= t.reach && me.y < 90);
     if (!st || now - (state.stations?.[st.id] ?? 0) < STATION_WAIT) return state;
     return { ...state, stations: { ...state.stations, [st.id]: now } };
   }

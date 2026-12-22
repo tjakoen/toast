@@ -52,7 +52,7 @@ What each game does at four sample crowds.
 
 - Mode: Classic / Split Decision
 - Rounds: 3 to 12, default 5
-- Content pack: Team classics / Spicy / Seasonal / Custom
+- Content pack: Team classics / Spicy
 
 ### Category Clash
 
@@ -68,7 +68,7 @@ What each game does at four sample crowds.
 ### Trivia
 
 - Questions: 3 to 12, default 10
-- Content pack: Team classics
+- Content pack: Team classics / Spicy
 
 ### Clue Grid
 
@@ -96,7 +96,7 @@ What each game does at four sample crowds.
 
 - Rounds: 3 to 12, default 6
 - Survey time (seconds): 20 to 120, default 45
-- Content pack: Team classics / Spicy / Seasonal / Custom
+- Content pack: Team classics / Spicy
 
 ### Bad Answers
 
@@ -112,7 +112,7 @@ What each game does at four sample crowds.
 ### Estimate It
 
 - Questions: 3 to 12, default 6
-- Content pack: Team classics
+- Content pack: Team classics / Spicy
 
 ### The Toasties
 

@@ -44,10 +44,13 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - The town prototype still hardcodes colors instead of reading public/styles/toast.css tokens.
 - The Fix first list in docs/design-audit.md is not done.
 - The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
-- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`; accessibility is
-  checked by `bun run a11y` (axe-core) over the main pages, town and Trivia screens.
+- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`, `e2e:estimate`;
+  accessibility is checked by `bun run a11y` (axe-core) over the main pages, town and Trivia
+  screens. Content packs are checked by `bun run packs:check`.
 - Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
   Truths); arena items are painted jam and butter sprites.
+- The library and windmill interiors are procedurally drawn room-kit sets; they can be replaced
+  with painted sheets in the same manifests if higher-fidelity room art is generated.
 
 ## Tools that exist
 
@@ -56,12 +59,15 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - tools/art/asset-check.py: grades new art against the reference sheets.
 - tools/art/cut-sheet.py: cuts a sprite sheet into pieces.
 - tools/art/cut-toasts.py: cuts a sheet of toasts into walkable body and legs.
-- Python needs Pillow, NumPy and SciPy.
+- Python needs Pillow; room-pack uses NumPy and SciPy when installed and falls back to pure Pillow.
+- tools/packs.ts: turns `content/packs/*.md` into `src/packs.generated.ts` (`bun run packs:build` / `packs:check`).
+- tools/art/make-rooms.py: builds the library and windmill room backdrops and props.
 
 ## Next steps, in order
 
 1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
 2. Hot Takes, Trivia and Estimate It are playable through the town vote and the host buttons;
-   all three pass browser e2e locally. The live team session is the remaining gate for M1,
-   then the next games and the MILL content pack format for M2.
+   all three pass browser e2e locally, each in its own painted room with data-driven stations and
+   item spots. MILL Markdown content packs now drive all three games (docs/content-packs.md).
+   The live team session is the remaining gate for M1, then the next games for M2.
 3. Remaining art/map work: buildings and rings for the four unplaced games.

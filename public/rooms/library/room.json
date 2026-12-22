@@ -1,0 +1,232 @@
+{
+  "id": "library",
+  "title": "The library",
+  "games": [
+    "trivia",
+    "stack-trace"
+  ],
+  "bg": {
+    "day": "bg-day.webp",
+    "halloween": "bg-halloween.webp",
+    "christmas": "bg-christmas.webp"
+  },
+  "clips": {
+    "steam": {
+      "src": "steam-strip.webp",
+      "frames": 4,
+      "w": 175,
+      "h": 165,
+      "fps": 5.7,
+      "rise": {
+        "px": 26,
+        "seconds": 2.8
+      }
+    },
+    "fire": {
+      "src": "fire-strip.webp",
+      "frames": 4,
+      "w": 181.5,
+      "h": 165,
+      "fps": 9,
+      "glow": "rgb(255 150 40 / 0.8)"
+    }
+  },
+  "board": {
+    "width": 0.56,
+    "top": 0.04,
+    "hang": [
+      0.206,
+      0.79
+    ],
+    "slate": [
+      0.075,
+      0.155,
+      0.85,
+      0.735
+    ],
+    "tray": false
+  },
+  "floorY": 0.06,
+  "wall": [
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.095,
+      "y": 0.16,
+      "w": 0.034,
+      "glow": true
+    },
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.87,
+      "y": 0.09,
+      "w": 0.03,
+      "glow": true,
+      "delay": -3
+    },
+    {
+      "kind": "beam",
+      "x": 0.57,
+      "y": 0.24,
+      "w": 0.36,
+      "h": 0.62,
+      "from": "right"
+    },
+    {
+      "kind": "dust",
+      "x": 0.66,
+      "y": 0.4,
+      "w": 0.2
+    }
+  ],
+  "stations": [
+    {
+      "id": "bell",
+      "x": 612,
+      "reach": 90,
+      "label": "ring the desk bell",
+      "kind": "bell"
+    },
+    {
+      "id": "oven",
+      "x": 170,
+      "reach": 85,
+      "label": "switch on the reading lamp",
+      "kind": "glow"
+    }
+  ],
+  "floor": [
+    {
+      "id": "bookcase-left",
+      "x": 0,
+      "w": 145,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "bookshelf.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ]
+    },
+    {
+      "id": "bookcase-right",
+      "x": 855,
+      "w": 145,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "bookshelf.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ]
+    },
+    {
+      "id": "lamp",
+      "x": 130,
+      "w": 95,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "lamp.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        },
+        {
+          "kind": "glow",
+          "station": "oven",
+          "x": 8,
+          "y": 6,
+          "w": 84
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "x": 250,
+      "w": 490,
+      "h": 210,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "reading-desk.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        },
+        {
+          "kind": "bell",
+          "station": "bell",
+          "src": "bell.webp",
+          "ring": "bell-ring.webp",
+          "x": 72,
+          "y": -30,
+          "w": 5.2
+        }
+      ],
+      "platforms": [
+        {
+          "x": 2,
+          "w": 96,
+          "y": 30,
+          "top": 112
+        }
+      ]
+    },
+    {
+      "id": "globe",
+      "x": 790,
+      "w": 90,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "globe.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ]
+    }
+  ],
+  "stage": {
+    "w": 1920,
+    "h": 1080
+  },
+  "items": [
+    {
+      "id": "a",
+      "x": 170,
+      "y": 0
+    },
+    {
+      "id": "b",
+      "x": 450,
+      "y": 118
+    },
+    {
+      "id": "c",
+      "x": 640,
+      "y": 118
+    },
+    {
+      "id": "d",
+      "x": 285,
+      "y": 84
+    },
+    {
+      "id": "e",
+      "x": 885,
+      "y": 84
+    }
+  ]
+}

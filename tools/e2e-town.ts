@@ -12,7 +12,7 @@ import { chromium, type BrowserContext, type Page } from 'playwright';
 const PORT = Number(process.env.PORT ?? 8792);
 const BASE = `http://127.0.0.1:${PORT}`;
 const shots = process.env.TOAST_SCREENSHOTS;
-const people: [string, string][] = [['Ana', 'toast-strawberry.beanie'], ['Ben', 'toast-avocado.chef']];
+const people: [string, string][] = [['Ana', 'toast-strawberry.beanie'], ['Ben', 'toast-avocado.chef'], ['Cy', 'toast-chocolate']];
 
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
   cwd: new URL('..', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
@@ -139,7 +139,7 @@ try {
   check(saved.avatar === 'toast-strawberry.beanie' && saved.name === 'Ana', 'the phone remembers the name and the picked toast');
 
   // A phone walks: hold the right arrow and the host sees the toast move east.
-  const [ana, ben] = phones as [Page, Page];
+  const [ana, ben] = phones as [Page, Page, Page];
   await ana.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 30_000 });
   await ana.waitForTimeout(3200); // the camera swoop
   // The first visit opens the How to play card after the swoop; close it before walking.
@@ -172,12 +172,12 @@ try {
   await shot(host, 'town-host-emote');
 
   // Everyone jumps to The Oven from the town map. The host starts a 15 second vote.
-  for (const p of [ana, ben]) {
+  for (const p of phones) {
     await p.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('.mini') as HTMLElement).click());
     await p.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('.sheet .row:not([disabled])') as HTMLElement).click());
   }
-  await host.waitForFunction(() => /Hot Takes|Oven/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? '') && /2 of 2/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? ''), null, { timeout: 10_000 });
-  check(true, 'the host ribbon says The Oven leads, 2 of 2');
+  await host.waitForFunction(() => /Hot Takes|Oven/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? '') && /3 of 3/.test(document.getElementById('town')?.shadowRoot?.querySelector('.lead-text')?.textContent ?? ''), null, { timeout: 10_000 });
+  check(true, 'the host ribbon says The Oven leads, 3 of 3');
   await host.selectOption('select[name=seconds]', '15');
   const doorP = shots ? host.evaluate(() => new Promise<string[]>((done) => {
     const log: string[] = [], t0 = performance.now();

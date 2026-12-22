@@ -38,7 +38,7 @@ function check(s: RoomState) {
     expect(p.x).toBeLessThanOrEqual(WORLD.w);
     expect(p.y).toBeGreaterThanOrEqual(0);
     expect(p.y).toBeLessThanOrEqual(WORLD.h);
-    expect(Number.isInteger(p.score) && p.score >= 0).toBe(true);
+    expect(Number.isFinite(p.score) && p.score >= 0).toBe(true);
     expect(p.name.length).toBeGreaterThan(0);
     if (p.arena) {
       const a = p.arena;
@@ -174,7 +174,9 @@ describe('the room is solid', () => {
   const start = (): RoomState => {
     let s: RoomState = claimHost(createRoom('ABCD', HOST_KEY), HOST_KEY);
     s = join(s, { id: 'a', name: 'Ana', avatar: '' }, 1000);
-    return startHotTakes(join(s, { id: 'b', name: 'Ben', avatar: '' }, 1000), { hostKey: HOST_KEY }, 'classic');
+    s = join(s, { id: 'b', name: 'Ben', avatar: '' }, 1000);
+    s = join(s, { id: 'c', name: 'Cy', avatar: '' }, 1000);
+    return startHotTakes(s, { hostKey: HOST_KEY }, 'classic');
   };
 
   test('the surfaces come from the bakery scene file', () => {

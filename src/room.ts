@@ -5,10 +5,10 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, autoAdvance, autoReveal, bump, claimHost, closeElection, closeTown, electionWinner, handOver, kick, openElection, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, voteHost, configureEstimate, configureHotTakes, configureTrivia, createRoom, disconnect, emote,
-  hydrate, join, jumpTo, openTown, setRoomTheme, skipTown, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes, walk,
-  type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme, type Vote,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk,
+  type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme,
 } from './room-state.ts';
+import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
 export interface Env {
   ROOMS: DurableObjectNamespace<RoomDO>;
@@ -32,19 +32,16 @@ type Msg =
   | { t: 'vote_host'; candidate: string }
   | { t: 'kick'; id: string }
   | { t: 'set_theme'; theme: RoomTheme }
-  | { t: 'start_hot_takes'; mode: HotTakesMode; game: number }
-  | { t: 'start_trivia'; game: number }
-  | { t: 'start_estimate'; game: number }
-  | { t: 'set_game'; mode?: HotTakesMode; rounds?: number }
-  | { t: 'set_trivia'; rounds?: number }
-  | { t: 'set_estimate'; rounds?: number }
+  | { t: 'start_game'; id: GameId; game: number; options: GameOptions }
+  | { t: 'configure_game'; id: GameId; options: ConfigureOptions }
   | { t: 'set_auto'; on: boolean }
   | { t: 'set_auto_reveal'; on: boolean }
   | { t: 'advance'; phase: Phase; round: number; serial: number }
-  | { t: 'submit_take'; text: string; round: number; serial: number }
-  | { t: 'vote'; choice: Vote; round: number; serial: number }
-  | { t: 'trivia_answer'; choice: number; round: number; serial: number }
-  | { t: 'estimate_submit'; value: number; round: number; serial: number };
+  | { t: 'act'; action: PlayerAction }
+  | { t: 'set_watching'; on: boolean }
+  | { t: 'podium_open' }
+  | { t: 'podium_close' }
+  | { t: 'reset_session' };
 
 interface Attachment {
   playerId: string | null;
@@ -81,6 +78,28 @@ function wholeNumber(value: unknown): number | null {
   if (typeof value !== 'number' && typeof value !== 'string') return null;
   const n = Number(value);
   return Number.isInteger(n) && n >= 0 ? n : null;
+}
+
+function parseGivenOptions(m: Record<string, unknown>): { mode?: HotTakesMode; rounds?: number; pack?: string } | null {
+  const out: { mode?: HotTakesMode; rounds?: number; pack?: string } = {};
+  if (m.mode !== undefined && m.mode !== '') {
+    if (m.mode !== 'classic' && m.mode !== 'split') return null;
+    out.mode = m.mode;
+  }
+  if (m.rounds !== undefined && m.rounds !== '') {
+    const rounds = wholeNumber(m.rounds);
+    if (rounds === null) return null;
+    out.rounds = rounds;
+  }
+  if (m.pack !== undefined && m.pack !== '') {
+    if (typeof m.pack !== 'string' || !/^[A-Za-z0-9 -]{1,40}$/.test(m.pack)) return null;
+    out.pack = m.pack;
+  }
+  return out;
+}
+
+function parseGivenGame(m: Record<string, unknown>): GameId | null {
+  return typeof m.id === 'string' && (GAMES as readonly string[]).includes(m.id) ? m.id as GameId : null;
 }
 
 function parse(raw: string): Msg {
@@ -124,30 +143,59 @@ function parse(raw: string): Msg {
   if (m.t === 'set_theme' && (m.theme === 'oven' || m.theme === 'christmas' || m.theme === 'halloween')) {
     return { t: 'set_theme', theme: m.theme };
   }
+  // Generic game protocol. A new game adds a module; this parser never changes.
+  if (m.t === 'start_game') {
+    const id = parseGivenGame(m);
+    const game = wholeNumber(m.game);
+    const options = parseGivenOptions(m);
+    if (id && game !== null && options) return { t: 'start_game', id, game, options };
+  }
+  if (m.t === 'configure_game') {
+    const id = parseGivenGame(m);
+    const options = parseGivenOptions(m);
+    if (id && options) return { t: 'configure_game', id, options };
+  }
+  if (m.t === 'act' && typeof m.action === 'string' && /^[a-z-]{1,24}$/.test(m.action)) {
+    const action: PlayerAction = { action: m.action };
+    if (m.round !== undefined && m.round !== '') {
+      const round = wholeNumber(m.round);
+      if (round === null) throw new Error('Bad round');
+      action.round = round;
+    }
+    if (m.game !== undefined && m.game !== '') {
+      const serial = wholeNumber(m.game);
+      if (serial === null) throw new Error('Bad game serial');
+      action.serial = serial;
+    }
+    if (typeof m.choice === 'string' || typeof m.choice === 'number') action.choice = m.choice;
+    if (typeof m.value === 'number' || typeof m.value === 'string') action.value = m.value;
+    if (typeof m.text === 'string') action.text = m.text;
+    return { t: 'act', action };
+  }
+  if (m.t === 'set_watching') {
+    const on = m.on === true || m.on === '1' || m.on === 'on' ? true : m.on === false || m.on === '0' || m.on === 'off' || m.on === '' ? false : null;
+    if (on !== null) return { t: 'set_watching', on };
+  }
+  if (m.t === 'podium_open') return { t: 'podium_open' };
+  if (m.t === 'podium_close') return { t: 'podium_close' };
+  if (m.t === 'reset_session') return { t: 'reset_session' };
+  // Older message names still parse into the same generic envelope for existing clients/tests.
   if (m.t === 'start_hot_takes' && (m.mode === 'classic' || m.mode === 'split')) {
     const game = wholeNumber(m.game);
-    if (game !== null) return { t: 'start_hot_takes', mode: m.mode, game };
+    if (game !== null) return { t: 'start_game', id: 'hot-takes', game, options: { mode: m.mode } };
   }
-  if (m.t === 'start_trivia') {
+  if (m.t === 'start_trivia' || m.t === 'start_estimate') {
     const game = wholeNumber(m.game);
-    if (game !== null) return { t: 'start_trivia', game };
-  }
-  if (m.t === 'start_estimate') {
-    const game = wholeNumber(m.game);
-    if (game !== null) return { t: 'start_estimate', game };
+    if (game !== null) return { t: 'start_game', id: m.t === 'start_trivia' ? 'trivia' : 'estimate-it', game, options: {} };
   }
   if (m.t === 'set_game') {
     const mode = m.mode === 'classic' || m.mode === 'split' ? m.mode : undefined;
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
-    if (rounds !== null) return { t: 'set_game', mode, rounds };
+    if (rounds !== null) return { t: 'configure_game', id: 'hot-takes', options: { mode, rounds } };
   }
-  if (m.t === 'set_trivia') {
+  if (m.t === 'set_trivia' || m.t === 'set_estimate') {
     const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
-    if (rounds !== null) return { t: 'set_trivia', rounds };
-  }
-  if (m.t === 'set_estimate') {
-    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
-    if (rounds !== null) return { t: 'set_estimate', rounds };
+    if (rounds !== null) return { t: 'configure_game', id: m.t === 'set_trivia' ? 'trivia' : 'estimate-it', options: { rounds } };
   }
   if (m.t === 'set_auto') {
     const raw = m.on;
@@ -165,23 +213,21 @@ function parse(raw: string): Msg {
     if (round !== null && serial !== null) return { t: 'advance', phase: m.phase as Phase, round, serial };
   }
   if (m.t === 'submit_take' && typeof m.text === 'string') {
-    const round = wholeNumber(m.round);
-    const serial = wholeNumber(m.game);
-    if (round !== null && serial !== null) return { t: 'submit_take', text: m.text, round, serial };
+    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
+    if (round !== null && serial !== null) return { t: 'act', action: { action: 'take', text: m.text, round, serial } };
   }
   if (m.t === 'vote' && (m.choice === 'agree' || m.choice === 'disagree')) {
-    const round = wholeNumber(m.round);
-    const serial = wholeNumber(m.game);
-    if (round !== null && serial !== null) return { t: 'vote', choice: m.choice, round, serial };
+    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
+    if (round !== null && serial !== null) return { t: 'act', action: { action: 'vote', choice: m.choice, round, serial } };
   }
   if (m.t === 'trivia_answer') {
     const choice = wholeNumber(m.choice), round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (choice !== null && round !== null && serial !== null) return { t: 'trivia_answer', choice, round, serial };
+    if (choice !== null && round !== null && serial !== null) return { t: 'act', action: { action: 'answer', choice, round, serial } };
   }
   if (m.t === 'estimate_submit') {
     const value = typeof m.value === 'number' ? m.value : typeof m.value === 'string' && m.value.trim() !== '' ? Number(m.value) : NaN;
     const round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (Number.isFinite(value) && round !== null && serial !== null) return { t: 'estimate_submit', value, round, serial };
+    if (Number.isFinite(value) && round !== null && serial !== null) return { t: 'act', action: { action: 'estimate', value, round, serial } };
   }
   throw new Error(`Unknown message: ${raw.slice(0, 80)}`);
 }
@@ -600,23 +646,11 @@ export class RoomDO extends DurableObject<Env> {
       else if (msg.t === 'town_open') await this.save(openTown(s, hostActor, Date.now(), msg.seconds ?? undefined));
       else if (msg.t === 'town_skip') await this.save(skipTown(s, hostActor));
       else if (msg.t === 'set_theme') await this.save(setRoomTheme(s, hostActor, msg.theme));
-      else if (msg.t === 'start_hot_takes') {
-        await this.save(startHotTakes(s, hostActor, msg.mode, { gameCount: msg.game }));
+      else if (msg.t === 'start_game') {
+        await this.save(startGame(s, hostActor, msg.id, { ...msg.options, gameCount: msg.game }));
       }
-      else if (msg.t === 'start_trivia') {
-        await this.save(startTrivia(s, hostActor, { gameCount: msg.game }));
-      }
-      else if (msg.t === 'start_estimate') {
-        await this.save(startEstimate(s, hostActor, { gameCount: msg.game }));
-      }
-      else if (msg.t === 'set_game') {
-        await this.save(configureHotTakes(s, hostActor, { mode: msg.mode, rounds: msg.rounds }));
-      }
-      else if (msg.t === 'set_trivia') {
-        await this.save(configureTrivia(s, hostActor, { rounds: msg.rounds }));
-      }
-      else if (msg.t === 'set_estimate') {
-        await this.save(configureEstimate(s, hostActor, { rounds: msg.rounds }));
+      else if (msg.t === 'configure_game') {
+        await this.save(configureGame(s, hostActor, msg.id, msg.options));
       }
       else if (msg.t === 'set_auto') {
         await this.save(setAutoAdvance(s, hostActor, msg.on, Date.now()));
@@ -626,28 +660,25 @@ export class RoomDO extends DurableObject<Env> {
         await this.save(autoReveal(next, Date.now()));
       }
       else if (msg.t === 'advance') {
-        const expect = { phase: msg.phase, round: msg.round, serial: msg.serial };
+        const expect: AdvanceExpect = { phase: msg.phase, round: msg.round, serial: msg.serial };
+        await this.save(advanceGame(s, hostActor, expect, Date.now()));
+      } else if (msg.t === 'act') {
         const at = Date.now();
-        if (s.game === 'trivia') await this.save(advanceTrivia(s, hostActor, expect, at));
-        else if (s.game === 'estimate-it') await this.save(advanceEstimate(s, hostActor, expect, at));
-        else await this.save(advanceHotTakes(s, hostActor, expect, at));
-      } else if (msg.t === 'submit_take') {
-        await this.save(submitTake(s, pid, msg.text, { round: msg.round, serial: msg.serial }, Date.now()));
-      } else if (msg.t === 'vote') {
-        const next = voteHotTakes(s, pid, msg.choice, { round: msg.round, serial: msg.serial });
+        const next = actGame(s, pid, msg.action, at);
+        const revealed = autoReveal(next, at);
+        const phaseChanged = revealed.phase !== s.phase || revealed.game !== s.game;
+        if (revealed !== next || phaseChanged) await this.save(revealed);
+        else await this.saveVote(revealed, ws);
+      } else if (msg.t === 'set_watching') {
+        const next = setWatching(s, pid, msg.on);
         const revealed = autoReveal(next, Date.now());
-        if (revealed !== next) await this.save(revealed);
-        else await this.saveVote(next, ws);
-      } else if (msg.t === 'trivia_answer') {
-        const next = answerTrivia(s, pid, msg.choice, { round: msg.round, serial: msg.serial });
-        const revealed = autoReveal(next, Date.now());
-        if (revealed !== next) await this.save(revealed);
-        else await this.saveVote(next, ws);
-      } else if (msg.t === 'estimate_submit') {
-        const next = submitEstimate(s, pid, msg.value, { round: msg.round, serial: msg.serial });
-        const revealed = autoReveal(next, Date.now());
-        if (revealed !== next) await this.save(revealed);
-        else await this.saveVote(next, ws);
+        await this.save(revealed);
+      } else if (msg.t === 'podium_open') {
+        await this.save(openPodium(s, hostActor));
+      } else if (msg.t === 'podium_close') {
+        await this.save(closePodium(s, hostActor));
+      } else if (msg.t === 'reset_session') {
+        await this.save(resetSession(s, hostActor));
       }
     } catch (e) {
       // The player sees why; the room carries on.

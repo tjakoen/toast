@@ -19,15 +19,20 @@ The input is assets/art/rooms/<room>/pack.json. It lists operations, in order:
 Backdrops with a theme are written into the manifest's bg map. A strip with a clip is written into the
 manifest's clips map (frames, frame size and the rest come from the cut itself, so they cannot drift).
 Everything else in room.json (layout, props, platforms, stations) is hand authored and never touched.
-Needs Pillow, NumPy and SciPy.
+Needs Pillow. NumPy and SciPy are used when present; without them a pure-Pillow fallback cuts
+the same pieces and strips much more slowly, so the check still runs on a bare laptop.
 """
 import json
 import os
 import sys
 import tempfile
-import numpy as np
-from PIL import Image
-from scipy import ndimage
+from PIL import Image, ImageFilter
+try:
+    import numpy as np
+    from scipy import ndimage
+except ImportError:  # a bare Pillow laptop can still run this tool
+    np = None
+    ndimage = None
 
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 CHECK = '--check' in sys.argv
@@ -52,13 +57,74 @@ def save(im, name, width=None, q=84):
 
 
 def trim(im, thr=6):
-    a = np.array(im)[:, :, 3]
-    ys, xs = np.where(a > thr)
-    return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    if np is not None:
+        a = np.array(im)[:, :, 3]
+        ys, xs = np.where(a > thr)
+        return im.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    mask = im.getchannel('A').point(lambda v: 255 if v > thr else 0)
+    box = mask.getbbox()
+    return im.crop(box) if box else im
 
+
+def _pieces_pillow(im, dil):
+    """Pure-Python cross-dilation and connected components, matching SciPy without numpy."""
+    w, h = im.size
+    mask = im.getchannel('A').point(lambda v: 255 if v > 30 else 0)
+    arr = bytearray(1 if b else 0 for b in mask.tobytes())
+    # SciPy's default binary_dilation structure is the four-neighbour cross, repeated dil times.
+    frontier = [i for i, v in enumerate(arr) if v]
+    for _ in range(dil):
+        nxt = []
+        for i in frontier:
+            x = i % w
+            if x > 0 and not arr[i - 1]:
+                arr[i - 1] = 1; nxt.append(i - 1)
+            if x + 1 < w and not arr[i + 1]:
+                arr[i + 1] = 1; nxt.append(i + 1)
+            if i >= w and not arr[i - w]:
+                arr[i - w] = 1; nxt.append(i - w)
+            if i + w < w * h and not arr[i + w]:
+                arr[i + w] = 1; nxt.append(i + w)
+        frontier = nxt
+    seen = bytearray(w * h)
+    comps = []
+    for start in range(w * h):
+        if not arr[start] or seen[start]:
+            continue
+        seen[start] = 1
+        stack = [start]
+        minx = maxx = start % w
+        miny = maxy = start // w
+        while stack:
+            idx = stack.pop()
+            x, y = idx % w, idx // w
+            if x < minx: minx = x
+            if x > maxx: maxx = x
+            if y < miny: miny = y
+            if y > maxy: maxy = y
+            if x > 0:
+                n = idx - 1
+                if arr[n] and not seen[n]: seen[n] = 1; stack.append(n)
+            if x + 1 < w:
+                n = idx + 1
+                if arr[n] and not seen[n]: seen[n] = 1; stack.append(n)
+            if y > 0:
+                n = idx - w
+                if arr[n] and not seen[n]: seen[n] = 1; stack.append(n)
+            if y + 1 < h:
+                n = idx + w
+                if arr[n] and not seen[n]: seen[n] = 1; stack.append(n)
+        x0, y0, x1, y1 = max(0, minx - 2), max(0, miny - 2), min(w, maxx + 3), min(h, maxy + 3)
+        if (y1 - y0) * (x1 - x0) < 1500:
+            continue
+        comps.append((y0, x0, y1, x1))
+    comps.sort(key=lambda b: ((b[0] + b[2]) // 2 // 150, b[1]))
+    return [im.crop((x0, y0, x1, y1)) for (y0, x0, y1, x1) in comps]
 
 def pieces(path, dil):
     """Cut a transparent sheet into its pieces, in reading order."""
+    if np is None or ndimage is None:
+        return _pieces_pillow(Image.open(path).convert('RGBA'), dil)
     im = Image.open(path).convert('RGBA'); a = np.array(im)
     lab, _ = ndimage.label(ndimage.binary_dilation(a[:, :, 3] > 30, iterations=dil))
     boxes = []

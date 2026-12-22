@@ -286,7 +286,7 @@
     return {
       phase: d.phase || '', theme: d.theme || 'oven', you: d.you || '', now: Number(d.now) || Date.now(),
       ends: d.ends ? Number(d.ends) : 0, game: d.game || '', lead: d.lead || '', leadCount: Number(d.leadCount) || 0, total: Number(d.total) || 0,
-      room: d.room || '',
+      room: d.room || '', roomId: d.roomId || 'bakery', roomTitle: d.roomTitle || '', roomIcon: d.roomIcon || '',
       people: [...el.querySelectorAll('i')].map((i) => ({ ...i.dataset })),
       counts: new Map([...el.querySelectorAll('b')].map((b) => [b.dataset.g, Number(b.dataset.c) || 0])),
     };
@@ -296,6 +296,10 @@
     lastSync = s;
     youId = s.you;
     serverOffset = fromCache ? 0 : s.now - Date.now();
+    const titleEl = document.getElementById('room-banner-title');
+    const iconEl = document.getElementById('room-banner-icon');
+    if (titleEl && s.roomTitle) titleEl.textContent = s.roomTitle;
+    if (iconEl && s.roomIcon && iconEl.getAttribute('src') !== s.roomIcon) iconEl.src = s.roomIcon;
     const wasPhase = phase;
     const prevLead = leadGame;
     phase = s.phase;

@@ -20,7 +20,7 @@ function room(...names: string[]) {
 }
 
 test('only the host can choose a room theme between games', () => {
-  const initial = room('Ana', 'Ben');
+  const initial = room('Ana', 'Ben', 'Carla');
   expect(() => setRoomTheme(initial, OTHER, 'christmas')).toThrow(RoomError);
   const festive = setRoomTheme(initial, HOST, 'christmas');
   expect(hydrate(festive).theme).toBe('christmas');
@@ -169,7 +169,7 @@ describe('reconnect by player id', () => {
     const blank = createRoom('NEW');
     expect(blank.hostKey).toBeNull();
     expect(() => claimHost(blank, HOST_KEY)).toThrow('does not control');
-    const s = room('Ana', 'Ben');
+    const s = room('Ana', 'Ben', 'Carla');
     expect(s.hostKey).toBe(HOST_KEY);
     expect(isHost(s, HOST)).toBe(true);
     expect(isHost(s, 'ana' as unknown as { hostKey: string })).toBe(false);
@@ -189,7 +189,7 @@ describe('reconnect by player id', () => {
 
 describe('Hot Takes phase machine', () => {
   test('only the host starts a game and it opens in the lobby', () => {
-    const s = room('Ana', 'Ben');
+    const s = room('Ana', 'Ben', 'Carla');
     expect(() => startHotTakes(s, OTHER, 'classic')).toThrow('Only the host');
     const started = startHotTakes(s, HOST, 'classic');
     expect(started.phase).toBe('lobby');
@@ -198,7 +198,7 @@ describe('Hot Takes phase machine', () => {
     expect(started.hotTakes!.round).toBe(1);
   });
   test('classic goes lobby, prompt, answer, reveal, score and ends back in town', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
     expect(s.phase).toBe('lobby');
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('prompt');
@@ -220,7 +220,7 @@ describe('Hot Takes phase machine', () => {
     expect(s.hotTakes).toBeNull();
   });
   test('a score phase advances to the next take until the rounds run out', () => {
-    let s = startHotTakes(room('Ana'), HOST, 'classic', { rounds: 2 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 2 });
     for (let i = 0; i < 4; i++) s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('score');
     s = advanceHotTakes(s, HOST);
@@ -229,15 +229,15 @@ describe('Hot Takes phase machine', () => {
     expect(s.hotTakes!.take!.text).toBe('Pineapple belongs on the team pizza order.');
   });
   test('a non-host cannot advance the phases', () => {
-    const s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+    const s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     expect(() => advanceHotTakes(s, OTHER)).toThrow('Only the host');
   });
   test('walking is blocked in every game phase', () => {
-    const s = startHotTakes(room('Ana'), HOST, 'classic');
+    const s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     expect(() => move(s, 'ana', 1, 1)).toThrow('A game is running');
   });
   test('a start from an earlier town state is refused after another game ran', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1, gameCount: 0 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1, gameCount: 0 });
     for (let i = 0; i < 5; i++) s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('town');
     expect(s.gameCount).toBe(1);
@@ -248,19 +248,21 @@ describe('Hot Takes phase machine', () => {
     expect(next.hotTakes!.serial).toBe(s.gameCount + 1);
   });
   test('classic voting before the answer phase is refused', () => {
-    const s = startHotTakes(room('Ana'), HOST, 'classic');
+    const s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
     expect(() => voteHotTakes(s, 'ana', 'maybe' as 'agree')).toThrow(RoomError);
   });
-  test('the deck wraps after the last bundled take', () => {
-    let s = startHotTakes(room('Ana'), HOST, 'classic', { rounds: 13 });
+  test('the longest classic game uses every bundled take without a repeat', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: ROUND_RANGE.max });
     s = advanceHotTakes(s, HOST);
-    for (let r = 1; r < 13; r++) {
+    const texts = new Set([s.hotTakes!.take!.text]);
+    for (let r = 2; r <= ROUND_RANGE.max; r++) {
       for (let i = 0; i < 4; i++) s = advanceHotTakes(s, HOST);
+      expect(s.hotTakes!.round).toBe(r);
+      texts.add(s.hotTakes!.take!.text);
     }
-    expect(s.phase).toBe('prompt');
-    expect(s.hotTakes!.round).toBe(13);
-    expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
+    expect(texts.size).toBe(ROUND_RANGE.max);
+    expect(() => startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 13 })).toThrow('positive number up to 12');
   });
 });
 
@@ -341,14 +343,16 @@ describe('Split Decision', () => {
     s = startHotTakes(s, HOST, 'split', { rounds: 2 });
     return s;
   }
-  test('the host prompts the first author, who writes the take and opens voting', () => {
+  test('the host prompts the first author, can skip an absent one, and the author opens voting', () => {
     let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), HOST);
     expect(s.phase).toBe('prompt');
     expect(s.hotTakes!.authorId).toBe('ana');
-    expect(() => advanceHotTakes(s, HOST)).toThrow('Waiting for the author');
-    expect(() => submitTake(s, 'ben', 'nope')).toThrow('Only this round');
-    expect(() => submitTake(s, 'ana', '   ')).toThrow('Write a take');
-    s = submitTake(s, 'ana', 'Code review comments should be anonymous.');
+    const skipped = advanceHotTakes(s, HOST);
+    expect(skipped.phase).toBe('prompt');
+    expect(skipped.hotTakes!.authorId).toBe('ben');
+    expect(() => submitTake(skipped, 'ana', 'nope')).toThrow('Only this round');
+    expect(() => submitTake(skipped, 'ben', '   ')).toThrow('Write a take');
+    s = submitTake(skipped, 'ben', 'Code review comments should be anonymous.');
     expect(s.phase).toBe('answer');
     expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
   });
@@ -382,8 +386,8 @@ describe('Split Decision', () => {
     expect(s.hotTakes!.round).toBe(2);
     expect(s.hotTakes!.authorId).toBe('ben');
   });
-  test('Split Decision needs at least two players', () => {
-    expect(() => startHotTakes(room('Ana'), HOST, 'split')).toThrow('at least two players');
+  test('Split Decision needs at least three players', () => {
+    expect(() => startHotTakes(room('Ana', 'Ben'), HOST, 'split')).toThrow('at least three players');
   });
   test('an author who drops before writing passes the round to an online player', () => {
     let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), HOST);
@@ -418,7 +422,7 @@ describe('Split Decision', () => {
     expect(s.hotTakes!.votes).toEqual({ ben: 'agree' });
   });
   test('a round-one vote from an earlier game is refused in a later game', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
     const oldSerial = s.hotTakes!.serial;
     s = advanceHotTakes(s, HOST);
     s = advanceHotTakes(s, HOST);
@@ -436,8 +440,8 @@ describe('Split Decision', () => {
     expect(s.hotTakes!.votes).toEqual({});
   });
   test('with nobody online Split Decision waits and the host cannot end the game by picking', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'split');
-    s = disconnect(disconnect(s, 'ana'), 'ben');
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'split');
+    s = disconnect(disconnect(disconnect(s, 'ana'), 'ben'), 'carla');
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('prompt');
     expect(s.hotTakes!.authorId).toBeNull();
@@ -499,7 +503,7 @@ describe('walking the town', () => {
 
   test('walking needs a seat and a town', () => {
     expect(() => walk(createRoom('X'), 'ghost', 1, 1)).toThrow(RoomError);
-    const s = startHotTakes(room('Ana'), HOST, 'classic');
+    const s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     expect(() => walk(s, 'ana', 1, 1)).toThrow('A game is running');
   });
 
@@ -555,7 +559,7 @@ describe('the town vote', () => {
   });
 
   test('when the clock runs out the leading playable game starts', () => {
-    const open = openTown(stand(room('Ana', 'Ben'), ['ana', 'ben']), HOST, 0, 30);
+    const open = openTown(stand(room('Ana', 'Ben', 'Carla'), ['ana', 'ben']), HOST, 0, 30);
     const next = closeTown(open, 30_000);
     expect(next.phase).toBe('lobby');
     expect(next.game).toBe('hot-takes');
@@ -565,7 +569,7 @@ describe('the town vote', () => {
 
   test('a circle for a game the room cannot run yet counts for nothing', () => {
     expect(PLAYABLE).toEqual(['hot-takes', 'trivia', 'estimate-it']);
-    let s = room('Ana');
+    let s = room('Ana', 'Ben', 'Carla');
     s = jumpTo(s, 'ana', 'category-clash');
     expect(tally(s, PLAYABLE).size).toBe(0);
     expect(closeTown(openTown(s, HOST, 0, 10), 10_000).game).toBe('hot-takes');
@@ -582,10 +586,10 @@ describe('the town vote', () => {
   });
 
   test('nobody voting still starts a game, and the host can end the vote early', () => {
-    const open = openTown(room('Ana'), HOST, 0);
+    const open = openTown(room('Ana', 'Ben', 'Carla'), HOST, 0);
     expect(skipTown(open, HOST).game).toBe('hot-takes');
     expect(() => skipTown(open, OTHER)).toThrow('Only the host');
-    expect(() => skipTown(room('Ana'), HOST)).toThrow('No town vote');
+    expect(() => skipTown(room('Ana', 'Ben', 'Carla'), HOST)).toThrow('No town vote');
   });
 
   test('a toast that is offline does not count', () => {
@@ -594,7 +598,7 @@ describe('the town vote', () => {
   });
 
   test('finishing a game sends everyone back to the plaza with the vote closed', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic', { rounds: 1 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
     s = jumpTo({ ...s, phase: 'town' }, 'ana', 'hot-takes');
     s = { ...s, phase: 'lobby' };
     for (let i = 0; i < 5; i++) s = advanceHotTakes(s, HOST);
@@ -610,7 +614,9 @@ describe('the arena under a game', () => {
     let s = createRoom('ARNA', HOST_KEY);
     s = join(s, { id: 'a', name: 'Ana', avatar: 'toast-butter' }, 0);
     s = join(s, { id: 'b', name: 'Ben', avatar: 'toast-butter' }, 1);
-    return startHotTakes(s, HOST, 'classic');
+    s = join(s, { id: 'c', name: 'Cy', avatar: 'toast-butter' }, 2);
+    s = startHotTakes(s, HOST, 'classic');
+    return disconnect(s, 'c');
   };
   // Steps are capped, so walk there a step at a time, as a phone would.
   const at = (s: ReturnType<typeof inGame>, id: string, x: number, y = 0, f: 1 | -1 = 1) => {
@@ -757,7 +763,7 @@ describe('setting the game up on the board', () => {
     expect(() => configureHotTakes(lobby(), { hostKey: 'wrong-key-0123456789' }, { rounds: 4 })).toThrow('Only the host');
     expect(() => configureHotTakes(lobby(), host, { rounds: 2 })).toThrow('between 3 and 12');
     expect(() => configureHotTakes(lobby(), host, { rounds: 13 })).toThrow('between 3 and 12');
-    expect(() => configureHotTakes(lobby(1), host, { mode: 'split' })).toThrow('at least two players');
+    expect(() => startHotTakes(room('Ana', 'Ben'), host, 'classic')).toThrow('at least three players');
     const playing = advanceHotTakes(lobby(), host, { phase: 'lobby', round: 1, serial: 1 });
     expect(() => configureHotTakes(playing, host, { rounds: 4 })).toThrow('only be set up in its lobby');
     expect(() => configureHotTakes(createRoom('NONE', HOST_KEY), host, { rounds: 4 })).toThrow('lobby');
@@ -877,7 +883,7 @@ describe('removing a disconnected seat', () => {
     expect(() => join(next, { id: 'ben2', name: 'Ben', avatar: '' }, 9)).not.toThrow();
   });
   test('a disconnected seat cannot be removed while a game is running', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     s = advanceHotTakes(s, HOST);
     s = disconnect(s, 'ben');
     expect(() => kick(s, HOST, 'ben')).toThrow('town or in the lobby');
@@ -987,8 +993,8 @@ describe('phase timers and auto advance', () => {
     expect(autoAdvance(s, 1e12)).toBe(s);
   });
 
-  test('the host can turn auto advance off and on, and a Split author is never timed', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
+  test('the host can turn auto advance off and on, and a Split author has a timer and can be skipped', () => {
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
     s = advanceHotTakes(s, HOST, undefined, 1000);
     expect(() => setAutoAdvance(s, OTHER, false)).toThrow('Only the host');
     const off = setAutoAdvance(s, HOST, false);
@@ -997,13 +1003,16 @@ describe('phase timers and auto advance', () => {
     expect(autoAdvance(off, 1e12)).toBe(off);
     const on = setAutoAdvance(off, HOST, true, 5000);
     expect(on.phaseEndsAt).toBe(5000 + PHASE_SECONDS.prompt * 1000);
-    let split = startHotTakes(room('Ana', 'Ben'), HOST, 'split');
+    let split = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'split', { rounds: 1 });
     split = advanceHotTakes(split, HOST, undefined, 1000);
     expect(split.phase).toBe('prompt');
-    expect(split.phaseEndsAt).toBeNull();
-    split = submitTake(split, 'ana', 'Tabs over spaces.', undefined, 2000);
-    expect(split.phase).toBe('answer');
-    expect(split.phaseEndsAt).toBe(2000 + PHASE_SECONDS.answer * 1000);
+    expect(split.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000);
+    const timedOut = autoAdvance(split, split.phaseEndsAt!);
+    expect(timedOut.phase).toBe('prompt');
+    expect(timedOut.hotTakes!.authorId).toBe('ben');
+    const submitted = submitTake(split, 'ana', 'Tabs over spaces.', undefined, 2000);
+    expect(submitted.phase).toBe('answer');
+    expect(submitted.phaseEndsAt).toBe(2000 + PHASE_SECONDS.answer * 1000);
   });
 
   test('Trivia uses the same timer and starts the next question', () => {
@@ -1042,11 +1051,13 @@ describe('auto reveal when every eligible player has voted', () => {
     expect(autoReveal(off, 3000)).toBe(off);
   });
   test('Split Decision does not wait for the author and Trivia reveals the same way', () => {
-    let s = startHotTakes(room('Ana', 'Ben'), HOST, 'split', { rounds: 1 });
+    let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'split', { rounds: 1 });
     s = advanceHotTakes(s, HOST);
     s = submitTake(s, 'ana', 'Tabs over spaces.');
     s = setAutoReveal(s, HOST, true);
     s = voteHotTakes(s, 'ben', 'agree');
+    expect(autoReveal(s, 4000)).toBe(s);
+    s = voteHotTakes(s, 'carla', 'disagree');
     expect(autoReveal(s, 4000).phase).toBe('reveal');
     let t = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
     t = advanceTrivia(t, HOST);
@@ -1071,12 +1082,13 @@ test('no vote ring overlaps a blocked footprint', () => {
 });
 
 describe('audit fixes in the rules', () => {
-  test('a solo Library vote falls back to Hot Takes instead of looping the alarm', () => {
+  test('a solo Library vote closes back to town instead of playing a game that needs more players', () => {
     let s = room('Ana');
     s = jumpTo(s, 'ana', 'trivia');
     const next = closeTown(openTown(s, HOST, 0, 10), 10_000);
-    expect(next.phase).toBe('lobby');
-    expect(next.game).toBe('hot-takes');
+    expect(next.phase).toBe('town');
+    expect(next.game).toBeNull();
+    expect(next.townEndsAt).toBeNull();
   });
   test('a Library vote with nobody online closes the vote cleanly', () => {
     const open = openTown(room('Ana'), HOST, 0, 10);
@@ -1100,12 +1112,12 @@ describe('audit fixes in the rules', () => {
     expect(legacy.election?.endsAt).toBe(1000 + ELECTION_SECONDS * 1000);
   });
   test('Split and Trivia start checks count online players, not reserved offline seats', () => {
-    let s = room('Ana', 'Ben');
-    s = disconnect(s, 'ben');
-    expect(() => startHotTakes(s, HOST, 'split')).toThrow('at least two');
-    let lobby = startHotTakes(room('Ana', 'Ben'), HOST, 'classic');
-    lobby = disconnect(lobby, 'ben');
-    expect(() => configureHotTakes(lobby, HOST, { mode: 'split' })).toThrow('at least two');
+    let s = room('Ana', 'Ben', 'Carla');
+    s = disconnect(s, 'carla');
+    expect(() => startHotTakes(s, HOST, 'split')).toThrow('at least three');
+    let lobby = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
+    lobby = disconnect(lobby, 'carla');
+    expect(() => configureHotTakes(lobby, HOST, { mode: 'split' })).toThrow('at least three');
     let t = room('Ana', 'Ben');
     t = disconnect(t, 'ben');
     expect(() => startTrivia(t, HOST)).toThrow('at least two');

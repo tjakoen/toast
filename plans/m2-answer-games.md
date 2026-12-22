@@ -13,13 +13,13 @@ Trivia, Estimate It, Category Clash and Name That Stack Trace. The MILL content 
 
 ## Steps
 
-- [ ] Content pack format in Markdown.
+- [x] Content pack format in Markdown (`docs/content-packs.md`, `bun run packs:build` / `packs:check`).
 - [x] Trivia plays from a bundled 15-question deck with four-option answers and host round setup.
 - [x] Estimate It plays from a bundled 12-question numeric deck with closest-guess scoring.
 - [ ] Category Clash and Name That Stack Trace.
 
-Trivia shipped as the second playable game in decision 0014 while the MILL content pack format
-is still open.
+Trivia shipped as the second playable game in decision 0014; the MILL Markdown content pack
+format landed with decision 0023 and powers Hot Takes, Trivia and Estimate It.
 
 ## Gate
 

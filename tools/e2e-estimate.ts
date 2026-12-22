@@ -77,6 +77,8 @@ try {
   check(true, 'the host sets the Estimate It question count in the lobby');
   await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await hostClick(host, 'Start round 1');
+  await host.waitForFunction(() => (document.querySelector<HTMLImageElement>('.rk-bg')?.getAttribute('src') ?? '').includes('/rooms/windmill/'));
+  check((await host.locator('#room-banner-title').textContent())?.trim() === 'The Windmill', 'Estimate It plays in the windmill and the banner names it');
 
   for (let round = 1; round <= 3; round++) {
     if (round > 1) await hostClick(host, `Next question (${round} of 3)`);

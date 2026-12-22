@@ -45,7 +45,7 @@ export interface GameSpec {
 }
 
 const rounds = (def: number, max = 12): HostControl => ({ key: 'rounds', label: 'Rounds', kind: 'number', min: 3, max, default: def });
-const pack = (): HostControl => ({ key: 'pack', label: 'Content pack', kind: 'choice', options: ['Team classics', 'Spicy', 'Seasonal', 'Custom'], default: 'Team classics' });
+const pack = (options: readonly string[] = ['Team classics', 'Spicy']): HostControl => ({ key: 'pack', label: 'Content pack', kind: 'choice', options, default: 'Team classics' });
 const timer = (def: number, max = 120): HostControl => ({ key: 'timer', label: 'Seconds per round', kind: 'number', min: 10, max, default: def });
 
 export const CATALOG: readonly GameSpec[] = [
@@ -70,7 +70,7 @@ export const CATALOG: readonly GameSpec[] = [
   {
     id: 'trivia', title: 'Trivia', building: 'Library', status: 'playable',
     players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'everyone' },
-    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 10 }, { key: 'pack', label: 'Content pack', kind: 'choice', options: ['Team classics'], default: 'Team classics' }],
+    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 10 }, pack()],
     scene: { interior: 'the reading room between tall shelves', board: 'a standing book with the question open on its page', waiting: 'toasts browse the shelves and climb the ladders', during: 'toasts sit at reading desks and swing on the ladders' },
   },
   {
@@ -118,7 +118,7 @@ export const CATALOG: readonly GameSpec[] = [
   {
     id: 'estimate-it', title: 'Estimate It', building: 'Windmill', status: 'playable',
     players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'everyone' },
-    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 6 }, { key: 'pack', label: 'Content pack', kind: 'choice', options: ['Team classics'], default: 'Team classics' }],
+    host: [{ key: 'rounds', label: 'Questions', kind: 'number', min: 3, max: 12, default: 6 }, pack()],
     scene: { interior: 'the mill floor, sacks stacked to the rafters', board: 'a hanging scale of sacks that shows the true number', waiting: 'toasts count sacks and lean on the grindstone', during: 'toasts hop between sack stacks while the sails turn overhead' },
   },
   {

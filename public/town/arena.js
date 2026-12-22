@@ -8,7 +8,7 @@
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const LABEL = { bell: 'ring the bell', oven: 'stoke the oven' };
   let STATIONS = [];
-  const ITEM = { jam: '/rooms/bakery/jam.webp', butter: '/rooms/bakery/butter.webp' };
+  const itemUrl = (it) => `/rooms/${ROOM_ID}/${it}.webp`;
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉' };
   const EMOTES = ['wave', 'cheer', 'hop'];
   const role = document.getElementById('arena')?.dataset.role;
@@ -32,8 +32,11 @@
     .rk-floor .ap .fl{position:relative;transform:scaleX(calc(var(--f,1) * -1));transform-origin:50% 100%;transition:transform .12s}
     .rk-floor .ap .fl{scale:.82;transform-origin:50% 100%}
     .rk-floor .ap .sh{position:absolute;left:50%;bottom:-6px;width:56px;height:12px;margin-left:-28px;border-radius:50%;background:rgba(0,0,0,.35)}
-    .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C}
+    .rk-floor .ap .nt{position:absolute;left:50%;transform:translateX(-50%);top:-24px;white-space:nowrap;font:400 15px Redaction,Georgia,serif;padding:0 8px;border-radius:9px;background:#3E2414;color:#FBEFD2;border:2px solid #D9B25C;transition:opacity .2s,transform .2s}
     .rk-floor .ap.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
+    .rk-floor .ap.tight:not(.me) .nt{opacity:0;transform:translateX(-50%) scale(.85)}
+    .rk-floor.crowded .ap:not(.me) .nt{opacity:.72}
+    .rk-floor.crowded .ap.tight .nt{opacity:0}
     .rk-floor .ap .it{position:absolute;left:50%;top:-56px;margin-left:-16px;width:32px;height:32px;animation:arbob 1s ease-in-out infinite}
     .rk-floor .ap .it img{width:32px;height:32px;object-fit:contain;display:block}
     #arena .pad button .pad-item{width:26px;height:26px;object-fit:contain;display:block}
@@ -63,41 +66,60 @@
   document.body.dataset.role = role === 'play' ? 'play' : 'host';
 
   // The room: one scene (backdrop, wall, board, furniture, toasts) built from /rooms/<id>/room.json.
-  // Until it arrives there is nothing to stand on, so the first update waits for it.
-  const ROOM_ID = new URLSearchParams(location.search).get('room') || 'bakery';
+  // The room id comes from the server's fragment now, so Trivia loads the library and Estimate It
+  // the windmill without a query string or a page reload. Until it arrives there is nothing to stand on.
+  let ROOM_ID = new URLSearchParams(location.search).get('room') || 'bakery';
   let R = null, sc = null, chip = null, plats = [], pending = null;
+  let roomLoad = 0;
   const stationEl = {};
-  const stationAt = {};
+  let stationAt = {};
   const spotEls = new Map();
   const people = new Map();
   let state = null, toastFn = null, on = false;
   const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, stunUntil: 0, punchAt: 0 };
 
-  window.ToastRoom.load(ROOM_ID).then((room) => {
-    R = window.ToastRoom.scene(room, { role });
-    sc = R.floor;
-    chip = document.createElement('span'); chip.className = 'chip'; chip.hidden = true; sc.append(chip);
-    STATIONS = (room.stations || []).map((t) => ({ ...t, label: LABEL[t.id] || t.id }));
-    for (const [id, st] of Object.entries(R.stations)) stationEl[id] = st.el;
-    R.root.hidden = true;
-    document.body.prepend(R.root);
-    const img = [...R.floor.querySelectorAll('img')].map((i) => i.decode().catch(() => {}));
-    Promise.all(img).then(() => { plats = R.resolvePlatforms(); });
-    R.setTheme(document.body.dataset.theme || 'day');
-    if (pending) { const q = pending; pending = null; apply(q); }
-  }).catch((e) => {
-    console.error('The room scene failed to load', e);
-    const msg = document.createElement('p');
-    msg.setAttribute('role', 'alert');
-    msg.textContent = 'The bakery did not load. Reload to try again.';
-    msg.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;margin:0;padding:6px 12px;border-radius:10px;background:#F7E7C4;color:#3B2414;border:2px solid #3E2414;font:400 15px Redaction,Georgia,serif';
-    document.body.appendChild(msg);
-  });
+  function loadRoom(id) {
+    const mine = ++roomLoad;
+    if (R && R.root) R.root.remove();
+    R = null; sc = null; chip = null; plats = []; pending = null;
+    stationEl && Object.keys(stationEl).forEach((k) => delete stationEl[k]);
+    stationAt = {};
+    spotEls.clear();
+    people.clear();
+    STATIONS = [];
+    on = false;
+    me.seen = false;
+    layout();
+    return window.ToastRoom.load(id).then((room) => {
+      if (mine !== roomLoad) return;
+      ROOM_ID = id;
+      R = window.ToastRoom.scene(room, { role });
+      sc = R.floor;
+      chip = document.createElement('span'); chip.className = 'chip'; chip.hidden = true; sc.append(chip);
+      STATIONS = (room.stations || []).map((t) => ({ ...t, label: t.label || LABEL[t.id] || t.id, kind: t.kind || (t.id === 'bell' ? 'bell' : t.id === 'oven' ? 'fire' : 'glow') }));
+      for (const [sid, st] of Object.entries(R.stations)) stationEl[sid] = st.el;
+      R.root.hidden = true;
+      document.body.prepend(R.root);
+      const img = [...R.floor.querySelectorAll('img')].map((i) => i.decode().catch(() => {}));
+      Promise.all(img).then(() => { if (mine === roomLoad) plats = R.resolvePlatforms(); });
+      R.setTheme(document.body.dataset.theme || 'day');
+      if (pending) { const q = pending; pending = null; apply(q); }
+    }).catch((e) => {
+      if (mine !== roomLoad) return;
+      console.error('The room scene failed to load', e);
+      const msg = document.createElement('p');
+      msg.setAttribute('role', 'alert');
+      msg.textContent = `The ${id} room did not load. Reload to try again.`;
+      msg.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;margin:0;padding:6px 12px;border-radius:10px;background:#F7E7C4;color:#3B2414;border:2px solid #3E2414;font:400 15px Redaction,Georgia,serif';
+      document.body.appendChild(msg);
+    });
+  }
+  loadRoom(ROOM_ID);
 
   // ---------------------------------------------------------------- reading the room's fragment
   const num = (v) => Number(v) || 0;
   function parse(el) {
-    const s = { on: el.dataset.on === '1', you: el.dataset.you || '', now: num(el.dataset.now), total: num(el.dataset.total), people: [], spots: [], stations: [] };
+    const s = { on: el.dataset.on === '1', room: el.dataset.room || ROOM_ID, you: el.dataset.you || '', now: num(el.dataset.now), total: num(el.dataset.total), people: [], spots: [], stations: [] };
     for (const i of el.querySelectorAll('i')) {
       s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, e: i.dataset.e || '', et: num(i.dataset.et), st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
     }
@@ -162,20 +184,22 @@
     const el = stationEl[id];
     if (!el) return;
     el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
-    window.Sfx?.play(id === 'bell' ? 'bell' : 'oven');
     const st = STATIONS.find((t) => t.id === id);
+    const kind = st?.kind || (id === 'bell' ? 'bell' : id === 'oven' ? 'fire' : 'glow');
+    window.Sfx?.play(kind === 'bell' ? 'bell' : kind === 'fire' ? 'oven' : 'pop');
     if (st && R) {
       const b = R.fx.board;
       if (b) { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 1150); }
       const fl = R.fx.firelight;
-      if (id === 'oven' && fl) { fl.classList.remove('hit'); void fl.offsetWidth; fl.classList.add('hit'); setTimeout(() => fl.classList.remove('hit'), 850); }
-      if (id === 'oven') for (let i = 0; i < 14; i++) particle(st.x + rnd(-20, 20), 70, { cls: 'spark', s: rnd(4, 8), d: rnd(0.7, 1.3), dx: rnd(-50, 50), dy: rnd(80, 190), c: 'rgb(255 170 60)' });
-      if (id === 'bell' && !REDUCE) { const r = document.createElement('div'); r.className = 'ring'; r.style.left = `${st.x + 14}px`; r.style.bottom = '150px'; sc.appendChild(r); setTimeout(() => r.remove(), 650); burst(st.x + 14, 150, 8, 'rgb(255 226 110)'); }
+      if (kind === 'fire' && fl) { fl.classList.remove('hit'); void fl.offsetWidth; fl.classList.add('hit'); setTimeout(() => fl.classList.remove('hit'), 850); }
+      if (kind === 'fire') for (let i = 0; i < 14; i++) particle(st.x + rnd(-20, 20), 70, { cls: 'spark', s: rnd(4, 8), d: rnd(0.7, 1.3), dx: rnd(-50, 50), dy: rnd(80, 190), c: 'rgb(255 170 60)' });
+      if (kind === 'bell' && !REDUCE) { const r = document.createElement('div'); r.className = 'ring'; r.style.left = `${st.x + 14}px`; r.style.bottom = '150px'; sc.appendChild(r); setTimeout(() => r.remove(), 650); burst(st.x + 14, 150, 8, 'rgb(255 226 110)'); }
+      if (kind === 'glow' && !REDUCE) burst(st.x, 150, 10, 'rgb(255 236 160)');
     }
     const f = document.createElement('div');
     f.className = 'sfx';
-    f.textContent = id === 'bell' ? 'ding!' : '🔥';
-    f.style.top = id === 'bell' ? '-30px' : '-14px';
+    f.textContent = kind === 'bell' ? 'ding!' : kind === 'fire' ? '🔥' : '✨';
+    f.style.top = kind === 'bell' ? '-30px' : '-14px';
     (el.parentElement || sc).appendChild(f);
     setTimeout(() => f.remove(), 900);
   }
@@ -198,7 +222,19 @@
   }
 
   function apply(s) {
-    if (!R) { pending = s; return; }
+    if (!s.on) {
+      if (s.room && s.room !== ROOM_ID) loadRoom(s.room);
+      on = false;
+      if (R) { R.root.hidden = true; }
+      mount.hidden = true;
+      layout();
+      for (const e of people.values()) e.el.remove();
+      people.clear();
+      me.seen = false;
+      return;
+    }
+    if (s.room && s.room !== ROOM_ID) { loadRoom(s.room); pending = s; return; }
+    if (!R || !sc) { pending = s; return; }
     state = s;
     { const th = document.getElementById('stage')?.dataset.roomTheme || ''; if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; R.setTheme(th === 'oven' ? 'day' : th); } }
     if (s.on !== on) {
@@ -220,7 +256,7 @@
       const want = p.h > 0 ? `${p.n} · 👊${p.h}` : p.n;
       if (tag.textContent !== want) tag.textContent = want;
       let held = e.el.querySelector('.it');
-      if (p.it) { if (!held) { held = document.createElement('div'); held.className = 'it'; held.innerHTML = '<img alt="">'; e.el.appendChild(held); } const img = held.querySelector('img'); if (img && ITEM[p.it]) img.src = ITEM[p.it]; }
+      if (p.it) { if (!held) { held = document.createElement('div'); held.className = 'it'; held.innerHTML = '<img alt="">'; e.el.appendChild(held); } const img = held.querySelector('img'); if (img) img.src = itemUrl(p.it); }
       else if (held) held.remove();
       if (p.pt && p.pt !== e.pt && !(isMe && me.punchAt && Date.now() - me.punchAt < 400)) { e.el.classList.remove('punch'); void e.el.offsetWidth; e.el.classList.add('punch'); setTimeout(() => e.el.classList.remove('punch'), 300); }
       e.pt = p.pt;
@@ -248,7 +284,7 @@
     }
     for (const sp of s.spots) {
       let el = spotEls.get(sp.id);
-      if (!el) { el = document.createElement('div'); el.className = 'sp'; el.innerHTML = '<img src="/rooms/bakery/jam.webp" alt="" width="26">'; sc.appendChild(el); spotEls.set(sp.id, el); }
+      if (!el) { el = document.createElement('div'); el.className = 'sp'; el.innerHTML = '<img alt="" width="26">'; el.querySelector('img').src = itemUrl('jam'); sc.appendChild(el); spotEls.set(sp.id, el); }
       el.style.left = `${sp.x}px`;
       el.style.bottom = `${sp.y + 4}px`;
       if (el.classList.contains('off') !== !sp.on && !sp.on) { burst(sp.x, sp.y + 24, 10, 'rgb(255 226 110)'); }
@@ -258,7 +294,7 @@
 
   function updatePad() {
     const b = mount.querySelector('[data-k="use"]');
-    if (b) { b.innerHTML = ITEM[me.item] ? `<img class="pad-item" src="${ITEM[me.item]}" alt="">` : '<span class="pad-empty" aria-hidden="true">–</span>'; b.classList.toggle('empty', !me.item); }
+    if (b) { b.innerHTML = me.item ? `<img class="pad-item" src="${itemUrl(me.item)}" alt="">` : '<span class="pad-empty" aria-hidden="true">–</span>'; b.classList.toggle('empty', !me.item); }
   }
 
   // ---------------------------------------------------------------- your own toast
@@ -323,12 +359,19 @@
       chip.hidden = !st;
       if (st) { chip.textContent = `E · ${st.label}`; chip.style.left = `${st.x}px`; chip.style.bottom = `${me.y + 160}px`; }
     }
+    sc.classList.toggle('crowded', people.size > 10);
     for (const [id, e] of people) {
       const isMe = role === 'play' && id === state.you && me.seen;
       const tx = isMe ? me.x : e.tx, ty = isMe ? me.y : e.ty, f = isMe ? me.f : e.f;
       const k = isMe ? 1 : Math.min(1, dt * 14);
       const dx = tx - e.x;
       e.x += dx * k; e.y += (ty - e.y) * k;
+      let close = 0;
+      for (const [oid, o] of people) {
+        if (oid === id) continue;
+        if (Math.abs(o.x - e.x) < 58 && Math.abs(o.y - e.y) < 34) { close++; if (close > 1) break; }
+      }
+      e.el.classList.toggle('tight', close > 0);
       const moving = Math.abs(dx) > 1.2 || (isMe && (me.keys.has('left') || me.keys.has('right')) && !me.stun);
       const air = e.y > groundAt(e.x, e.y) + 3;
       if (air !== e.wasAir) {

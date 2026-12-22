@@ -1,0 +1,311 @@
+{
+  "id": "windmill",
+  "title": "The windmill",
+  "games": [
+    "estimate-it",
+    "coding-race"
+  ],
+  "bg": {
+    "day": "bg-day.webp",
+    "halloween": "bg-halloween.webp",
+    "christmas": "bg-christmas.webp"
+  },
+  "clips": {
+    "fire": {
+      "src": "fire-strip.webp",
+      "frames": 4,
+      "w": 181.5,
+      "h": 165,
+      "fps": 9,
+      "glow": "rgb(255 150 40 / 0.8)"
+    },
+    "steam": {
+      "src": "steam-strip.webp",
+      "frames": 4,
+      "w": 175,
+      "h": 165,
+      "fps": 5.7,
+      "rise": {
+        "px": 26,
+        "seconds": 2.8
+      }
+    }
+  },
+  "board": {
+    "width": 0.58,
+    "top": 0.04,
+    "hang": [
+      0.206,
+      0.79
+    ],
+    "slate": [
+      0.075,
+      0.155,
+      0.85,
+      0.735
+    ],
+    "tray": false
+  },
+  "floorY": 0.06,
+  "wall": [
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.12,
+      "y": 0.15,
+      "w": 0.036,
+      "glow": true
+    },
+    {
+      "kind": "sway",
+      "src": "lantern.webp",
+      "x": 0.86,
+      "y": 0.08,
+      "w": 0.03,
+      "glow": true,
+      "delay": -3
+    },
+    {
+      "kind": "beam",
+      "x": 0.58,
+      "y": 0.23,
+      "w": 0.35,
+      "h": 0.62,
+      "from": "right"
+    },
+    {
+      "kind": "dust",
+      "x": 0.66,
+      "y": 0.4,
+      "w": 0.2
+    }
+  ],
+  "stations": [
+    {
+      "id": "oven",
+      "x": 130,
+      "reach": 90,
+      "label": "stoke the mill hearth",
+      "kind": "fire"
+    },
+    {
+      "id": "bell",
+      "x": 785,
+      "reach": 90,
+      "label": "ring the mill bell",
+      "kind": "bell"
+    }
+  ],
+  "floor": [
+    {
+      "id": "hearth",
+      "x": 20,
+      "w": 190,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "hearth.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        },
+        {
+          "kind": "glow",
+          "station": "oven",
+          "x": 20,
+          "y": 52,
+          "w": 60
+        },
+        {
+          "kind": "clip",
+          "x": 32,
+          "y": 62,
+          "w": 36,
+          "clip": "fire"
+        },
+        {
+          "kind": "smoke",
+          "x": 46,
+          "y": -2,
+          "w": 16
+        }
+      ]
+    },
+    {
+      "id": "sacks",
+      "x": 0,
+      "w": 86,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "sacks.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ]
+    },
+    {
+      "id": "crates-left",
+      "x": 228,
+      "w": 110,
+      "base": true,
+      "flip": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "crates.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "platforms": [
+        {
+          "x": 3,
+          "w": 62,
+          "y": 76,
+          "top": 84
+        },
+        {
+          "x": 60,
+          "w": 40,
+          "y": 50,
+          "top": 55
+        }
+      ]
+    },
+    {
+      "id": "grindstone",
+      "x": 390,
+      "w": 180,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "grindstone.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "platforms": [
+        {
+          "x": 12,
+          "w": 76,
+          "y": 32,
+          "top": 96
+        }
+      ]
+    },
+    {
+      "id": "barrel",
+      "x": 590,
+      "w": 80,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "barrel.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ]
+    },
+    {
+      "id": "stool",
+      "x": 700,
+      "w": 115,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "stool.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        },
+        {
+          "kind": "bell",
+          "station": "bell",
+          "src": "bell.webp",
+          "ring": "bell-ring.webp",
+          "x": 72,
+          "y": -34,
+          "w": 24
+        }
+      ],
+      "platforms": [
+        {
+          "x": 8,
+          "w": 84,
+          "y": 30,
+          "top": 74
+        }
+      ]
+    },
+    {
+      "id": "crates-right",
+      "x": 890,
+      "w": 105,
+      "base": true,
+      "parts": [
+        {
+          "kind": "img",
+          "src": "crates.webp",
+          "x": 0,
+          "y": 0,
+          "w": 100
+        }
+      ],
+      "platforms": [
+        {
+          "x": 3,
+          "w": 62,
+          "y": 76,
+          "top": 84
+        },
+        {
+          "x": 60,
+          "w": 40,
+          "y": 50,
+          "top": 55
+        }
+      ]
+    }
+  ],
+  "stage": {
+    "w": 1920,
+    "h": 1080
+  },
+  "items": [
+    {
+      "id": "a",
+      "x": 170,
+      "y": 0
+    },
+    {
+      "id": "b",
+      "x": 450,
+      "y": 118
+    },
+    {
+      "id": "c",
+      "x": 640,
+      "y": 118
+    },
+    {
+      "id": "d",
+      "x": 285,
+      "y": 84
+    },
+    {
+      "id": "e",
+      "x": 885,
+      "y": 84
+    }
+  ]
+}

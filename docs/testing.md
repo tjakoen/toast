@@ -46,3 +46,7 @@ bun run playtest:crowd runs one room of 150 as a stress test. It passes locally 
 - Feel. A person still has to walk the town on a phone.
 - Real networks. The playtest runs on localhost, so it measures the room's cost and not mobile latency.
 - Content. No test reads the take or the question to see whether it is funny.
+
+## Content packs
+
+`bun run packs:check` verifies that `content/packs/*.md` matches the checked-in generated module `src/packs.generated.ts`. Run `bun run packs:build` after editing a pack.

@@ -47,11 +47,13 @@ Floor props: each has an x and a width in arena units and a list of parts. A par
 4. Run the game (bun run dev), open a host screen and a phone, and add ?room=<id> to the arena's page address to load that room. Walk a toast over every surface and move numbers until it feels right.
 5. Run the tests. src/rooms.test.ts checks that every file a manifest names exists and every number is in range.
 
-## What is wired and what is not
+## What is wired
 
 The live game runs on the assembler. The host and the phones both build one scene from the manifest: the backdrop, the wall, the board, the furniture and the toasts are one 1920 by 1080 picture that scales as a single piece, so a prop is always the size of the room around it. A phone shows a window onto the floor that follows its toast, at the same proportions. The board's slate is where the game's own text is laid, and the page's rem is sized from it, so the chalk grows with the room.
 
-What is not done: the server still has one set of stations and one set of item spots (the bakery's), so the room id is read from the page address and not yet sent by the server. The server now checks platforms: a toast can be no higher than the surface under it plus one jump (reachableY in arena.ts), and falling is always allowed. It reads the bakery's scene file directly, so a second room means passing the room's scene in instead.
+The server reads the same manifests through `src/rooms.ts`: a game starts with its room id in state, the arena fragment carries `data-room`, and the client swaps the scene when the game changes rooms. The server checks platforms, stations and item spots from that manifest, so adding a room needs only a folder and a manifest. Three rooms ship: the bakery for Hot Takes, the library for Trivia, and the windmill for Estimate It. The banner on the host and phone pages reads the active room from the state fragment instead of being hard-coded.
+
+`tools/art/make-rooms.py` builds the library and windmill backdrops and props from shared bakery fixtures and painted drawings in the same palette. `tools/art/room-pack.py` uses NumPy and SciPy when present and falls back to pure Pillow otherwise, so `bun run art:room bakery --check` runs on a bare laptop.
 
 ## Cutting a new room
 

@@ -95,12 +95,16 @@
     {
       "id": "oven",
       "x": 110,
-      "reach": 90
+      "reach": 90,
+      "label": "stoke the oven",
+      "kind": "fire"
     },
     {
       "id": "bell",
       "x": 745,
-      "reach": 90
+      "reach": 90,
+      "label": "ring the counter bell",
+      "kind": "bell"
     }
   ],
   "floor": [
@@ -313,5 +317,32 @@
   "stage": {
     "w": 1920,
     "h": 1080
-  }
+  },
+  "items": [
+    {
+      "id": "a",
+      "x": 170,
+      "y": 0
+    },
+    {
+      "id": "b",
+      "x": 450,
+      "y": 118
+    },
+    {
+      "id": "c",
+      "x": 640,
+      "y": 118
+    },
+    {
+      "id": "d",
+      "x": 285,
+      "y": 84
+    },
+    {
+      "id": "e",
+      "x": 885,
+      "y": 84
+    }
+  ]
 }

@@ -35,6 +35,8 @@ bun run test:integration # real wrangler, real sockets, no browser
 bun run playtest   # scripted players in rooms of 8, 30 and 60 at once; playtest:crowd stresses 150
 bun run screens    # screenshot every screen into artifacts/runs/
 bun run games:doc  # regenerate docs/games.md from src/games.ts
+bun run packs:build # regenerate src/packs.generated.ts from content/packs/*.md
+bun run packs:check # fail when a Markdown pack and the generated module differ
 bun run e2e:counter # 20 browser pages bump the counter on wrangler dev (Playwright)
 bun run e2e:game  # host plus 3 phones play Hot Takes classic and Split Decision
 bun run e2e:trivia # host plus 2 phones play three Trivia questions and return to town

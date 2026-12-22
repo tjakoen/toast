@@ -1,0 +1,200 @@
+import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { CATALOG, specOf } from './games.ts';
+import { PLAYABLE, RINGS, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium } from './room-state.ts';
+import { hostStage, playerStage, arenaState, townState } from './fragments.ts';
+import { VIEWS } from './views/index.ts';
+import { MODULES, moduleFor } from './modules/index.ts';
+import { ROOM_FOR_GAME, ROOM_INFO, ROOMS, roomIdForGame, sceneForState } from './rooms.ts';
+import { HOT_TAKES_PACK_LIST } from './hot-takes.ts';
+import { TRIVIA_PACK_LIST } from './trivia.ts';
+import { ESTIMATE_PACK_LIST } from './estimate.ts';
+import { packChoices } from './packs.ts';
+import { advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate } from './room-state.ts';
+
+const HOST_KEY = 'host-key-0123456789';
+const HOST = { hostKey: HOST_KEY };
+
+function room(...names: string[]) {
+  let s = createRoom('TEST', HOST_KEY);
+  names.forEach((n, i) => { s = join(s, { id: n.toLowerCase(), name: n, avatar: 'toast-jam', seat: n.toLowerCase() }, i); });
+  return s;
+}
+
+describe('module architecture', () => {
+  test('every playable game has a module, a view, a room and a matching catalog entry', () => {
+    for (const id of PLAYABLE) {
+      const spec = specOf(id);
+      expect(spec.status).toBe('playable');
+      const mod = moduleFor(id);
+      expect(mod).not.toBeNull();
+      expect(mod!.minPlayers).toBe(spec.players.min);
+      expect(VIEWS[id]).toBeDefined();
+      expect(ROOM_FOR_GAME[id]).toBeDefined();
+      const roomId = roomIdForGame(id);
+      expect(ROOMS[roomId]).toBeDefined();
+      expect(ROOMS[roomId]!.games).toContain(id);
+      expect(ROOM_INFO[roomId]).toBeDefined();
+    }
+    expect(Object.keys(MODULES).sort()).toEqual([...PLAYABLE].sort());
+    expect(CATALOG.filter((g) => g.status === 'playable').map((g) => g.id)).toEqual([...PLAYABLE]);
+  });
+
+  test('a module exposes its pack choices and they match the generated Markdown packs', () => {
+    expect(packChoices('hot-takes').map((p) => p.id)).toEqual(HOT_TAKES_PACK_LIST.map((p) => p.id));
+    expect(packChoices('trivia').map((p) => p.id)).toEqual(TRIVIA_PACK_LIST.map((p) => p.id));
+    expect(packChoices('estimate-it').map((p) => p.id)).toEqual(ESTIMATE_PACK_LIST.map((p) => p.id));
+    for (const list of [HOT_TAKES_PACK_LIST, TRIVIA_PACK_LIST, ESTIMATE_PACK_LIST]) {
+      expect(list.length).toBeGreaterThanOrEqual(2);
+      for (const pack of list) {
+        expect(pack.items.length).toBeGreaterThanOrEqual(12);
+        expect(new Set(pack.items.map((i) => i.id)).size).toBe(pack.items.length);
+      }
+    }
+    for (const q of TRIVIA_PACK_LIST.flatMap((p) => p.items)) {
+      expect(q.options).toHaveLength(4);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBeLessThanOrEqual(3);
+    }
+  });
+
+  test('the generic engine dispatch starts, configures, advances and acts for any game', () => {
+    let s = startGame(room('Ana', 'Ben', 'Carla'), HOST, 'trivia', { rounds: 3, gameCount: 0 });
+    expect(s.game).toBe('trivia');
+    expect(s.roomId).toBe('library');
+    s = configureGame(s, HOST, 'trivia', { rounds: 4, pack: 'spicy' });
+    expect(s.trivia!.totalRounds).toBe(4);
+    expect(s.trivia!.pack).toBe('spicy');
+    s = advanceGame(s, HOST, { phase: 'lobby', round: 1, serial: s.trivia!.serial }, 1000);
+    expect(s.phase).toBe('prompt');
+    expect(s.trivia!.question!.id).toBe(TRIVIA_PACK_LIST.find((p) => p.id === 'spicy')!.items[0]!.id);
+    s = advanceGame(s, HOST, { phase: 'prompt', round: 1, serial: s.trivia!.serial }, 2000);
+    s = actGame(s, 'ana', { action: 'answer', choice: s.trivia!.question!.answer, round: 1, serial: s.trivia!.serial }, 3000);
+    expect(s.trivia!.answers.ana).toBe(s.trivia!.question!.answer);
+  });
+
+  test('packs can be chosen in every game lobby', () => {
+    let hot = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
+    hot = configureHotTakesPack(hot);
+    expect(hot.hotTakes!.pack).toBe('spicy');
+    let triv = configureTrivia(startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 }), HOST, { pack: 'spicy' });
+    expect(triv.trivia!.pack).toBe('spicy');
+    let est = configureEstimate(startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 }), HOST, { pack: 'spicy' });
+    expect(est.estimate!.pack).toBe('spicy');
+  });
+});
+
+function configureHotTakesPack(state: ReturnType<typeof startHotTakes>) {
+  // Use the generic entry point that the lobby form posts.
+  return configureGame(state, HOST, 'hot-takes', { pack: 'spicy' });
+}
+
+describe('audience and late joins', () => {
+  test('a late joiner lands as an audience member and can join in', () => {
+    let s = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    s = advanceTrivia(s, HOST);
+    s = advanceTrivia(s, HOST);
+    s = join(s, { id: 'carla', name: 'Carla', avatar: '', seat: 'carla' }, 10);
+    expect(s.players.carla!.watching).toBe(true);
+    expect(answerTrivia).toBeDefined();
+    // While Carla watches, only Ana and Ben are needed for auto-reveal.
+    s = answerTrivia(s, 'ana', 0);
+    s = answerTrivia(s, 'ben', 1);
+    const revealed = advanceTrivia(s, HOST);
+    expect(revealed.phase).toBe('reveal');
+    expect(playerStage(revealed, 'carla')).toContain('You are watching');
+    expect(hostStage(revealed)).toContain('1 watching');
+    let back = setWatching(revealed, 'carla', false);
+    expect(back.players.carla!.watching).toBe(false);
+    expect(playerStage(back, 'carla')).not.toContain('You are watching');
+    expect(() => setWatching(back, 'ghost', true)).toThrow('Join the room');
+    expect(() => setWatching(room('Ana'), 'ana', true)).toThrow('no game to watch');
+  });
+
+  test('Estimate It rejects numbers outside the allowed range', () => {
+    let s = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    s = advanceEstimateForTest(s);
+    s = advanceEstimateForTest(s);
+    expect(() => submitEstimate(s, 'ana', 2_000_000_000)).toThrow('between');
+    const ok = submitEstimate(s, 'ana', -250);
+    expect(ok.estimate!.guesses.ana).toBe(-250);
+  });
+});
+
+function advanceEstimateForTest(s: ReturnType<typeof startEstimate>) {
+  return advanceEstimate(s, HOST);
+}
+
+describe('session podium and reset', () => {
+  test('a finished game is logged, the podium opens for the host, and a new session clears scores', () => {
+    let s = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    for (let r = 1; r <= 3; r++) {
+      s = advanceTrivia(s, HOST);
+      const q = s.trivia!.question!;
+      s = advanceTrivia(s, HOST);
+      s = answerTrivia(s, 'ana', q.answer);
+      s = advanceTrivia(s, HOST);
+      s = advanceTrivia(s, HOST);
+    }
+    expect(s.phase).toBe('score');
+    s = advanceTrivia(s, HOST);
+    expect(s.phase).toBe('town');
+    expect(s.sessionGames).toHaveLength(1);
+    expect(s.sessionGames![0]!.winners).toEqual(['ana']);
+    expect(() => openPodium(s, { hostKey: 'wrong-key-0123456789' })).toThrow('Only the host');
+    const open = openPodium(s, HOST);
+    expect(open.podiumOpen).toBe(true);
+    expect(hostStage(open)).toContain('Tonight\'s podium');
+    expect(hostStage(open)).toContain('Ana takes tonight with 300!');
+    expect(playerStage(open, 'ben')).toContain('Ana takes tonight with 300!');
+    expect(playerStage(open, 'ana')).toContain('you</span>');
+    expect(hostStage(open)).toContain('Start a new session');
+    const closed = closePodium(open, HOST);
+    expect(closed.podiumOpen).toBe(false);
+    const fresh = resetSession(closed, HOST);
+    expect(fresh.players.ana!.score).toBe(0);
+    expect(fresh.players.ben!.score).toBe(0);
+    expect(fresh.sessionGames).toEqual([]);
+    expect(() => openPodium(fresh, HOST)).toThrow('No games have finished');
+  });
+});
+
+describe('rooms are active on the server and client', () => {
+  test('each game starts in its own room and the arena fragment names it', () => {
+    const triv = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    expect(triv.roomId).toBe('library');
+    const html = arenaState(triv, 'ana', 5);
+    expect(html).toContain('data-room="library"');
+    expect(html).toContain('data-t="bell" data-x="612"');
+    const est = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    expect(est.roomId).toBe('windmill');
+    expect(arenaState(est, null, 5)).toContain('data-room="windmill"');
+    const hot = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');
+    expect(hot.roomId).toBe('bakery');
+    expect(sceneForState(triv).id).toBe('library');
+    expect(sceneForState(est).id).toBe('windmill');
+    expect(townState(triv, null, 1)).toContain('data-room-title="The Library"');
+    expect(townState(est, null, 1)).toContain('data-room-title="The Windmill"');
+  });
+
+  test('the banner is no longer hardcoded to The Oven and reads the active room', () => {
+    for (const page of ['host.html', 'play.html']) {
+      const html = readFileSync(new URL(`../public/${page}`, import.meta.url), 'utf8');
+      expect(html).toContain('id="room-banner-title"');
+      expect(html).toContain('id="room-banner-icon"');
+    }
+    const triv = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    expect(townState(triv, null, 1)).toContain('The Library');
+    expect(townState(join(createRoom('T', HOST_KEY), { id: 'a', name: 'Ana', avatar: '' }, 0), null, 1)).toContain('Toast Town');
+  });
+
+  test('every ring carries a label offset and the scene uses it', () => {
+    for (const r of RINGS) {
+      expect(Number.isFinite(r.labelDx)).toBe(true);
+      expect(Number.isFinite(r.labelDy)).toBe(true);
+    }
+    const scene = readFileSync(new URL('../public/town/town-scene.html', import.meta.url), 'utf8');
+    const first = RINGS.find((r) => r.game === 'hot-takes')!;
+    expect(scene).toContain(`left:${first.x + first.labelDx}px;top:${Math.round(first.y + first.ry * 0.62 + first.labelDy)}px`);
+  });
+});

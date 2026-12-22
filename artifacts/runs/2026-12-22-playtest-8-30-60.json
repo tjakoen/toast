@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-22",
+  "seconds": 44,
+  "results": [
+    {
+      "size": 8,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 0.4,
+        "calmFramesPerSec": 9,
+        "calmKBPerSec": 10.4,
+        "spamFramesPerSec": 9.4,
+        "spamKBPerSec": 11.5,
+        "gameFramesPerSec": 6.5,
+        "gameKBPerSec": 11.9,
+        "maxFrameKB": 3.4,
+        "echoP50ms": 99,
+        "echoP95ms": 162,
+        "convergenceP50ms": 19,
+        "convergenceP95ms": 50,
+        "convergenceMaxMs": 57,
+        "harnessLagP95ms": 6,
+        "errorFragments": 0,
+        "online": 8,
+        "drops": 0
+      }
+    },
+    {
+      "size": 30,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 0.5,
+        "calmFramesPerSec": 8,
+        "calmKBPerSec": 27.5,
+        "spamFramesPerSec": 9.2,
+        "spamKBPerSec": 34.6,
+        "gameFramesPerSec": 8,
+        "gameKBPerSec": 28.8,
+        "maxFrameKB": 7.6,
+        "echoP50ms": 110,
+        "echoP95ms": 152,
+        "convergenceP50ms": 33,
+        "convergenceP95ms": 54,
+        "convergenceMaxMs": 67,
+        "harnessLagP95ms": 6,
+        "errorFragments": 67,
+        "online": 30,
+        "drops": 0
+      }
+    },
+    {
+      "size": 60,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 0.6,
+        "calmFramesPerSec": 4.6,
+        "calmKBPerSec": 15.6,
+        "spamFramesPerSec": 5.4,
+        "spamKBPerSec": 19.8,
+        "gameFramesPerSec": 6.6,
+        "gameKBPerSec": 24,
+        "maxFrameKB": 9.7,
+        "echoP50ms": 148,
+        "echoP95ms": 198,
+        "convergenceP50ms": 48,
+        "convergenceP95ms": 100,
+        "convergenceMaxMs": 101,
+        "harnessLagP95ms": 6,
+        "errorFragments": 49,
+        "online": 60,
+        "drops": 0
+      }
+    }
+  ]
+}

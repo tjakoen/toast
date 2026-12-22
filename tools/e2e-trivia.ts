@@ -81,6 +81,8 @@ try {
   await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
   check(true, 'the host sets the question count in the lobby');
   await hostClick(host, 'Start round 1');
+  await host.waitForFunction(() => (document.querySelector<HTMLImageElement>('.rk-bg')?.getAttribute('src') ?? '').includes('/rooms/library/'));
+  check((await host.locator('#room-banner-title').textContent())?.trim() === 'The Library', 'Trivia plays in the library and the banner names it');
 
   for (let round = 1; round <= 3; round++) {
     if (round > 1) await hostClick(host, `Next question (${round} of 3)`);

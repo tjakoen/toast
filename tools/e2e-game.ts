@@ -154,7 +154,7 @@ try {
     form.requestSubmit();
     setTimeout(() => form.remove(), 500);
   });
-  await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('No Hot Takes game'));
+  await phones[0]!.waitForFunction(() => (document.querySelector('#toast-error')?.textContent ?? '').includes('No game is running'));
   check(
     !(await phones[0]!.locator('#join-form').isVisible()),
     'a rejected action after joining shows the error and keeps the game screen',

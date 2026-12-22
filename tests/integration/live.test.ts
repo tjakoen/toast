@@ -131,7 +131,7 @@ describe('a room over real sockets', () => {
     stranger.close(); host.close();
   });
 
-  test('two phones walk into the same circle, the vote clock runs out and the game starts', async () => {
+  test('two phones walk into the Library circle, the vote clock runs out and Trivia starts in the library', async () => {
     const { code, hostKey } = await newRoom();
     const host = await Client.open(code, 'host');
     host.send({ t: 'claim_host', key: hostKey });
@@ -142,12 +142,14 @@ describe('a room over real sockets', () => {
     await host.waitFor('2 in town');
     host.send({ t: 'town_open', seconds: 15 });
     await ana.waitFor('town-state');
-    ana.send({ t: 'jump', game: 'hot-takes' });
-    ben.send({ t: 'jump', game: 'hot-takes' });
+    ana.send({ t: 'jump', game: 'trivia' });
+    ben.send({ t: 'jump', game: 'trivia' });
     host.send({ t: 'town_skip' });
     const lobby = await host.waitFor('Lobby');
     expect(lobby).toContain('Start round 1');
+    expect(lobby).toContain('data-room-id="library"');
     await ana.waitFor('Get ready');
+    await ana.waitFor('data-room="library"');
     host.close(); ana.close(); ben.close();
   });
 
@@ -223,9 +225,9 @@ describe('a Trivia round over real sockets', () => {
     b.send({ t: 'join', name: 'Ben', avatar: '', pid: 'ben-trivia' });
     await b.waitFor('Ben');
     await host.waitFor('2 in town');
-    host.send({ t: 'start_trivia', game: 0 });
+    host.send({ t: 'start_game', id: 'trivia', game: 0 });
     await host.waitFor('Start round 1');
-    host.send({ t: 'set_trivia', rounds: 3 });
+    host.send({ t: 'configure_game', id: 'trivia', rounds: 3 });
     await host.waitFor('<option value="3" selected>');
     const advance = /name="phase" value="(\w+)"><input type="hidden" name="round" value="(\d+)"><input type="hidden" name="game" value="(\d+)"/;
     const click = async (expect: string) => {
@@ -236,15 +238,46 @@ describe('a Trivia round over real sockets', () => {
     };
     await click('Open answers');
     await click('Reveal answer');
-    await a.waitFor('name="t" value="trivia_answer"');
+    await a.waitFor('name="action" value="answer"');
     const serial = Number(advance.exec(host.stage)![3]);
-    a.send({ t: 'trivia_answer', choice: 0, round: 1, game: serial });
-    b.send({ t: 'trivia_answer', choice: 1, round: 1, game: serial });
+    a.send({ t: 'act', action: 'answer', choice: 0, round: 1, game: serial });
+    b.send({ t: 'act', action: 'answer', choice: 1, round: 1, game: serial });
     await host.waitFor('2 of 2 answered');
     await click('Show scores');
     await host.waitFor('class="correct"');
     await a.waitFor('Correct answer:');
     await b.waitFor('Correct answer:');
     for (const c of [a, b, host]) c.close();
+  });
+});
+
+
+describe('the module protocol over real sockets', () => {
+  test('a pack choice changes the deck, the room changes, and a late phone watches', async () => {
+    const { code, hostKey } = await newRoom();
+    const host = await Client.open(code, 'host');
+    host.send({ t: 'claim_host', key: hostKey });
+    await host.waitFor('Walk the town');
+    const a = await Client.open(code, 'play');
+    a.send({ t: 'join', name: 'Ana', avatar: '', pid: 'ana-mod' });
+    await a.waitFor('Ana');
+    const b = await Client.open(code, 'play');
+    b.send({ t: 'join', name: 'Ben', avatar: '', pid: 'ben-mod' });
+    await b.waitFor('Ben');
+    host.send({ t: 'start_game', id: 'estimate-it', game: 0 });
+    await host.waitFor('Start round 1');
+    host.send({ t: 'configure_game', id: 'estimate-it', rounds: 3, pack: 'spicy' });
+    await host.waitFor('<option value="spicy" selected>');
+    await host.waitFor('data-room-id="windmill"');
+    const adv = /name="phase" value="(\w+)"><input type="hidden" name="round" value="(\d+)"><input type="hidden" name="game" value="(\d+)"/.exec(host.stage)!;
+    host.send({ t: 'advance', phase: adv[1], round: Number(adv[2]), game: Number(adv[3]) });
+    await host.waitFor('Open estimates');
+    const late = await Client.open(code, 'play');
+    late.send({ t: 'join', name: 'Cy', avatar: '', pid: 'cy-mod' });
+    await late.waitFor('You are watching');
+    late.send({ t: 'set_watching', on: false });
+    await late.waitFor('Estimates open in a moment');
+    for (const c of [a, b, late]) c.close();
+    host.close();
   });
 });

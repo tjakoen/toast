@@ -8,7 +8,9 @@
       "y": 880,
       "rx": 110,
       "ry": 60,
-      "title": "Hot Takes"
+      "title": "Hot Takes",
+      "labelDx": 0,
+      "labelDy": 12
     },
     {
       "game": "category-clash",
@@ -17,7 +19,9 @@
       "y": 470,
       "rx": 110,
       "ry": 60,
-      "title": "Category Clash"
+      "title": "Category Clash",
+      "labelDx": 0,
+      "labelDy": 16
     },
     {
       "game": "on-the-scale",
@@ -26,7 +30,9 @@
       "y": 870,
       "rx": 110,
       "ry": 60,
-      "title": "On the Scale"
+      "title": "On the Scale",
+      "labelDx": 12,
+      "labelDy": 12
     },
     {
       "game": "trivia",
@@ -35,7 +41,9 @@
       "y": 470,
       "rx": 110,
       "ry": 60,
-      "title": "Trivia"
+      "title": "Trivia",
+      "labelDx": 16,
+      "labelDy": 8
     },
     {
       "game": "clue-grid",
@@ -44,7 +52,9 @@
       "y": 470,
       "rx": 110,
       "ry": 60,
-      "title": "Clue Grid"
+      "title": "Clue Grid",
+      "labelDx": -12,
+      "labelDy": 12
     },
     {
       "game": "sketchy",
@@ -53,16 +63,20 @@
       "y": 470,
       "rx": 110,
       "ry": 60,
-      "title": "Sketchy"
+      "title": "Sketchy",
+      "labelDx": 0,
+      "labelDy": 16
     },
     {
       "game": "who-said-it",
-      "building": "Gossip Caf\u00e9",
+      "building": "Gossip Café",
       "x": 790,
       "y": 860,
       "rx": 110,
       "ry": 60,
-      "title": "Who Said It"
+      "title": "Who Said It",
+      "labelDx": 0,
+      "labelDy": 14
     },
     {
       "game": "top-answers",
@@ -71,7 +85,9 @@
       "y": 860,
       "rx": 110,
       "ry": 60,
-      "title": "Top Answers"
+      "title": "Top Answers",
+      "labelDx": 0,
+      "labelDy": 16
     },
     {
       "game": "bad-answers",
@@ -80,7 +96,9 @@
       "y": 1320,
       "rx": 110,
       "ry": 60,
-      "title": "Bad Answers"
+      "title": "Bad Answers",
+      "labelDx": 0,
+      "labelDy": 16
     },
     {
       "game": "who-broke-prod",
@@ -89,7 +107,9 @@
       "y": 1400,
       "rx": 110,
       "ry": 60,
-      "title": "Who Broke Prod"
+      "title": "Who Broke Prod",
+      "labelDx": 0,
+      "labelDy": 14
     },
     {
       "game": "estimate-it",
@@ -98,7 +118,9 @@
       "y": 470,
       "rx": 110,
       "ry": 60,
-      "title": "Estimate It"
+      "title": "Estimate It",
+      "labelDx": -18,
+      "labelDy": 8
     },
     {
       "game": "the-toasties",
@@ -107,7 +129,9 @@
       "y": 1340,
       "rx": 110,
       "ry": 60,
-      "title": "The Toasties"
+      "title": "The Toasties",
+      "labelDx": 0,
+      "labelDy": 14
     }
   ],
   "bases": [

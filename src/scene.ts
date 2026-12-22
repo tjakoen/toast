@@ -2,7 +2,7 @@
 // Pure. No I/O, so the worker, the tests and the tools can all load the same check.
 // See design/decisions/0011 and docs/engine.md.
 
-export type Station = { id: string; x: number; reach: number };
+export type Station = { id: string; x: number; reach: number; label?: string; kind?: 'bell' | 'fire' | 'glow' };
 /** x and w are percent of the prop, y is the old percent of its drawn height, top is the surface height in arena units: the one number the server and the screen both use. */
 export type Platform = { x: number; w: number; y: number; top: number };
 /**
@@ -14,6 +14,7 @@ export type Clip = { src: string; frames: number; w: number; h: number; fps: num
 export type Part = { kind: 'img' | 'clip' | 'smoke' | 'glow' | 'bell'; clip?: string; delay?: number; x: number; y: number; w: number; src?: string; ring?: string; station?: string };
 export type Prop = { id: string; x: number; w: number; h?: number; base?: boolean; flip?: boolean; parts: Part[]; platforms?: Platform[] };
 export type WallLayer = { kind: 'sprite' | 'sway' | 'beam' | 'dust'; x: number; y: number; w: number; h?: number; src?: string; tilt?: number; themes?: Record<string, string> };
+export type ItemSpot = { id: string; x: number; y: number };
 export type Scene = {
   id: string;
   title: string;
@@ -24,6 +25,7 @@ export type Scene = {
   floorY: number;
   wall: WallLayer[];
   stations: Station[];
+  items?: ItemSpot[];
   floor: Prop[];
 };
 
@@ -79,6 +81,9 @@ export function validateScene(input: unknown): string[] {
   for (const st of s.stations ?? []) {
     if (!isNum(st.x) || st.x <= 0 || st.x >= 1000 || !isNum(st.reach) || st.reach <= 0) errs.push(`Station "${st.id}" needs x between 0 and 1000 and a positive reach.`);
     if (!played.has(st.id)) errs.push(`Station "${st.id}" has no part that plays it.`);
+  }
+  for (const spot of s.items ?? []) {
+    if (!spot.id || !isNum(spot.x) || spot.x < 0 || spot.x > 1000 || !isNum(spot.y) || spot.y < 0 || spot.y > 300) errs.push(`Item spot "${spot.id}" needs x between 0 and 1000 and y between 0 and 300.`);
   }
   return errs;
 }

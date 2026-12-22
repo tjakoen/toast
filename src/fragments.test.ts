@@ -88,8 +88,11 @@ function hotTakesRoom(...names: string[]) {
 }
 
 test('host lobby offers both Hot Takes modes and a phone gets the ready screen', async () => {
-  expect(hostUpdate(hotTakesRoom('Ana', 'Ben'))).toContain('<input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">');
-  const s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
+  const town = hostUpdate(hotTakesRoom('Ana', 'Ben', 'Carla'));
+  expect(town).toContain('name="t" value="start_game"');
+  expect(town).toContain('name="id" value="hot-takes"');
+  expect(town).toContain('Start Split Decision');
+  const s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
   const host = hostUpdate(s, 5);
   expect(host).toContain('id="stage" hx-swap-oob="true"');
   expect(host).toContain('Lobby');
@@ -102,7 +105,7 @@ test('host lobby offers both Hot Takes modes and a phone gets the ready screen',
 });
 
 test('host prompt and phone prompt show the take escaped', async () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Bo'), HOST, 'split');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Bo', 'Carla'), HOST, 'split');
   s = advanceHotTakes(s, HOST);
   s = submitTake(s, 'ana', 'Ship on Fridays & <script>alert(1)</script>');
   const host = hostStage(s);
@@ -147,7 +150,8 @@ test('Split Decision author writes on their phone and sits out the vote', async 
   s = advanceHotTakes(s, HOST);
   const author = playerStage(s, 'ana');
   expect(author).toContain('Write a take that splits the room');
-  expect(author).toContain('name="t" value="submit_take"');
+  expect(author).toContain('name="t" value="act"');
+  expect(author).toContain('name="action" value="take"');
   expect(author).not.toContain('value="vote"');
   expect(playerStage(s, 'ben')).toContain('Ana is writing a take');
   s = submitTake(s, 'ana', 'Tabs over spaces.');
@@ -191,6 +195,7 @@ test('an unjoined phone view asks for a name and never throws', () => {
 test('the player view escapes a hostile player name in the waiting line', () => {
   let s = join(createRoom('X', HOST_KEY), { id: 'bo', name: '<img src=x onerror=alert(1)>', avatar: '' }, 0);
   s = join(s, { id: 'ana', name: 'Ana', avatar: '' }, 1);
+  s = join(s, { id: 'carla', name: 'Carla', avatar: '' }, 2);
   s = startHotTakes(s, HOST, 'split');
   s = advanceHotTakes(s, HOST);
   const phone = playerStage(s, 'ana');
@@ -225,8 +230,8 @@ test('errors swap inside the existing alert so the join form can return', () => 
 
 
 test('the host waits instead of showing a writer button when nobody is online', () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'split');
-  s = disconnect(disconnect(s, 'ana'), 'ben');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'split');
+  s = disconnect(disconnect(disconnect(s, 'ana'), 'ben'), 'carla');
   s = advanceHotTakes(s, HOST);
   const host = hostStage(s);
   expect(host).toContain('Waiting for a writer');
@@ -236,8 +241,8 @@ test('the host waits instead of showing a writer button when nobody is online', 
 });
 
 test('a reconnected player sees waiting and the host can pick an online writer', () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'split');
-  s = disconnect(disconnect(s, 'ana'), 'ben');
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'split');
+  s = disconnect(disconnect(disconnect(s, 'ana'), 'ben'), 'carla');
   s = advanceHotTakes(s, HOST);
   expect(s.hotTakes!.authorId).toBeNull();
   s = join(s, { id: 'ben', name: 'Ben', avatar: 'toast-jam', seat: 'ben' }, 5);
@@ -248,7 +253,7 @@ test('a reconnected player sees waiting and the host can pick an online writer',
 });
 
 test('a player named constructor does not look like they already voted', () => {
-  let s = startHotTakes(hotTakesRoom('Ana', 'constructor'), HOST, 'classic', { rounds: 1 });
+  let s = startHotTakes(hotTakesRoom('Ana', 'constructor', 'Ben'), HOST, 'classic', { rounds: 1 });
   s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   const phone = playerStage(s, 'constructor');
   expect(phone).toContain('Pick agree or disagree');
@@ -280,7 +285,7 @@ describe('the town fragment', () => {
   });
 
   test('outside the town it carries only the phase, so a game screen pays nothing for it', () => {
-    const lobby = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
+    const lobby = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
     const html = townState(lobby, 'ben', 1);
     expect(html).toContain('data-phase="lobby"');
     expect(html).not.toContain('<i ');
@@ -307,17 +312,19 @@ describe('the town fragment', () => {
 describe('the arena fragment', () => {
   test('is switched off in town and lists every toast, escaped, in a game', () => {
     expect(arenaState(hotTakesRoom('Ana'), null, 1)).toContain('data-on="0"');
-    const game = startHotTakes(hotTakesRoom('<b>Ana</b>', 'Ben'), HOST, 'classic');
+    const game = startHotTakes(hotTakesRoom('<b>Ana</b>', 'Ben', 'Carla'), HOST, 'classic');
     const html = arenaState(game, 'ben', 5000);
-    expect(html).toContain('data-on="1" data-you="ben" data-now="5000"');
+    expect(html).toContain('data-on="1"');
+    expect(html).toContain('data-you="ben" data-now="5000"');
+    expect(html).toContain('data-room="bakery"');
     expect(html).toContain('data-n="&lt;b&gt;Ana&lt;/b&gt;"');
     expect(html).not.toContain('<b>Ana');
-    expect(html.match(/<i /g)?.length).toBe(2);
+    expect(html.match(/<i /g)?.length).toBe(3);
     expect(html.match(/<b data-s=/g)?.length).toBe(5);
   });
 
   test('rides on both screens\' updates during a game', () => {
-    const game = startHotTakes(hotTakesRoom('Ana', 'Ben'), HOST, 'classic');
+    const game = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic');
     expect(hostUpdate(game, 5)).toContain('id="arena-state"');
     expect(playerUpdate(game, 'ana', 5)).toContain('data-you="ana"');
   });
@@ -391,8 +398,10 @@ describe('the chalkboard in the bakery', () => {
   });
   test('too few toasts is chalked as a warning, not hidden', () => {
     let s = createRoom('CHLK', HOST_KEY);
-    s = join(s, { id: 'a', name: 'A', avatar: '' }, 0);
-    const html = hostStage(startHotTakes(s, { hostKey: HOST_KEY }, 'classic'));
+    for (const id of ['a', 'b', 'c']) s = join(s, { id, name: id.toUpperCase(), avatar: '' }, 0);
+    s = startHotTakes(s, { hostKey: HOST_KEY }, 'classic');
+    s = { ...s, players: { ...s.players, b: { ...s.players.b!, online: false }, c: { ...s.players.c!, online: false } } };
+    const html = hostStage(s);
     expect(html).toContain('chalk-lineup warn');
   });
 });
@@ -436,13 +445,14 @@ describe('audit screens: final podium, live eligibility and offline seats', () =
 describe('Trivia screens', () => {
   test('the town offers Start Trivia and the lobby lets the host set the question count', () => {
     const town = hostStage(hotTakesRoom('Ana', 'Ben'));
-    expect(town).toContain('value="start_trivia"');
+    expect(town).toContain('name="id" value="trivia"');
     expect(town).toContain('Start Trivia');
-    expect(town).toContain('The Oven, The Library or the Windmill');
+    expect(town).toContain('The Oven, The Library or The Windmill');
     let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 5 });
     const lobby = hostStage(s);
     expect(lobby).toContain('Trivia · Round 1 of 5');
-    expect(lobby).toContain('name="t" value="set_trivia"');
+    expect(lobby).toContain('name="t" value="configure_game"');
+    expect(lobby).toContain('name="id" value="trivia"');
     expect(lobby).toContain('<option value="5" selected>5</option>');
     expect(lobby).toContain('Start round 1');
     expect(playerStage(s, 'ana')).toContain('Get ready');
@@ -458,7 +468,8 @@ describe('Trivia screens', () => {
     s = advanceTrivia(s, HOST);
     expect(hostStage(s)).toContain('0 of 3 answered');
     const phone = playerStage(s, 'ana');
-    expect(phone).toContain('value="trivia_answer"');
+    expect(phone).toContain('name="t" value="act"');
+    expect(phone).toContain('name="action" value="answer"');
     expect((phone.match(/class="answer-choice/g) ?? []).length).toBe(4);
     s = answerTrivia(s, 'ana', q.answer);
     expect(hostStage(s)).toContain('1 of 3 answered');
@@ -532,12 +543,13 @@ test('the host Trivia reveal states the correct answer in words as well as styli
 describe('Estimate It screens', () => {
   test('the town offers Start Estimate It and the lobby hosts the setup', () => {
     const town = hostStage(hotTakesRoom('Ana', 'Ben'));
-    expect(town).toContain('value="start_estimate"');
+    expect(town).toContain('name="id" value="estimate-it"');
     expect(town).toContain('Start Estimate It');
     let s = startEstimate(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 6 });
     const lobby = hostStage(s);
     expect(lobby).toContain('Estimate It · Round 1 of 6');
-    expect(lobby).toContain('name="t" value="set_estimate"');
+    expect(lobby).toContain('name="t" value="configure_game"');
+    expect(lobby).toContain('name="id" value="estimate-it"');
     expect(lobby).toContain('<option value="6" selected>6</option>');
     expect(playerStage(s, 'ana')).toContain('Get ready');
     expect(playerStage(s, 'ana')).toContain('Closest guess earns +100');
@@ -551,7 +563,8 @@ describe('Estimate It screens', () => {
     s = advanceEstimate(s, HOST);
     expect(hostStage(s)).toContain('0 of 3 estimated');
     const phone = playerStage(s, 'ana');
-    expect(phone).toContain('value="estimate_submit"');
+    expect(phone).toContain('name="t" value="act"');
+    expect(phone).toContain('name="action" value="estimate"');
     expect(phone).toContain('name="value" type="number"');
     s = submitEstimate(s, 'ana', q.answer);
     s = submitEstimate(s, 'ben', q.answer + 4);

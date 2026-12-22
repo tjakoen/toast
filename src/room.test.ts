@@ -259,6 +259,7 @@ describe('the vote clock', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
+    await player('Cy', 'cy');
     await say(h, { t: 'town_open', seconds: 15 });
     expect(env.ctx.storage.alarm).not.toBeNull();
     await say(a, { t: 'jump', game: 'hot-takes' });
@@ -278,6 +279,8 @@ describe('the vote clock', () => {
   test('skipping starts the game at once and clears the alarm', async () => {
     const h = await host();
     const a = await player('Ana', 'ana');
+    await player('Ben', 'ben');
+    await player('Cy', 'cy');
     await say(h, { t: 'town_open', seconds: 30 });
     await say(a, { t: 'jump', game: 'hot-takes' });
     await say(h, { t: 'town_skip' });
@@ -354,6 +357,7 @@ describe('the board settings', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     await player('Ben', 'ben');
+    await player('Cy', 'cy');
     await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
     await say(h, { t: 'set_game', mode: 'split', rounds: '8' });
     const s = await stored();
@@ -567,6 +571,7 @@ describe('a phase timer advances the game without the host', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     await player('Ben', 'ben');
+    await player('Cy', 'cy');
     await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
     let s = await stored();
     await say(h, { t: 'advance', phase: s.phase, round: 1, game: s.hotTakes!.serial });
@@ -620,11 +625,14 @@ describe('audit fixes in the room', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
+    const c = await player('Cy', 'cy');
     await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
     let s = await stored();
     const serial = s.hotTakes!.serial;
     await say(h, { t: 'advance', phase: s.phase, round: 1, game: serial });
     await say(h, { t: 'advance', phase: 'prompt', round: 1, game: serial });
+    c.close(1000, 'bye');
+    await room.webSocketClose(c as never);
     await say(h, { t: 'set_auto_reveal', on: true });
     await say(a, { t: 'vote', choice: 'agree', round: 1, game: serial });
     expect((await stored()).phase).toBe('answer');

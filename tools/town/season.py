@@ -120,7 +120,7 @@ def build(U, size):
     xmas += on('oven', 470, 770, 330, .06, 'season-wreath', 36, -16) + on('crumbclub', 880, 1250, 270, .07, 'season-wreath', 32, 2)
     xmas += sp('season-lights', 1500, 388, 250, 120) + sp('season-lights', 1810, 388, 250, 112) + sp('season-lights', 545, 388, 250, 118)
     xmas += sp('season-gifts', 1010, 400, 70) + sp('season-gifts', 1195, 400, 64) + sp('season-gifts', 820, 885, 58) + sp('season-gifts', 1395, 885, 58)
-    xmas += sp('season-snowman', 120, 790, 92) + sp('season-snowman', 2110, 1000, 86) + sp('season-arch', 1100, 1170, 190)
+    xmas += sp('season-snowman', 120, 790, 92) + sp('season-snowman', 2110, 1000, 86) 
     xmas += flat('season-ice', 1930, 820, 440)
     # new painted Christmas weather, rocks, hangers and holly
     xmas += ''.join(sp(f'season-xmas-cloud-{i}', x, y, w) for i, (x, y, w) in enumerate([(400, -90, 260), (950, -180, 300), (1500, -130, 270), (1980, -40, 220), (90, -20, 180)], 1))
@@ -147,21 +147,21 @@ def build(U, size):
     hall += strip('season-hall-stake-strip', 1500, 388, 70, 70, 0.1) + strip('season-hall-stake-strip', 1700, 780, 72, 30, -0.9)
 
     val = ''
-    val += on('townhall', 1100, 386, 350, .44, 'season-val-bunting', 330) + on('library', 545, 388, 270, .42, 'season-val-bunting', 240, 2)
-    val += on('oven', 470, 770, 330, .42, 'season-val-bunting', 250, -18) + on('cafe', 790, 790, 250, .44, 'season-val-bunting', 220)
+    val += on('townhall', 1100, 386, 350, .62, 'season-val-bunting', 260) + on('library', 545, 388, 270, .58, 'season-val-bunting', 190, 2)
+    val += on('oven', 470, 770, 330, .60, 'season-val-bunting', 210, -12) + on('cafe', 790, 790, 250, .58, 'season-val-bunting', 180)
     val += on('townhall', 1100, 386, 350, .19, 'season-val-wreath', 62) + on('oven', 470, 770, 330, .16, 'season-val-wreath', 50, -14)
     val += on('library', 545, 388, 270, .17, 'season-val-wreath', 44, 2) + on('crumbclub', 880, 1250, 270, .16, 'season-val-wreath', 42, 2)
-    val += sp('season-val-balloons', 1600, 580, 82) + sp('season-val-balloons', 620, 760, 74)
-    val += sp('season-val-basket', 380, 820, 100) + sp('season-val-letters', 1700, 430, 80)
-    val += sp('season-val-bouquet', 930, 820, 84) + sp('season-val-sparkle', 1120, 670, 125, 125)
-    val += sp('season-val-wings', 1250, 1060, 90, 30) + sp('season-val-headband', 1810, 430, 66, 20)
+    val += sp('season-val-balloons', 1600, 580, 64) + sp('season-val-balloons', 620, 760, 62)
+    val += sp('season-val-basket', 380, 820, 100) + sp('season-val-letters', 1610, 520, 70)
+    val += sp('season-val-bouquet', 930, 820, 84) + sp('season-val-sparkle', 1120, 670, 95, 125)
+    val += sp('season-val-wings', 1760, 1140, 72, 0)
 
     east = ''
-    east += on('townhall', 1100, 386, 350, .44, 'season-east-bunting', 330) + on('library', 545, 388, 270, .42, 'season-east-bunting', 240, 2)
-    east += on('oven', 470, 770, 330, .42, 'season-east-bunting', 250, -18) + on('cafe', 790, 790, 250, .44, 'season-east-bunting', 220)
+    east += on('townhall', 1100, 386, 350, .62, 'season-east-bunting', 260) + on('library', 545, 388, 270, .58, 'season-east-bunting', 190, 2)
+    east += on('oven', 470, 770, 330, .60, 'season-east-bunting', 210, -12) + on('cafe', 790, 790, 250, .58, 'season-east-bunting', 180)
     east += on('townhall', 1100, 386, 350, .19, 'season-east-wreath', 62) + on('oven', 470, 770, 330, .16, 'season-east-wreath', 50, -14)
-    east += on('library', 545, 388, 270, .17, 'season-east-wreath', 44, 2) + on('icing', 1810, 388, 270, .42, 'season-east-ears', 56, 4)
-    east += sp('season-east-arch', 1100, 1170, 180) + sp('season-east-basket', 430, 830, 88) + sp('season-east-basket', 1930, 1320, 86)
+    east += on('library', 545, 388, 270, .17, 'season-east-wreath', 44, 2)
+    east += sp('season-east-basket', 430, 830, 88) + sp('season-east-basket', 1930, 1320, 86)
     east += sp('season-east-bunny-basket', 820, 850, 96) + sp('season-east-chicks', 360, 1160, 105)
     east += sp('season-east-flowers', 720, 1090, 100) + sp('season-east-flowers', 1680, 1280, 92)
 

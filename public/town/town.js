@@ -127,8 +127,8 @@
   }
 
   /** A standing toast for pickers: no town needed, only the scene's metadata. */
-  function previewToast(avatar, w) {
-    const { html, H } = toastParts(avatar, w);
+  function previewToast(avatar, w, hatOverride) {
+    const { html, H } = toastParts(avatar, w, hatOverride);
     const box = document.createElement('span');
     box.className = 'toast-preview';
     box.style.cssText = `position:relative;display:inline-block;width:${w}px;height:${H}px`;
@@ -140,12 +140,15 @@
   }
 
   const SEASONS = ['valentines', 'easter', 'halloween', 'christmas'];
-  function seasonHat() {
-    if (season === 'christmas') return 'santa';
-    if (season === 'halloween') return 'witch';
-    if (season === 'valentines') return 'valentines-headband';
-    if (season === 'easter') return 'easter-bunny-ears';
+  function hatForSeason(name) {
+    if (name === 'christmas') return 'santa';
+    if (name === 'halloween') return 'witch';
+    if (name === 'valentines') return 'valentines-headband';
+    if (name === 'easter') return 'easter-bunny-ears';
     return '';
+  }
+  function seasonHat() {
+    return hatForSeason(season);
   }
 
   // ---------------------------------------------------------------- people
@@ -949,7 +952,7 @@
     root.innerHTML = await res.text();
     meta = JSON.parse(root.getElementById('town-meta').textContent);
     // The toast picker only needs the scene's data, so it does not wait for the art.
-    window.Town.resolve({ toast: previewToast, bases: Object.keys(meta.chars), hats: meta.pickHats ?? Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
+    window.Town.resolve({ toast: previewToast, toastFor: (avatar, w, theme) => previewToast(avatar, w, hatForSeason(theme === 'oven' ? '' : theme)), bases: Object.keys(meta.chars), hats: meta.pickHats ?? Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
     stage = root.querySelector('.stage');
     cam = root.querySelector('.cam');
     const tickTownClock = () => {

@@ -68,9 +68,9 @@
   "stations": [
     {
       "id": "bell",
-      "x": 652,
+      "x": 855,
       "reach": 85,
-      "label": "ring the desk bell",
+      "label": "ring the library bell",
       "kind": "bell"
     },
     {
@@ -83,35 +83,20 @@
   ],
   "floor": [
     {
-      "id": "desk",
-      "x": 420,
-      "w": 310,
-      "h": 133,
-      "base": true,
+      "id": "library-bell",
+      "x": 820,
+      "w": 70,
+      "h": 42,
+      "base": false,
       "parts": [
-        {
-          "kind": "img",
-          "src": "reading-desk.webp",
-          "x": 0,
-          "y": 0,
-          "w": 100
-        },
         {
           "kind": "bell",
           "station": "bell",
           "src": "bell.webp",
           "ring": "bell-ring.webp",
-          "x": 64,
-          "y": 2,
-          "w": 7.5
-        }
-      ],
-      "platforms": [
-        {
-          "x": 2,
-          "w": 96,
-          "y": 30,
-          "top": 96
+          "x": 18,
+          "y": 0,
+          "w": 64
         }
       ]
     },
@@ -150,7 +135,7 @@
     {
       "id": "c",
       "x": 560,
-      "y": 96
+      "y": 0
     },
     {
       "id": "d",

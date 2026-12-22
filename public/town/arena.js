@@ -75,7 +75,7 @@
   let stationAt = {};
   const spotEls = new Map();
   const people = new Map();
-  let state = null, toastFn = null, on = false;
+  let state = null, toastFn = null, toastForFn = null, stateTheme = 'oven', on = false;
   const me = { x: 500, y: 0, vy: 0, f: 1, keys: new Set(), sentX: -1, sentY: -1, sentF: 0, lastSent: 0, seen: false, item: '', stun: false, stunUntil: 0, punchAt: 0 };
 
   function loadRoom(id) {
@@ -118,8 +118,9 @@
 
   // ---------------------------------------------------------------- reading the room's fragment
   const num = (v) => Number(v) || 0;
+  const drawToast = (avatar, w) => (toastForFn ? toastForFn(avatar, w, stateTheme) : toastFn ? toastFn(avatar, w) : null);
   function parse(el) {
-    const s = { on: el.dataset.on === '1', room: el.dataset.room || ROOM_ID, you: el.dataset.you || '', now: num(el.dataset.now), total: num(el.dataset.total), people: [], spots: [], stations: [] };
+    const s = { on: el.dataset.on === '1', room: el.dataset.room || ROOM_ID, theme: el.dataset.roomTheme || 'oven', you: el.dataset.you || '', now: num(el.dataset.now), total: num(el.dataset.total), people: [], spots: [], stations: [] };
     for (const i of el.querySelectorAll('i')) {
       s.people.push({ id: i.dataset.id, n: i.dataset.n, a: i.dataset.a, x: num(i.dataset.x), y: num(i.dataset.y), f: num(i.dataset.f) || 1, e: i.dataset.e || '', et: num(i.dataset.et), st: i.dataset.st === '1', pt: num(i.dataset.pt), it: i.dataset.it || '', h: num(i.dataset.h) });
     }
@@ -151,7 +152,8 @@
     el.className = 'ap';
     el.innerHTML = '<div class="sh"></div><div class="fl"></div><span class="nt"></span>';
     el.querySelector('.nt').textContent = p.n;
-    if (toastFn) el.querySelector('.fl').appendChild(toastFn(p.a, 92));
+    const avatarEl = drawToast(p.a, 92);
+    if (avatarEl) el.querySelector('.fl').appendChild(avatarEl);
     sc.appendChild(el);
     e = { el, x: p.x, y: p.y, pt: p.pt, st: false, a: p.a };
     people.set(p.id, e);
@@ -236,6 +238,14 @@
     if (s.room && s.room !== ROOM_ID) { loadRoom(s.room); pending = s; return; }
     if (!R || !sc) { pending = s; return; }
     state = s;
+    if (s.theme && s.theme !== stateTheme) {
+      stateTheme = s.theme;
+      for (const e of people.values()) {
+        const fl = e.el.querySelector('.fl');
+        const fresh = drawToast(e.a, 92);
+        if (fl && fresh) fl.replaceChildren(fresh);
+      }
+    }
     { const th = document.getElementById('stage')?.dataset.roomTheme || ''; if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; R.setTheme(th === 'oven' ? 'day' : th); } }
     if (s.on !== on) {
       on = s.on;
@@ -503,11 +513,12 @@
   if (first) apply(parse(first));
 
   (window.Town ? window.Town.ready : Promise.resolve(null)).then((t) => {
-    if (t) toastFn = t.toast;
+    if (t) { toastFn = t.toast; toastForFn = t.toastFor || null; }
     // Toasts drawn before the art metadata arrived get their sprites now.
     for (const [id, e] of people) {
       const fl = e.el.querySelector('.fl');
-      if (toastFn && !fl.firstChild) fl.appendChild(toastFn(e.a, 92));
+      const fresh = drawToast(e.a, 92);
+      if (fresh && !fl.firstChild) fl.appendChild(fresh);
     }
   });
   requestAnimationFrame(loop);

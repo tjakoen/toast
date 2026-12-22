@@ -268,7 +268,7 @@ for (x, y, n, fl) in BENCHES:
 for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
     B += bb('lamp', x, y, 34)
 B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
-B += building('stall', 1430, 790, 220, 'Market Scales') + anim_prop('scales-strip', 1430, 850, 64)
+B += building('stall', 1430, 790, 220, 'Market Scales') + anim_prop('scales-strip', 1280, 850, 62)
 B += building('bandstand', 1700, 780, 240, 'Bandstand')
 B += bb('dock-ramp', 1830, 935, 120)
 B += ''.join(f'<div class="duckw" style="animation-delay:{d}s">' + anim_prop('duck-strip', x, y, 56) + '</div>' for (x, y, d) in [(1900, 790, 0), (1990, 840, .6), (1950, 900, 1.2)])

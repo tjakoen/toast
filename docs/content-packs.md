@@ -65,3 +65,7 @@ Code review comments should be anonymous.
 ## Where packs appear
 
 The game modules in `src/modules/` load the generated packs by pack id. The catalog in `src/games.ts` lists the pack control, and the lobby renders a select populated from `src/packs.ts`, so the host can switch decks without touching code.
+
+## Seasonal rooms
+
+Hot Takes in a Christmas or Halloween room dresses the default Team classics pack in that season's takes. Picking Spicy still deals the Spicy deck, so the host's chosen pack always wins.

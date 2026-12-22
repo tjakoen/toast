@@ -24,9 +24,13 @@ function packKey(pack: string | undefined): string {
 }
 
 function takeDeck(theme: RoomTheme, pack: string | undefined): { idPrefix: string; texts: readonly string[] } {
-  if (theme === 'christmas') return { idPrefix: 'classic', texts: CHRISTMAS_TAKES };
-  if (theme === 'halloween') return { idPrefix: 'classic', texts: HALLOWEEN_TAKES };
   const chosen = hotTakesPackById(pack) ?? hotTakesPackById('classic');
+  // A seasonal room dresses the default classic deck in its holiday takes. An explicit other
+  // pack (Spicy) still wins, so the host's content pack choice is never silently replaced.
+  if (chosen.id === 'classic') {
+    if (theme === 'christmas') return { idPrefix: 'classic', texts: CHRISTMAS_TAKES };
+    if (theme === 'halloween') return { idPrefix: 'classic', texts: HALLOWEEN_TAKES };
+  }
   return { idPrefix: chosen.id, texts: chosen.items.map((i) => i.text) };
 }
 

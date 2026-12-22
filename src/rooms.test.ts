@@ -21,6 +21,12 @@ describe('room manifests', () => {
       files.push('board.webp', 'tray.webp', 'chain.webp', 'fire-strip.webp', 'steam-strip.webp', 'dust.webp');
       expect(files.filter((f) => !has(f))).toEqual([]);
     });
+    test(`${id}: every seasonal backdrop exists for all five themes`, () => {
+      for (const theme of ['day', 'valentines', 'easter', 'halloween', 'christmas']) {
+        expect(typeof room.bg[theme]).toBe('string');
+        expect(has(room.bg[theme])).toBe(true);
+      }
+    });
     test(`${id}: wall layers sit on the screen and props sit on the floor`, () => {
       for (const l of room.wall ?? []) { expect(l.x).toBeGreaterThanOrEqual(0); expect(l.x + l.w).toBeLessThanOrEqual(1.01); expect(l.y).toBeGreaterThanOrEqual(0); }
       for (const p of room.floor ?? []) { expect(p.x + p.w).toBeGreaterThan(0); expect(p.x).toBeLessThan(1000); }

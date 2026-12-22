@@ -1,6 +1,6 @@
 {
   "date": "2026-12-22",
-  "seconds": 47,
+  "seconds": 46,
   "results": [
     {
       "size": 150,
@@ -9,19 +9,19 @@
       "metrics": {
         "joinSeconds": 1,
         "calmFramesPerSec": 3.2,
-        "calmKBPerSec": 10.7,
-        "spamFramesPerSec": 3.5,
-        "spamKBPerSec": 12.2,
+        "calmKBPerSec": 10.8,
+        "spamFramesPerSec": 3.8,
+        "spamKBPerSec": 13.4,
         "gameFramesPerSec": 5.6,
-        "gameKBPerSec": 22,
-        "maxFrameKB": 16.3,
-        "echoP50ms": 213,
-        "echoP95ms": 237,
-        "convergenceP50ms": 101,
-        "convergenceP95ms": 150,
-        "convergenceMaxMs": 160,
+        "gameKBPerSec": 22.4,
+        "maxFrameKB": 16.2,
+        "echoP50ms": 205,
+        "echoP95ms": 219,
+        "convergenceP50ms": 91,
+        "convergenceP95ms": 122,
+        "convergenceMaxMs": 133,
         "harnessLagP95ms": 7,
-        "errorFragments": 213,
+        "errorFragments": 226,
         "online": 150,
         "drops": 0
       }

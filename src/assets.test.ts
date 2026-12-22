@@ -118,4 +118,14 @@ describe('the town scene knows every playable building', () => {
     expect(scene).toContain('class="ring" data-g="trivia"');
     expect(scene).toContain('class="ring" data-g="estimate-it"');
   });
+  test('the scene carries seasonal accessory hats but keeps them out of the normal picker', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    const meta = /<script type="application\/json" id="town-meta">(.*?)<\/script>/s.exec(scene)!;
+    const parsed = JSON.parse(meta[1]!) as { hats: Record<string, unknown>; pickHats: string[]; hatSizes: Record<string, number[]> };
+    expect(parsed.hats['valentines-headband']).toBeDefined();
+    expect(parsed.hats['easter-bunny-ears']).toBeDefined();
+    expect(parsed.pickHats).not.toContain('valentines-headband');
+    expect(parsed.pickHats).not.toContain('easter-bunny-ears');
+    expect(parsed.hatSizes['valentines-headband']?.length).toBe(2);
+  });
 });

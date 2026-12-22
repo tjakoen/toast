@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { CATALOG, specOf } from './games.ts';
-import { PLAYABLE, RINGS, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium } from './room-state.ts';
+import { PLAYABLE, RINGS, autoReveal, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium, setRoomTheme, configureHotTakes } from './room-state.ts';
 import { hostStage, playerStage, arenaState, townState } from './fragments.ts';
 import { VIEWS } from './views/index.ts';
 import { MODULES, moduleFor } from './modules/index.ts';
@@ -10,7 +10,7 @@ import { HOT_TAKES_PACK_LIST } from './hot-takes.ts';
 import { TRIVIA_PACK_LIST } from './trivia.ts';
 import { ESTIMATE_PACK_LIST } from './estimate.ts';
 import { packChoices } from './packs.ts';
-import { advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate } from './room-state.ts';
+import { advanceHotTakes, advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -165,7 +165,7 @@ describe('rooms are active on the server and client', () => {
     expect(triv.roomId).toBe('library');
     const html = arenaState(triv, 'ana', 5);
     expect(html).toContain('data-room="library"');
-    expect(html).toContain('data-t="bell" data-x="652"');
+    expect(html).toContain('data-t="bell" data-x="855"');
     const est = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 });
     expect(est.roomId).toBe('windmill');
     expect(arenaState(est, null, 5)).toContain('data-room="windmill"');
@@ -198,3 +198,80 @@ describe('rooms are active on the server and client', () => {
     expect(scene).toContain(`left:${first.x + first.labelDx}px;top:${Math.round(first.y + first.ry * 0.62 + first.labelDy)}px`);
   });
 });
+
+describe('gameplay engine polish', () => {
+  test('a seasonal room dresses the default Hot Takes deck but honours an explicit Spicy pack', () => {
+    let s = setRoomTheme(room('Ana', 'Ben', 'Carla'), HOST, 'christmas');
+    s = startHotTakes(s, HOST, 'classic');
+    s = advanceHotTakes(s, HOST);
+    expect(s.hotTakes!.take!.text).toContain('holiday meal');
+    let spicyState = setRoomTheme(room('Ana', 'Ben', 'Carla'), HOST, 'christmas');
+    spicyState = configureGame(startHotTakes(spicyState, HOST, 'classic'), HOST, 'hot-takes', { pack: 'spicy' });
+    spicyState = advanceHotTakes(spicyState, HOST);
+    expect(spicyState.hotTakes!.take!.text).toBe('Standup could be a written thread.');
+    expect(spicyState.hotTakes!.take!.text).not.toContain('holiday meal');
+  });
+  test('every playable game has a clean autoplay through its rounds and back to town', () => {
+    // Hot Takes classic
+    let hot = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 3 });
+    hot = advanceHotTakes(hot, HOST);
+    for (let r = 1; r <= 3; r++) {
+      hot = advanceHotTakes(hot, HOST);
+      for (const id of ['ana', 'ben', 'carla']) hot = actGame(hot, id, { action: 'vote', choice: 'agree', round: r, serial: hot.hotTakes!.serial }, 1000)!;
+      hot = advanceHotTakes(hot, HOST);
+      hot = advanceHotTakes(hot, HOST);
+      hot = advanceHotTakes(hot, HOST);
+    }
+    expect(hot.phase).toBe('town');
+    expect(hot.sessionGames).toHaveLength(1);
+    // Trivia
+    let triv = startTrivia(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    triv = advanceTrivia(triv, HOST);
+    for (let r = 1; r <= 3; r++) {
+      const q = triv.trivia!.question!;
+      triv = advanceTrivia(triv, HOST);
+      triv = actGame(triv, 'ana', { action: 'answer', choice: q.answer, round: r, serial: triv.trivia!.serial }, 1000)!;
+      triv = actGame(triv, 'ben', { action: 'answer', choice: (q.answer + 1) % 4, round: r, serial: triv.trivia!.serial }, 1000)!;
+      triv = advanceTrivia(triv, HOST);
+      triv = advanceTrivia(triv, HOST);
+      triv = advanceTrivia(triv, HOST);
+    }
+    expect(triv.phase).toBe('town');
+    expect(triv.sessionGames).toHaveLength(1);
+    // Estimate It
+    let est = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    est = advanceEstimate(est, HOST);
+    for (let r = 1; r <= 3; r++) {
+      const q = est.estimate!.question!;
+      est = advanceEstimate(est, HOST);
+      est = actGame(est, 'ana', { action: 'estimate', value: q.answer, round: r, serial: est.estimate!.serial }, 1000)!;
+      est = actGame(est, 'ben', { action: 'estimate', value: q.answer + 5, round: r, serial: est.estimate!.serial }, 1000)!;
+      est = advanceEstimate(est, HOST);
+      est = advanceEstimate(est, HOST);
+      est = advanceEstimate(est, HOST);
+    }
+    expect(est.phase).toBe('town');
+    expect(est.sessionGames).toHaveLength(1);
+  });
+  test('late audience members never count as missing answers in any answer game', () => {
+    for (const id of ['hot-takes', 'trivia', 'estimate-it'] as const) {
+      let s = startGame(room('Ana', 'Ben', ...(id === 'hot-takes' ? ['Carla'] : [])), HOST, id, { rounds: 3, gameCount: 0 });
+      s = advanceGame(s, HOST, { phase: 'lobby', round: 1, serial: activeSerial(s) }, 1000);
+      s = advanceGame(s, HOST, { phase: 'prompt', round: 1, serial: activeSerial(s) }, 2000);
+      s = join(s, { id: 'late', name: 'Late', avatar: '', seat: 'late-seat' }, 3000);
+      expect(s.players.late!.watching).toBe(true);
+      const action = id === 'trivia' ? { action: 'answer', choice: 0 } : id === 'estimate-it' ? { action: 'estimate', value: 10 } : { action: 'vote', choice: 'agree' };
+      const players = id === 'hot-takes' ? ['ana', 'ben', 'carla'] : ['ana', 'ben'];
+      for (const p of players) s = actGame(s, p, { ...action, round: 1, serial: activeSerial(s) }, 4000)!;
+      const revealed = autoRevealForTest(s);
+      expect(revealed.phase).toBe('reveal');
+    }
+  });
+});
+
+function activeSerial(s: ReturnType<typeof createRoom>): number {
+  return (s.gameStates?.[s.game!] as { serial: number }).serial;
+}
+function autoRevealForTest(s: ReturnType<typeof createRoom>) {
+  return autoReveal({ ...s, autoReveal: true }, 5000);
+}

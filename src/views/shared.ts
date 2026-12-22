@@ -122,7 +122,7 @@ export function chalkSetup(state: RoomState, gameId: GameId): string {
     return '';
   }).join('');
   const pack = spec.host.find((c) => c.key === 'pack');
-  const packText = pack ? `<dl class="chalk-pack"><dt>${esc(pack.label)}</dt><dd>Markdown packs in content/packs; add one without code.</dd></dl>` : '';
+  const packText = pack ? `<dl class="chalk-pack"><dt>Deck source</dt><dd>Markdown packs in content/packs; choose one above.</dd></dl>` : '';
   return `<div class="chalk-setup" aria-label="Setup for ${esc(spec.title)}">
     <h3>${esc(spec.title)} · ${spec.players.min} to ${spec.players.soft} players, best ${spec.players.ideal[0]} to ${spec.players.ideal[1]}</h3>
     <p class="chalk-lineup${l.mode === 'too-few' || l.mode === 'too-many' ? ' warn' : ''}">${n} here: ${esc(l.note)}${l.mode === 'teams' || l.mode === 'heats' ? esc(groups) : ''}</p>

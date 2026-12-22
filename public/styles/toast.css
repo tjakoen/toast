@@ -45,6 +45,13 @@
   --toast-backdrop: #25190f;
   --toast-ambient: #82422a;
   --toast-danger-ink: #7A1F12;
+  /* The full-screen chalkboard frame and slate follow the room theme too. */
+  --chalk-board-a: #34503F;
+  --chalk-board-b: #2A4234;
+  --chalk-frame-a: #A5703B;
+  --chalk-frame-b: #6B4325;
+  --chalk-trim: #D9B25C;
+  --chalk-edge: #3E2414;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="toast"]:not([data-color-scheme="light"]) {
@@ -84,6 +91,13 @@
   --color-accent: #a0443c;
   --color-accent-hover: #87332d;
   --color-accent-contrast: #fff8e8;
+  --chalk-board-a: #314A3B;
+  --chalk-board-b: #24392D;
+  --chalk-frame-a: #9A6B3C;
+  --chalk-frame-b: #6B4426;
+  --chalk-trim: #ca9e48;
+  --chalk-edge: #3E2414;
+
 }
 
 :root[data-theme="toast"]:has([data-room-theme="halloween"]) {
@@ -92,6 +106,13 @@
   --color-accent: #aa4a1d;
   --color-accent-hover: #883813;
   --color-accent-contrast: #fff8e8;
+  --chalk-board-a: #352C45;
+  --chalk-board-b: #241C31;
+  --chalk-frame-a: #6C4B7C;
+  --chalk-frame-b: #46305A;
+  --chalk-trim: #ca903e;
+  --chalk-edge: #23172e;
+
 }
 
 :root[data-theme="toast"]:has([data-room-theme="valentines"]) {
@@ -100,6 +121,13 @@
   --color-accent: #c2435d;
   --color-accent-hover: #a7364e;
   --color-accent-contrast: #fff8e8;
+  --chalk-board-a: #4A2A35;
+  --chalk-board-b: #351E28;
+  --chalk-frame-a: #B36B7D;
+  --chalk-frame-b: #7C4355;
+  --chalk-trim: #e2a6b0;
+  --chalk-edge: #3B1F2B;
+
 }
 
 :root[data-theme="toast"]:has([data-room-theme="easter"]) {
@@ -108,6 +136,13 @@
   --color-accent: #6d8a3a;
   --color-accent-hover: #58722d;
   --color-accent-contrast: #fff8e8;
+  --chalk-board-a: #344B34;
+  --chalk-board-b: #283B28;
+  --chalk-frame-a: #B2974B;
+  --chalk-frame-b: #7F6A35;
+  --chalk-trim: #e5d27a;
+  --chalk-edge: #3E2E1A;
+
 }
 
 .toast-appearance {

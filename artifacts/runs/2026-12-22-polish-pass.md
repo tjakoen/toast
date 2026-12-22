@@ -14,6 +14,11 @@
 - **Boards as focal point:** enlarged the host chalkboard from 46-52% to 68% of the room
   width and moved it up slightly; slate text now scales up with the board and stays clear of
   the arena toasts.
+- **Chalk readability:** removed the heavy SVG chalk displacement filter from the host slate, brightened
+  chalk and dim colours, and used a subtle dark offset shadow instead, so letters stay crisp.
+- **Themed fullscreen:** fullscreen board surface, wooden frame, trim, edge and the Full screen /
+  Exit button now use theme tokens with dedicated Christmas, Halloween, Valentines, Easter and
+  base oven palettes; fullscreen padding and font scaling were rebalanced.
 - **Town seasonal placement:** reduced and raised Valentine/Easter bunting so it sits on the
   roofline instead of covering the Town Hall sign; moved the big holiday arches off the spawn
   path; removed accessory props from the path; resized balloons; moved the animated market scales

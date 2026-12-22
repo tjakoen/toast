@@ -4,7 +4,7 @@
    reads tokens, so a season re-skins the room the way it re-skins the town. */
 
 body.has-arena {
-  --chalk: #EEF1E6; --chalk-dim: #C4CDB8; --chalk-faint: #93A18C;
+  --chalk: #F8F5EA; --chalk-dim: #DCE4D2; --chalk-faint: #B4C1A4;
   --slate-a: #34503F; --slate-b: #2A4234;
   background-color: #C99A62;
 }
@@ -54,7 +54,7 @@ body.has-arena .stage {
 body.has-arena .stage h1, body.has-arena .stage h2, body.has-arena .stage h3 {
   font-family: Redaction, "Chalkboard SE", "Comic Sans MS", Georgia, serif;
   color: var(--chalk);
-  text-shadow: 0 0 1px rgb(255 255 255 / 0.6), 0 0 8px rgb(255 255 255 / 0.12);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
   letter-spacing: 0.01em;
 }
 body.has-arena .stage p, body.has-arena .stage li { color: var(--chalk); }
@@ -315,7 +315,7 @@ body.has-arena[data-role="host"] .stage {
   position: fixed; z-index: 3;
   left: var(--slate-l); top: var(--slate-t); width: var(--slate-w); height: var(--slate-h);
   max-width: none; aspect-ratio: auto; margin: 0; box-sizing: border-box; overflow: hidden;
-  border: 0; border-image: none; background: none; box-shadow: none; filter: url(#chalk); transform: none;
+  border: 0; border-image: none; background: none; box-shadow: none; filter: none; transform: none;
   padding: calc(var(--slate-w) * 0.03) calc(var(--slate-w) * 0.035) calc(var(--slate-w) * 0.045);
   font-size: 1rem;
   gap: 0.3rem; align-content: safe center;
@@ -361,15 +361,25 @@ body.has-arena[data-role="host"] .stage:has(.bars) .take { font-size: 2.3rem; }
 /* Full screen board: the slate grows to fill the screen inside a wooden frame, chalk scaled to match. */
 body.has-arena[data-role="host"] .fsbtn {
   position: fixed; right: 14px; top: 112px; z-index: 70; cursor: pointer; pointer-events: auto;
-  font: 400 1.05rem Redaction, Georgia, serif; color: #FBEFD2; padding: 4px 12px; border-radius: 8px;
-  background: linear-gradient(#8A5A32, #5E3A1E); border: 2px solid #3E2414; box-shadow: 0 2px 0 #3E2414;
+  font: 400 1.05rem Redaction, Georgia, serif; color: #FBEFD2; padding: 5px 13px; border-radius: 8px;
+  background: linear-gradient(var(--chalk-frame-a), var(--chalk-frame-b));
+  border: 2px solid var(--chalk-edge);
+  box-shadow: 0 2px 0 var(--chalk-edge), inset 0 0 0 1px var(--chalk-trim);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
 }
-body.has-arena[data-role="host"] .fsbtn:hover { filter: brightness(1.12); }
+body.has-arena[data-role="host"] .fsbtn:hover { filter: brightness(1.1); }
 html:has(body.board-full) { font-size: calc(96vw / 36 * var(--fit, 1)); }
 body.board-full[data-role="host"] .stage {
   left: 2vw; top: 3vh; width: 96vw; height: 94vh; z-index: 60;
-  background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.07), transparent 60%), linear-gradient(180deg, #34503F, #2A4234);
-  border: 14px solid #7A4A25; border-radius: 10px; box-shadow: 0 0 0 4px #3E2414, 0 20px 60px rgb(0 0 0 / 0.6); filter: none;
+  padding: clamp(22px, 3vw, 56px) clamp(26px, 4vw, 72px);
+  background:
+    radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / 0.07), transparent 60%),
+    linear-gradient(180deg, var(--chalk-board-a), var(--chalk-board-b));
+  border: 14px solid var(--chalk-frame-a);
+  border-image: linear-gradient(180deg, var(--chalk-frame-a), var(--chalk-frame-b)) 1;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / 0.35), inset 0 0 60px rgb(0 0 0 / 0.35), 0 0 0 4px var(--chalk-edge), 0 20px 60px rgb(0 0 0 / 0.6);
+  filter: none;
 }
 body.board-full[data-role="host"] .stage .take { font-size: 3.4rem; }
 body.board-full[data-role="host"] .stage .bar, body.board-full[data-role="host"] .stage .bar * { font-size: 1.9rem; }

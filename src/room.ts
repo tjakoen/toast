@@ -5,7 +5,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk,
+  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, THEMES, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk,
   type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme,
 } from './room-state.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
@@ -140,8 +140,8 @@ function parse(raw: string): Msg {
   if (m.t === 'kick' && typeof m.id === 'string' && VALID_PID.test(m.id)) {
     return { t: 'kick', id: m.id };
   }
-  if (m.t === 'set_theme' && (m.theme === 'oven' || m.theme === 'christmas' || m.theme === 'halloween')) {
-    return { t: 'set_theme', theme: m.theme };
+  if (m.t === 'set_theme' && typeof m.theme === 'string' && (THEMES as readonly string[]).includes(m.theme)) {
+    return { t: 'set_theme', theme: m.theme as RoomTheme };
   }
   // Generic game protocol. A new game adds a module; this parser never changes.
   if (m.t === 'start_game') {
@@ -541,7 +541,7 @@ export class RoomDO extends DurableObject<Env> {
       }
       const existing = this.state ?? await this.ctx.storage.get<RoomState>('state');
       if (existing) return new Response('Room already exists', { status: 409 });
-      const initial = createRoom(code, hostKey);
+      const initial = createRoom(code, hostKey, Date.now());
       this.state = initial;
       await this.ctx.storage.put('state', initial);
       return new Response(null, { status: 204 });

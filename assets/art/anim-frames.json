@@ -23,5 +23,55 @@
   "w": 421,
   "h": 460,
   "frames": 4
+ },
+ "season-xmas-lantern-strip": {
+  "w": 260.0,
+  "h": 306,
+  "frames": 3
+ },
+ "season-xmas-sign-strip": {
+  "w": 260.0,
+  "h": 265,
+  "frames": 3
+ },
+ "season-xmas-candy-strip": {
+  "w": 260.0,
+  "h": 253,
+  "frames": 3
+ },
+ "season-hall-lantern-strip": {
+  "w": 258.0,
+  "h": 306,
+  "frames": 3
+ },
+ "season-hall-sign-strip": {
+  "w": 260.0,
+  "h": 269,
+  "frames": 3
+ },
+ "season-hall-stake-strip": {
+  "w": 260.0,
+  "h": 252,
+  "frames": 3
+ },
+ "flag-christmas-cream-strip": {
+  "w": 300.0,
+  "h": 348,
+  "frames": 3
+ },
+ "flag-christmas-red-strip": {
+  "w": 300.0,
+  "h": 328,
+  "frames": 3
+ },
+ "flag-halloween-pumpkin-strip": {
+  "w": 300.0,
+  "h": 348,
+  "frames": 3
+ },
+ "flag-halloween-ghost-strip": {
+  "w": 300.0,
+  "h": 328,
+  "frames": 3
  }
 }

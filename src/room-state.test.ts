@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ELECTION_SECONDS, ESTIMATE_ROUND_RANGE, PHASE_SECONDS, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceEstimate, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureEstimate, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreEstimate, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startEstimate, startTrivia, submitEstimate, voteHost } from './room-state.ts';
+import { ELECTION_SECONDS, ESTIMATE_ROUND_RANGE, PHASE_SECONDS, ROUND_RANGE, THEMES, TRIVIA_ROUND_RANGE, advanceEstimate, defaultThemeForDate, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureEstimate, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreEstimate, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startEstimate, startTrivia, submitEstimate, voteHost } from './room-state.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
@@ -1195,5 +1195,30 @@ describe('Estimate It', () => {
     }
     expect(s.phase).toBe('town');
     expect(seen.size).toBe(ESTIMATE_ROUND_RANGE.max);
+  });
+});
+
+
+describe('seasonal defaults by month', () => {
+  test('February is Valentines, April Easter, October Halloween, December Christmas and other months the base room', () => {
+    expect(THEMES).toEqual(['oven', 'valentines', 'easter', 'halloween', 'christmas']);
+    const at = (month: number, day = 15) => Date.UTC(2026, month, day);
+    expect(defaultThemeForDate(at(1))).toBe('valentines');
+    expect(defaultThemeForDate(at(3))).toBe('easter');
+    expect(defaultThemeForDate(at(9))).toBe('halloween');
+    expect(defaultThemeForDate(at(11))).toBe('christmas');
+    for (const month of [0, 2, 4, 5, 6, 7, 8, 10]) expect(defaultThemeForDate(at(month))).toBe('oven');
+    expect(createRoom('NEW', null, at(1)).theme).toBe('valentines');
+    expect(createRoom('NEW', null, at(3)).theme).toBe('easter');
+    expect(createRoom('NEW', null, at(9)).theme).toBe('halloween');
+    expect(createRoom('NEW', null, at(11)).theme).toBe('christmas');
+    expect(createRoom('NEW').theme).toBe('oven');
+    expect(hydrate(createRoom('NEW', null, at(1))).theme).toBe('valentines');
+  });
+  test('each seasonal theme changes the room theme', () => {
+    for (const theme of THEMES) {
+      const s = setRoomTheme(room('Ana'), HOST, theme);
+      expect(s.theme).toBe(theme);
+    }
   });
 });

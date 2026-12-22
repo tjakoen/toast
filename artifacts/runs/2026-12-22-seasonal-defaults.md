@@ -1,0 +1,36 @@
+# Seasonal defaults and town sheets, 2026-12-22
+
+Decision record: `design/decisions/0024-seasonal-defaults-and-sheets.md`.
+
+## What changed
+
+- Added five room themes: `oven`, `valentines`, `easter`, `halloween`, `christmas`, with
+  labels, banner accents, token overrides and room-kit grades for Valentine and Easter.
+- Monthly defaults for newly created rooms: February `valentines`, April `easter`,
+  October `halloween`, December `christmas`, other months `oven`. `createRoom` accepts a
+  timestamp and the Durable Object passes `Date.now()` on room creation.
+- Added seasonal town layers for all four seasons in `tools/town/season.py`, with distinct
+  ground colours, tints, particle effects and props.
+- Added `tools/art/cut-seasonal.py` (`bun run art:seasonal`) and cut 12 supplied sheets into
+  50+ town sprites and four three-frame flag strips plus six three-frame hanging strips.
+- Wired painted seasonal forests and side strips, building flags, hanging lanterns/signs/
+  candy and witch strips, clouds, snowflakes/holly/leaves, rocks, Valentine props and Easter
+  props into the generated town scene.
+- Updated docs (`docs/seasons.md`, `docs/art-prompts.md`, `docs/HANDOFF.md`, `CLAUDE.md`),
+  tests, and the screen tour now captures all four seasonal towns (44 screens).
+
+## Gates
+
+- `bun run check`: clean
+- `bun run test`: 338 pass, 0 fail
+- `bun run test:integration`: 15 pass, 0 fail
+- `bun run a11y`: all 10 audited screens pass
+- `bun run screens`: 44 screens, 0 findings (Valentine, Easter, Halloween and Christmas towns)
+- `bun run e2e:trivia`, `e2e:estimate`, `e2e:town`, `e2e:game`: passed (run in sequence)
+
+## Notes
+
+- Valentine and Easter room themes use the day room backdrops with a seasonal grade until
+  dedicated Valentine/Easter room backdrops exist.
+- Seasonal town assets are self-hosted in `public/art/`; the source sheets are in
+  `assets/art/sheets/seasonal-*.png`.

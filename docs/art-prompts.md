@@ -187,3 +187,8 @@ The town now moves: the oven puffs, the fountain sprays, trees sway, bunting flu
 | forest-edge-left, forest-edge-right | A dense painted forest edge seen from the town side, a vertical strip 600 wide by 1500 tall, with irregular tree heights, a few clearings, undergrowth at the base and no straight lines. It must tile vertically. |
 | forest-edge-top | The same forest seen as a horizontal strip 2400 wide by 500 tall, deeper trees fading to haze at the top. It must tile horizontally. |
 | cliff-rock | A grey mossy rock outcrop with ferns, three sizes, to break up the town border. |
+
+
+## Seasonal town sheets
+
+The extra seasonal town sheets live in assets/art/sheets/ as seasonal-*.png and are cut by tools/art/cut-seasonal.py. They cover Christmas and Halloween weather, hanging street props and flags, painted forest top/side strips, plus Valentine and Easter prop sheets for the monthly defaults.

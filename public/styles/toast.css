@@ -94,6 +94,22 @@
   --color-accent-contrast: #fff8e8;
 }
 
+:root[data-theme="toast"]:has([data-room-theme="valentines"]) {
+  --toast-ambient: #8e3f52;
+  --toast-trim: #d6a1a8;
+  --color-accent: #c2435d;
+  --color-accent-hover: #a7364e;
+  --color-accent-contrast: #fff8e8;
+}
+
+:root[data-theme="toast"]:has([data-room-theme="easter"]) {
+  --toast-ambient: #6f8f5a;
+  --toast-trim: #d9c77a;
+  --color-accent: #6d8a3a;
+  --color-accent-hover: #58722d;
+  --color-accent-contrast: #fff8e8;
+}
+
 .toast-appearance {
   display: flex;
   align-items: center;

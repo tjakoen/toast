@@ -1,5 +1,5 @@
 {
-  "code": "TZGD",
+  "code": "BZTV",
   "shots": [
     "01-landing",
     "02-avatar-builder",
@@ -8,9 +8,12 @@
     "05-host-town",
     "06-phone-town",
     "07-phone-town-small",
+    "08-host-town-valentines",
+    "09-phone-town-valentines",
+    "08-host-town-easter",
+    "08-host-town-halloween",
     "08-host-town-christmas",
     "09-phone-town-christmas",
-    "08-host-town-halloween",
     "10-host-town-tablet-landscape",
     "10-host-town-tablet-portrait",
     "10-host-town-ultrawide",

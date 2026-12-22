@@ -51,6 +51,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
   Truths); arena items are painted jam and butter sprites.
 - The library, windmill and bakery backdrops are painted day, Halloween and Christmas sets
   with the same composition and room-kit fixtures; the interactive stations sit over them.
+- Seasonal defaults are month-based: February valentines, April easter, October halloween,
+  December christmas, other months oven (see docs/seasons.md).
 
 ## Tools that exist
 

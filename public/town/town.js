@@ -139,6 +139,7 @@
     return box;
   }
 
+  const SEASONS = ['valentines', 'easter', 'halloween', 'christmas'];
   function seasonHat() {
     return season === 'christmas' ? 'santa' : season === 'halloween' ? 'witch' : '';
   }
@@ -304,7 +305,7 @@
     const prevLead = leadGame;
     phase = s.phase;
     const t = query.get('season');
-    const next = t === 'halloween' || t === 'christmas' ? t : s.theme === 'oven' ? '' : s.theme;
+    const next = t && SEASONS.includes(t) ? t : s.theme === 'oven' ? '' : s.theme;
     if (next !== season) {
       season = next;
       if (season) stage.dataset.season = season; else delete stage.dataset.season;

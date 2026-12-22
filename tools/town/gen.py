@@ -23,10 +23,12 @@ def bb(n, x, y, w, extra='', cls='', inner='', lift=0, style=''):
 
 ANIM = json.load(open(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json')) else {}
 
-def sheet(name, w, style='', delay=0.0):
-    """A four-frame strip played by CSS steps(): flags, lanterns and windsocks. w is the world width of one frame."""
-    f = ANIM[name]; h = w * f['h'] / f['w']
-    return f'<i class="frm" style="width:{w:.0f}px;height:{h:.0f}px;background-image:url({U(name)});animation-delay:{-delay:.2f}s;{style}"></i>'
+def sheet(name, w, style='', delay=0.0, cls=''):
+    """A frame strip played by CSS steps(): flags, lanterns, windsocks and seasonal hangers."""
+    f = ANIM[name]; h = w * f['h'] / f['w']; frames = f.get('frames', 4)
+    return (f'<i class="frm {cls}" style="width:{w:.0f}px;height:{h:.0f}px;background-image:url({U(name)});'
+            f'background-size:{frames * 100}% 100%;animation:frames 1.4s steps({frames},jump-none) infinite;'
+            f'animation-delay:{-delay:.2f}s;{style}"></i>')
 
 def stand(name, x, y, w, delay=0.0):
     """An animated strip standing on the ground at (x, y)."""
@@ -37,10 +39,20 @@ def stand(name, x, y, w, delay=0.0):
 FLAGS = {'townhall': ('flag-cream-strip', .50, 62), 'library': ('flag-red-strip', .74, 46), 'postoffice': ('flag-red-strip', .44, 46),
          'icing': ('flag-cream-strip', .69, 46), 'crumbclub': ('flag-red-strip', .51, 44), 'bandstand': ('flag-cream-strip', .49, 46),
          'toastie-hall': ('flag-red-strip', .50, 56), 'windmill-body': ('flag-cream-strip', .51, 40), 'silo': ('flag-red-strip', .31, 36)}
+SEASON_FLAGS = {
+    'christmas': {'flag-cream-strip': 'flag-christmas-cream-strip', 'flag-red-strip': 'flag-christmas-red-strip'},
+    'halloween': {'flag-cream-strip': 'flag-halloween-pumpkin-strip', 'flag-red-strip': 'flag-halloween-ghost-strip'},
+}
 def flag_for(n):
     if n not in FLAGS: return ''
     strip, ax, w = FLAGS[n]
-    return sheet(strip, w, f'left:{ax * 100:.0f}%;bottom:calc(100% - 4px);margin-left:-{w * .09:.0f}px;', delay=(len(n) % 5) * .27)
+    style = f'left:{ax * 100:.0f}%;bottom:calc(100% - 4px);margin-left:-{w * .09:.0f}px;'
+    out = sheet(strip, w, style, delay=(len(n) % 5) * .27, cls='fl-base')
+    for season, mapping in SEASON_FLAGS.items():
+        alt = mapping.get(strip)
+        if alt:
+            out += sheet(alt, w, style, delay=(len(n) % 5) * .27, cls=f'fl-sea fl-{season}')
+    return out
 
 PLQ = {  # cx, cy, width as fractions of the sprite
     'windmill': (.52, .94, .49), 'library': (.5, .31, .33), 'townhall': (.5, .43, .35), 'postoffice': (.43, .26, .47),
@@ -181,14 +193,25 @@ def apron():
     cx = WW / 2
     # The forest rows below sit in front of the sky. The old CSS hills behind them are gone: three huge rounded divs peeked out above the trees and showed as a hard pale rectangle.
     # the painted forest: a deep row behind a near row to the north, a low row to the south, and an edge strip down each side
+    def forest_top(x, y, w, cls='apron-tree', far='', style=''):
+        sw, sh = size('forest-top'); h = w * sh / sw
+        alts = (f'<img class="forest-alt xmas" src="{U("forest-top-christmas")}" alt="" draggable="false" loading="lazy" decoding="async">'
+                f'<img class="forest-alt hall" src="{U("forest-top-halloween")}" alt="" draggable="false" loading="lazy" decoding="async">')
+        return (f'<div class="bb {cls} has-season-forest{far}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:0px;{style}">'
+                f'<img class="forest-base" src="{U("forest-top")}" alt="" draggable="false" loading="eager" decoding="async">{alts}</div>')
     for y, far, fw, dx0 in [(-360, ' far', 2700, 0), (-30, '', 2400, 0)]:
         for k in (-1, 0, 1):
-            o += bb('forest-top', cx + k * (fw - 340), y, fw, cls='apron-tree' + far)
+            o += forest_top(cx + k * (fw - 340), y, fw, cls='apron-tree', far=far)
     for k in (-2, -1, 0, 1, 2):
-        o += bb('forest-top', cx + k * 1440, WD + 760, 1500, cls='apron-tree', style='filter:brightness(.97);')
+        o += forest_top(cx + k * 1440, WD + 760, 1500, cls='apron-tree', style='filter:brightness(.97);')
     for i, y in enumerate((330, 640, 950, 1260, 1570)):
-        o += bb('forest-patch', -620 - (i % 2) * 150, y, 1200, cls='apron-tree')
-        o += bb('forest-patch', WW + 620 + (i % 2) * 150, y, 1200, cls='apron-tree')
+        o += bb('forest-patch', -620 - (i % 2) * 150, y, 1200, cls='apron-tree side-patch')
+        o += bb('forest-patch', WW + 620 + (i % 2) * 150, y, 1200, cls='apron-tree side-patch')
+    # seasonal forest edges, painted for the holidays
+    for side, x, flip in (('left', -500, ''), ('right', WW + 500, ' flipx')):
+        o += (f'<div class="bb forest-side-sea{flip}" style="left:{x}px;top:1780px;width:1000px;height:1830px;--lift:0px">'
+              f'<img class="fs-sea xmas" src="{U("forest-side-christmas")}" alt="" draggable="false" loading="lazy" decoding="async">'
+              f'<img class="fs-sea hall" src="{U("forest-side-halloween")}" alt="" draggable="false" loading="lazy" decoding="async"></div>')
     return o
 
 # ---------------- scene ----------------
@@ -280,9 +303,23 @@ HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;heig
                 for (x, y, k, t, lift) in [(1240, 650, 'A', 'Sit', 64), (1300, 1230, 'A', 'Swing', 200), (1930, 700, 'A', 'Feed ducks', 30), (1250, 1010, 'Y', 'Ride', 0)])
 
 SHEET_CSS = '''
-.frm{position:absolute;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;pointer-events:none;animation:frames 1.4s steps(4,jump-none) infinite}
+.frm{position:absolute;display:block;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;pointer-events:none;animation:frames 1.4s steps(4,jump-none) infinite}
 @keyframes frames{to{background-position:100% 0}}
 .flipx>img{transform:scaleX(-1)}
+.frm.fl-sea{display:none}
+.forest-alt,.fs-sea{position:absolute;inset:0;display:none}
+.forest-base{display:block}
+.forest-side-sea{display:none}
+.stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .forest-base{display:none}
+.stage[data-season="christmas"] .fl-xmas{display:block}
+.stage[data-season="christmas"] .forest-alt.xmas,.stage[data-season="christmas"] .fs-sea.xmas{display:block}
+.stage[data-season="christmas"] .forest-side-sea{display:block}
+.stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .forest-base{display:none}
+.stage[data-season="halloween"] .fl-hall{display:block}
+.stage[data-season="halloween"] .forest-alt.hall,.stage[data-season="halloween"] .fs-sea.hall{display:block}
+.stage[data-season="halloween"] .forest-side-sea{display:block}
+.stage[data-season="christmas"] .side-patch,.stage[data-season="halloween"] .side-patch{display:none}
+.stage[data-season="christmas"] .forest-side-sea .fs-sea,.stage[data-season="halloween"] .forest-side-sea .fs-sea{filter:none}
 @media (prefers-reduced-motion: reduce){.frm{animation:none}}
 '''
 CSS = f'''
@@ -439,7 +476,7 @@ LOADER_HTML = f'''<div class="loader" role="status" aria-live="polite"><img clas
 PRELOAD_JS = """<script>
 (() => {
   const stage = document.querySelector('.stage'); document.documentElement.classList.add('js');
-  const season = new URLSearchParams(location.search).get('season'); if (season === 'halloween' || season === 'christmas') stage.dataset.season = season;
+  const season = new URLSearchParams(location.search).get('season'); if (season === 'halloween' || season === 'christmas' || season === 'valentines' || season === 'easter') stage.dataset.season = season;
   const loader = stage.querySelector('.loader'), fill = loader.querySelector('.fill');
   const urls = new Set([...stage.querySelectorAll('img')].filter(i => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; }).map(i => i.currentSrc || i.src));
   for (const el of stage.querySelectorAll('.plq')) { const m = getComputedStyle(el).borderImageSource.match(/url\\("?(.*?)"?\\)/); if (m) urls.add(m[1]); }

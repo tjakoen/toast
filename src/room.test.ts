@@ -45,6 +45,7 @@ mock.module('cloudflare:workers', () => ({
 }));
 
 const { RoomDO } = await import('./room.ts');
+const { defaultThemeForDate } = await import('./room-state.ts');
 const worker = (await import('./worker.ts')).default;
 
 const HOST_KEY = 'host-key-0123456789abcdef';
@@ -141,7 +142,17 @@ describe('the host screen', () => {
     const stranger = await connect('host');
     await say(stranger, { t: 'set_theme', theme: 'christmas' });
     expect(stranger.last('toast-error')).toBeDefined();
-    expect((await stored()).theme).toBe('oven');
+    expect((await stored()).theme).toBe(defaultThemeForDate(Date.now()));
+  });
+  test('the host can choose the new seasonal themes, and a new room starts on the month default', async () => {
+    const h = await host();
+    const p = await player('Ana', 'ana');
+    await say(h, { t: 'set_theme', theme: 'valentines' });
+    expect((await stored()).theme).toBe('valentines');
+    expect(p.last('data-room-theme="valentines"')).toBeDefined();
+    await say(h, { t: 'set_theme', theme: 'easter' });
+    expect((await stored()).theme).toBe('easter');
+    expect((await stored()).phase).toBe('town');
   });
   test('the host sets the theme and every screen hears it', async () => {
     const h = await host();

@@ -92,11 +92,12 @@ try {
   await snap(phones[0]!, '06-phone-town');
   await snap(phones[1]!, '07-phone-town-small');
 
-  for (const theme of ['christmas', 'halloween']) {
+  for (const theme of ['valentines', 'easter', 'halloween', 'christmas']) {
     await host.getByLabel('Room theme').selectOption(theme);
     await host.waitForTimeout(3500);
     await snap(host, `08-host-town-${theme}`);
     if (theme === 'christmas') await snap(phones[0]!, '09-phone-town-christmas');
+    if (theme === 'valentines') await snap(phones[0]!, '09-phone-town-valentines');
   }
   await host.getByLabel('Room theme').selectOption(process.env.THEME ?? 'oven');
   await host.waitForTimeout(1500);

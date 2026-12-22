@@ -86,7 +86,18 @@ export interface Bump { playerId: string; at: number }
 
 export type Phase = 'town' | 'lobby' | 'prompt' | 'answer' | 'reveal' | 'score';
 export type HotTakesMode = 'classic' | 'split';
-export type RoomTheme = 'oven' | 'christmas' | 'halloween';
+export type RoomTheme = 'oven' | 'valentines' | 'easter' | 'halloween' | 'christmas';
+export const THEMES: readonly RoomTheme[] = ['oven', 'valentines', 'easter', 'halloween', 'christmas'];
+export const THEME_LABELS: Record<RoomTheme, string> = {
+  oven: 'The Oven', valentines: 'Valentines', easter: 'Easter', halloween: 'Halloween', christmas: 'Christmas',
+};
+/** The seasonal defaults by month, using the JavaScript Date month index (0 = January). */
+export const SEASON_BY_MONTH: Partial<Record<number, RoomTheme>> = {
+  1: 'valentines', 3: 'easter', 9: 'halloween', 11: 'christmas',
+};
+export function defaultThemeForDate(now: number): RoomTheme {
+  return SEASON_BY_MONTH[new Date(now).getMonth()] ?? 'oven';
+}
 export type Vote = 'agree' | 'disagree';
 
 export interface HotTakesTake { id: string; text: string; authorId: string | null }
@@ -209,9 +220,9 @@ export interface Election {
   endsAt: number;
 }
 
-export function createRoom(code: string, hostKey: string | null = null): RoomState {
+export function createRoom(code: string, hostKey: string | null = null, now?: number): RoomState {
   return {
-    code, theme: 'oven', hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
+    code, theme: now === undefined ? 'oven' : defaultThemeForDate(now), hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     gameStates: {}, roomId: 'bakery',
     counter: 0, lastBump: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null, electionDueAt: null,
     autoAdvance: true, phaseEndsAt: null, autoReveal: false,

@@ -45,6 +45,7 @@ bun run a11y       # axe-core audit of the main pages, town and Trivia screens
 bun run pantry     # PANTRY cockpit on :4400 (plans, docs, design)
 bun run plans      # proof check, lints the plans
 bun run town       # regenerate public/town (prototype pages and the live town-scene) from tools/town
+bun run art:seasonal # recut seasonal town sheets into public/art
 bun run e2e:town  # host plus 2 phones play the whole town loop: walk, vote, game, back to town
 bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 ```
@@ -71,7 +72,7 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 | A rule in room-state.ts | its test, and design/requirements.yaml if a requirement moves |
 | A building or vote circle | src/town-map.json (circle and footprint), then bun run town |
 | The art | run tools/art/asset-check.py, then bun run town; note new sprites in docs/art-prompts.md; a changed building also needs tools/art/snow-roof.py <name> |
-| A season prop or season color | tools/town/season.py, then bun run town; preview with ?season=halloween or ?season=christmas on the town pages |
+| A season prop, color or monthly default | tools/town/season.py and/or tools/art/cut-seasonal.py, then bun run town; monthly defaults live in src/room-state.ts; preview with ?season=valentines, ?season=easter, ?season=halloween or ?season=christmas |
 | A game's players, teams or host controls | src/games.ts, then bun run games:doc |
 | A milestone's scope | its plan file in plans/ and PLAN.md |
 

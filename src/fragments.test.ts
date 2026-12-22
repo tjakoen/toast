@@ -336,6 +336,7 @@ describe('the host theme picker', () => {
     const html = hostStage(state);
     expect(html).toContain('name="theme" onchange="this.form.requestSubmit()"');
     expect(html).toContain('Apply theme');
+    for (const label of ['The Oven', 'Valentines', 'Easter', 'Halloween', 'Christmas']) expect(html).toContain(`>${label}</option>`);
   });
 });
 

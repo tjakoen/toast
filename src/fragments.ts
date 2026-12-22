@@ -8,7 +8,7 @@ import { arenaOpen, bodyOf, stunned } from './arena.ts';
 import { CATALOG, PLAYABLE_CATALOG, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
 import { roomInfoForState, sceneForState } from './rooms.ts';
-import { PLAYABLE, RINGS, electionTally, leader, playerOf, tally, type Player, type RoomState } from './room-state.ts';
+import { PLAYABLE, RINGS, THEMES, THEME_LABELS, electionTally, leader, playerOf, tally, type Player, type RoomState } from './room-state.ts';
 import { VIEWS } from './views/index.ts';
 import {
   advanceForm, autoForm, chalkSetup, esc, fmtPoints, seatList, seatMascot, sessionPodium, winnerLine,
@@ -158,9 +158,7 @@ export function hostStage(state: RoomState): string {
     <form ws-send class="theme-form">
       <input type="hidden" name="t" value="set_theme">
       <label>Room theme <select name="theme" onchange="this.form.requestSubmit()">
-        <option value="oven"${state.theme === 'oven' ? ' selected' : ''}>The Oven</option>
-        <option value="christmas"${state.theme === 'christmas' ? ' selected' : ''}>Christmas</option>
-        <option value="halloween"${state.theme === 'halloween' ? ' selected' : ''}>Halloween</option>
+        ${THEMES.map((t) => `<option value="${t}"${state.theme === t ? ' selected' : ''}>${esc(THEME_LABELS[t])}</option>`).join('')}
       </select></label>
       <button type="submit">Apply theme</button>
     </form>

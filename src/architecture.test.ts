@@ -9,8 +9,10 @@ import { ROOM_FOR_GAME, ROOM_INFO, ROOMS, roomIdForGame, sceneForState } from '.
 import { HOT_TAKES_PACK_LIST } from './hot-takes.ts';
 import { TRIVIA_PACK_LIST } from './trivia.ts';
 import { ESTIMATE_PACK_LIST } from './estimate.ts';
+import { CATEGORY_CLASH_PACK_LIST, clashClueOrder } from './category-clash.ts';
+import { STACK_TRACE_PACK_LIST } from './stack-trace.ts';
 import { packChoices } from './packs.ts';
-import { advanceHotTakes, advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate } from './room-state.ts';
+import { advanceHotTakes, advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate, startCategoryClash, advanceCategoryClash, answerCategoryClash, startStackTrace, advanceStackTrace, answerStackTrace } from './room-state.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -44,17 +46,31 @@ describe('module architecture', () => {
     expect(packChoices('hot-takes').map((p) => p.id)).toEqual(HOT_TAKES_PACK_LIST.map((p) => p.id));
     expect(packChoices('trivia').map((p) => p.id)).toEqual(TRIVIA_PACK_LIST.map((p) => p.id));
     expect(packChoices('estimate-it').map((p) => p.id)).toEqual(ESTIMATE_PACK_LIST.map((p) => p.id));
-    for (const list of [HOT_TAKES_PACK_LIST, TRIVIA_PACK_LIST, ESTIMATE_PACK_LIST]) {
+    expect(packChoices('category-clash').map((p) => p.id)).toEqual(CATEGORY_CLASH_PACK_LIST.map((p) => p.id));
+    expect(packChoices('stack-trace').map((p) => p.id)).toEqual(STACK_TRACE_PACK_LIST.map((p) => p.id));
+    for (const list of [HOT_TAKES_PACK_LIST, TRIVIA_PACK_LIST, ESTIMATE_PACK_LIST, STACK_TRACE_PACK_LIST]) {
       expect(list.length).toBeGreaterThanOrEqual(2);
       for (const pack of list) {
         expect(pack.items.length).toBeGreaterThanOrEqual(12);
         expect(new Set(pack.items.map((i) => i.id)).size).toBe(pack.items.length);
       }
     }
+    for (const pack of CATEGORY_CLASH_PACK_LIST) {
+      expect(pack.categories.length).toBeGreaterThanOrEqual(3);
+      expect(clashClueOrder(pack).length).toBeGreaterThanOrEqual(12);
+      expect(new Set(clashClueOrder(pack).map((c) => c.id)).size).toBe(clashClueOrder(pack).length);
+    }
     for (const q of TRIVIA_PACK_LIST.flatMap((p) => p.items)) {
       expect(q.options).toHaveLength(4);
       expect(q.answer).toBeGreaterThanOrEqual(0);
       expect(q.answer).toBeLessThanOrEqual(3);
+    }
+    for (const q of STACK_TRACE_PACK_LIST.flatMap((p) => p.items)) {
+      expect(q.options).toHaveLength(4);
+      expect(q.answer).toBeGreaterThanOrEqual(0);
+      expect(q.answer).toBeLessThanOrEqual(3);
+      expect(q.prompt.length).toBeGreaterThan(5);
+      expect(q.code.length).toBeGreaterThan(5);
     }
   });
 
@@ -81,6 +97,11 @@ describe('module architecture', () => {
     expect(triv.trivia!.pack).toBe('spicy');
     let est = configureEstimate(startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 }), HOST, { pack: 'spicy' });
     expect(est.estimate!.pack).toBe('spicy');
+    let clash = configureGame(startCategoryClash(room('Ana', 'Ben', 'Cy', 'Dee'), HOST, { rounds: 3 }), HOST, 'category-clash', { pack: 'spicy', wagers: false });
+    expect((clash.gameStates!['category-clash'] as { pack?: string; wagers: boolean }).pack).toBe('spicy');
+    expect((clash.gameStates!['category-clash'] as { pack?: string; wagers: boolean }).wagers).toBe(false);
+    let trace = configureGame(startStackTrace(room('Ana', 'Ben'), HOST, { rounds: 3 }), HOST, 'stack-trace', { pack: 'spicy' });
+    expect((trace.gameStates!['stack-trace'] as { pack?: string }).pack).toBe('spicy');
   });
 });
 
@@ -252,16 +273,53 @@ describe('gameplay engine polish', () => {
     }
     expect(est.phase).toBe('town');
     expect(est.sessionGames).toHaveLength(1);
+    // Category Clash
+    let clash = startCategoryClash(room('Ana', 'Ben', 'Cy', 'Dee'), HOST, { rounds: 3, wagers: false });
+    clash = advanceCategoryClash(clash, HOST);
+    for (let r = 1; r <= 3; r++) {
+      const clue = (clash.gameStates!['category-clash'] as { clue: { answer: string }; serial: number }).clue;
+      const serial = (clash.gameStates!['category-clash'] as { serial: number }).serial;
+      clash = advanceCategoryClash(clash, HOST);
+      clash = actGame(clash, 'ana', { action: 'answer', text: clue.answer, round: r, serial }, 1000)!;
+      clash = actGame(clash, 'ben', { action: 'answer', text: clue.answer, round: r, serial }, 1100)!;
+      clash = actGame(clash, 'cy', { action: 'answer', text: 'nope', round: r, serial }, 1200)!;
+      clash = actGame(clash, 'dee', { action: 'answer', text: 'nope', round: r, serial }, 1300)!;
+      clash = advanceCategoryClash(clash, HOST);
+      clash = advanceCategoryClash(clash, HOST);
+      clash = advanceCategoryClash(clash, HOST);
+    }
+    expect(clash.phase).toBe('town');
+    expect(clash.sessionGames).toHaveLength(1);
+    // Name That Stack Trace
+    let trace = startStackTrace(room('Ana', 'Ben'), HOST, { rounds: 3 });
+    trace = advanceStackTrace(trace, HOST);
+    for (let r = 1; r <= 3; r++) {
+      const q = (trace.gameStates!['stack-trace'] as { question: { answer: number }; serial: number }).question;
+      const serial = (trace.gameStates!['stack-trace'] as { serial: number }).serial;
+      trace = advanceStackTrace(trace, HOST);
+      trace = actGame(trace, 'ana', { action: 'answer', choice: q.answer, round: r, serial }, 1000)!;
+      trace = actGame(trace, 'ben', { action: 'answer', choice: (q.answer + 1) % 4, round: r, serial }, 1000)!;
+      trace = advanceStackTrace(trace, HOST);
+      trace = advanceStackTrace(trace, HOST);
+      trace = advanceStackTrace(trace, HOST);
+    }
+    expect(trace.phase).toBe('town');
+    expect(trace.sessionGames).toHaveLength(1);
   });
   test('late audience members never count as missing answers in any answer game', () => {
-    for (const id of ['hot-takes', 'trivia', 'estimate-it'] as const) {
-      let s = startGame(room('Ana', 'Ben', ...(id === 'hot-takes' ? ['Carla'] : [])), HOST, id, { rounds: 3, gameCount: 0 });
+    for (const id of ['hot-takes', 'trivia', 'estimate-it', 'category-clash', 'stack-trace'] as const) {
+      const names = ['Ana', 'Ben', ...(id === 'hot-takes' ? ['Carla'] : id === 'category-clash' ? ['Carla', 'Dee'] : [])];
+      let s = startGame(room(...names), HOST, id, { rounds: 3, gameCount: 0, ...(id === 'category-clash' ? { wagers: false } : {}) });
       s = advanceGame(s, HOST, { phase: 'lobby', round: 1, serial: activeSerial(s) }, 1000);
       s = advanceGame(s, HOST, { phase: 'prompt', round: 1, serial: activeSerial(s) }, 2000);
       s = join(s, { id: 'late', name: 'Late', avatar: '', seat: 'late-seat' }, 3000);
       expect(s.players.late!.watching).toBe(true);
-      const action = id === 'trivia' ? { action: 'answer', choice: 0 } : id === 'estimate-it' ? { action: 'estimate', value: 10 } : { action: 'vote', choice: 'agree' };
-      const players = id === 'hot-takes' ? ['ana', 'ben', 'carla'] : ['ana', 'ben'];
+      const action = id === 'trivia' || id === 'stack-trace' ? { action: 'answer', choice: 0 }
+        : id === 'estimate-it' ? { action: 'estimate', value: 10 }
+        : id === 'category-clash' ? { action: 'answer', text: 'answer' }
+        : { action: 'vote', choice: 'agree' };
+      const players = id === 'hot-takes' ? ['ana', 'ben', 'carla']
+        : id === 'category-clash' ? ['ana', 'ben', 'carla', 'dee'] : ['ana', 'ben'];
       for (const p of players) s = actGame(s, p, { ...action, round: 1, serial: activeSerial(s) }, 4000)!;
       const revealed = autoRevealForTest(s);
       expect(revealed.phase).toBe('reveal');

@@ -75,7 +75,7 @@ export function seatMascot(theme: RoomState['theme']): string {
 export function seatList(state: RoomState): string {
   const seats = Object.values(state.players);
   if (seats.length === 0) return '<p class="muted">The first toast hasn’t arrived yet.</p>';
-  return `<ul class="seat-list" aria-label="Players">${seats.map((player) =>
+  return `<ul class="seat-list" aria-label="Players" tabindex="0">${seats.map((player) =>
     `<li>${seatMascot(state.theme)}<span><strong>${esc(player.name)}</strong><small>${player.online ? (player.watching ? 'Watching' : 'Ready') : 'Disconnected'}</small></span>${player.online ? '' : `<form ws-send class="kick-form"><input type="hidden" name="t" value="kick"><input type="hidden" name="id" value="${esc(player.id)}"><button type="submit" class="kick" aria-label="Remove ${esc(player.name)}">Remove</button></form>`}</li>`,
   ).join('')}</ul>`;
 }
@@ -122,6 +122,12 @@ export function chalkSetup(state: RoomState, gameId: GameId): string {
       const picks = Array.from({ length: max - min + 1 }, (_, i) => min + i);
       return `<label>${esc(c.label)} <select name="${esc(c.key)}" onchange="this.form.requestSubmit()">
         ${picks.map((r) => `<option value="${r}"${current === r ? ' selected' : ''}>${r}</option>`).join('')}
+      </select></label>`;
+    }
+    if (c.kind === 'toggle') {
+      const current = game[c.key] === undefined ? Boolean(c.default) : Boolean(game[c.key]);
+      return `<label>${esc(c.label)} <select name="${esc(c.key)}" onchange="this.form.requestSubmit()">
+        <option value="1"${current ? ' selected' : ''}>On</option><option value="0"${current ? '' : ' selected'}>Off</option>
       </select></label>`;
     }
     return '';

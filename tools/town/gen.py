@@ -559,7 +559,7 @@ if MODE == 'live':
     for h in TOWN_MAP['hats']: U(f'hat-{h}')
     U('hat-valentines-headband'); U('hat-easter-bunny-ears')
     U('plaque-brass'); U('minimap'); U('badge'); U('bar')
-    live.build(ROOT, CH, HATS, size, SERIF, APRON + G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes', 'trivia', 'estimate-it']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta={'benches': [{'x': x, 'y': y} for (x, y, _n, _f) in BENCHES], 'pickHats': TOWN_MAP['hats']})
+    live.build(ROOT, CH, HATS, size, SERIF, APRON + G, B, "", SMOKE, TOWN_MAP['rings'], TOWN_MAP['blocks'], set(['hot-takes', 'category-clash', 'trivia', 'estimate-it', 'stack-trace']), SEASON, SEASON_FX, SEASON_CSS, CSS, LOADER_CSS, LOADER_HTML, bb, U, extra_meta={'benches': [{'x': x, 'y': y} for (x, y, _n, _f) in BENCHES], 'pickHats': TOWN_MAP['hats']})
     prev = json.load(open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json')))
     json.dump(sorted(set(prev) | USED), open(os.path.join(ROOT, 'assets', 'art', 'used-in-town.json'), 'w'), indent=1)
     print('live ok')

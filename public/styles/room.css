@@ -474,3 +474,49 @@ body.has-arena[data-role="host"] .stage:has(.chalk-setup) button:not(.vote) { fo
 .podium-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .watch-form { margin-top: 12px; }
 .watch-form button { font: inherit; }
+
+/* Category Clash: the painted category board on the host slate and the answer/wager form on phones. */
+.clash-board {
+  display: grid; grid-template-columns: repeat(var(--cats, 4), minmax(0, 1fr));
+  gap: 0.4rem; width: 100%; max-width: 920px; margin: 0.1rem auto 0.2rem;
+}
+.clash-col { display: grid; gap: 0.35rem; align-content: start; }
+.clash-cat {
+  font-family: var(--hand); font-weight: 700; font-size: 1.1em; line-height: 1.1;
+  letter-spacing: 0.05em; text-transform: uppercase; color: var(--chalk-gold);
+  min-height: 2.2em; display: grid; place-items: center; text-wrap: balance;
+}
+.clash-cell {
+  display: grid; place-items: center; min-height: 2.1em; padding: 0.2em 0.3em;
+  border: 1.5px dashed rgb(238 241 230 / 0.35); border-radius: 6px;
+  font-family: var(--hand); font-weight: 700; font-size: 1.3em; color: var(--chalk-gold);
+}
+.clash-cell.used { opacity: 0.32; border-style: dotted; text-decoration: line-through; color: var(--chalk-dim); }
+.clash-cell.current { border-style: solid; border-color: var(--chalk-gold); background: rgb(246 217 138 / 0.14); box-shadow: 0 0 14px rgb(246 217 138 / 0.25); }
+.clash-meta { margin: 0; font-family: var(--hand); font-size: 1.15em; color: var(--chalk-dim); }
+.clash-meta strong { color: var(--chalk-gold); text-transform: uppercase; letter-spacing: 0.05em; }
+.clash-results { width: 100%; max-width: 720px; margin: 0 auto; padding: 0; list-style: none; }
+.clash-results li { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.15rem 0.35rem; border-bottom: 1px dotted rgb(238 241 230 / 0.25); text-align: left; }
+.clash-results li em { margin-left: auto; font-style: normal; color: var(--chalk-gold); white-space: nowrap; }
+.clash-results li.correct .rank { color: var(--chalk-green); }
+.clash-results li.wrong .rank { color: var(--chalk-red); }
+.clash-results li.wrong span { color: var(--chalk-dim); text-decoration: line-through; }
+body.has-arena[data-role="host"] .stage .clash-cell { font-size: 1.6rem; }
+body.has-arena[data-role="host"] .stage .clash-cat { font-size: 1.2rem; }
+body.has-arena[data-role="host"] .stage .clash-results li { font-size: 1.25rem; }
+body.has-arena[data-role="play"] .stage .clash-board { gap: 0.2rem; }
+body.has-arena[data-role="play"] .stage .clash-cat { font-size: 0.65rem; min-height: 2.4em; }
+body.has-arena[data-role="play"] .stage .clash-cell { min-height: 1.5em; font-size: 0.85rem; }
+
+/* Name That Stack Trace: the error snippet is monospace and must preserve indentation. */
+.stack-prompt { margin: 0; font-family: var(--hand); font-size: 1.2em; color: var(--chalk-dim); }
+.stack-error {
+  margin: 0; padding: 0.55em 0.75em; width: 100%; max-width: 100%; box-sizing: border-box;
+  overflow: visible; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--chalk);
+  background: rgb(0 0 0 / 0.2); border: 1.5px dashed rgb(238 241 230 / 0.35); border-radius: 6px;
+  font: 400 0.82em/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
+}
+body.has-arena[data-role="host"] .stage .stack-prompt { font-size: 1.4rem; }
+body.has-arena[data-role="host"] .stage .stack-error { font-size: 1.05rem; line-height: 1.4; padding: 0.55rem 0.8rem; }
+body.has-arena[data-role="play"] .stage .stack-error { font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; }

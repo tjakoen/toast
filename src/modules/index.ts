@@ -6,11 +6,15 @@ import type { GameModule } from '../game-module.ts';
 import { hotTakesModule } from './hot-takes.ts';
 import { triviaModule } from './trivia.ts';
 import { estimateModule } from './estimate.ts';
+import { categoryClashModule } from './category-clash.ts';
+import { stackTraceModule } from './stack-trace.ts';
 
 export const MODULES: Record<string, GameModule> = {
   'hot-takes': hotTakesModule as GameModule,
+  'category-clash': categoryClashModule as GameModule,
   trivia: triviaModule as GameModule,
   'estimate-it': estimateModule as GameModule,
+  'stack-trace': stackTraceModule as GameModule,
 };
 
 /** Playable games in registration order. The town only counts votes for these. */

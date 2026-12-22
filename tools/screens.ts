@@ -267,6 +267,117 @@ try {
   await hostClick(host, 'Show scores');
   await waitText(host, 'Scores');
   await snap(host, '38-host-estimate-scores');
+  for (let round = 2; round <= 3; round++) {
+    await hostClick(host, `Next question (${round} of 3)`);
+    await waitText(host, 'Open estimates');
+    await hostClick(host, 'Open estimates');
+    for (const [i, p] of phones.entries()) {
+      const input = p.locator('#stage input[name="value"]');
+      await input.waitFor();
+      await input.fill(String(100 + i * 100));
+    }
+    await Promise.all(phones.map((p) => p.locator('#stage .estimate-form button').click()));
+    await waitText(host, '3 of 3 estimated');
+    await hostClick(host, 'Reveal estimates');
+    await host.locator('#stage .estimate-list li').first().waitFor();
+    await hostClick(host, 'Show scores');
+    await waitText(host, 'Scores');
+  }
+  await hostClick(host, 'Back to town');
+  await waitText(host, 'Walk the town');
+
+  // A fourth phone joins in town for Category Clash, which needs four players.
+  const dee = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
+  dee.setDefaultTimeout(150_000);
+  watch(dee, 'Dee');
+  await dee.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'domcontentloaded' });
+  await dee.locator('#player-name').waitFor();
+  await dee.locator('#player-name').fill('Dee');
+  await dee.locator('#join-form button[type=submit]').click();
+  await dee.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 60_000 });
+  phones.push(dee);
+  await waitText(host, '4 in town');
+
+  // Category Clash screens in the Town Hall.
+  await hostClick(host, 'Start Category Clash');
+  await waitText(host, 'Lobby');
+  await host.waitForFunction(() => !document.body.classList.contains('in-town'));
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
+  await snap(host, '39-host-clash-lobby', 'Lobby');
+  await snap(phones[0]!, '40-phone-clash-lobby');
+  await hostClick(host, 'Start clue 1');
+  await waitText(host, 'Open answers');
+  await snap(host, '41-host-clash-question', 'Open answers');
+  await hostClick(host, 'Open answers');
+  for (const [round, answers] of [[1, ['S3', 's3', 'wrong', 'Amazon S3']], [2, ['git switch -c', 'git checkout -b', 'nope', 'nope']], [3, ['404', '500', '404', 'nope']]] as const) {
+    if (round > 1) {
+      await hostClick(host, `Next clue (${round} of 3)`);
+      await waitText(host, 'Open answers');
+      await hostClick(host, 'Open answers');
+    }
+    await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
+    for (const [i, p] of phones.entries()) {
+      await p.locator('#stage input[name="text"]').fill(answers[i]!);
+      if (round === 3) await p.locator('#stage input[name="value"]').fill('100');
+      await p.locator('#stage .clash-answer-form button').click();
+    }
+    await waitText(host, '4 of 4 answered');
+    if (round === 1) await snap(host, '42-host-clash-answering');
+    if (round === 3) await snap(phones[0]!, '43-phone-clash-wager');
+    await hostClick(host, 'Reveal answers');
+    await waitText(host, 'Answer:');
+    if (round === 3) {
+      await snap(host, '44-host-clash-reveal', 'Answer:');
+      await snap(phones[0]!, '45-phone-clash-reveal');
+    }
+    await hostClick(host, 'Show scores');
+    await waitText(host, 'Scores');
+  }
+  await snap(host, '46-host-clash-scores', 'Scores');
+  await snap(phones[0]!, '47-phone-clash-scores');
+  await hostClick(host, 'Back to town');
+  await waitText(host, 'Walk the town');
+
+  // Name That Stack Trace screens in the Library.
+  await hostClick(host, 'Start Name That Stack Trace');
+  await waitText(host, 'Lobby');
+  await host.waitForFunction(() => !document.body.classList.contains('in-town'));
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
+  await snap(host, '48-host-stack-lobby', 'Lobby');
+  await snap(phones[0]!, '49-phone-stack-lobby');
+  await hostClick(host, 'Start trace 1');
+  await waitText(host, 'Open answers');
+  await snap(host, '50-host-stack-question', 'Open answers');
+  await hostClick(host, 'Open answers');
+  await Promise.all(phones.map((p) => p.locator('#stage button.answer-choice').first().waitFor()));
+  await phones[0]!.locator('#stage button.answer-choice').first().click();
+  await snap(host, '51-host-stack-answering');
+  await snap(phones[0]!, '52-phone-stack-answer');
+  await Promise.all(phones.slice(1).map((p) => p.locator('#stage button.answer-choice').first().click()));
+  await waitText(host, '4 of 4 answered');
+  await hostClick(host, 'Reveal answer');
+  await host.locator('#stage .trivia-answers li.correct').waitFor();
+  await snap(host, '53-host-stack-reveal', 'Correct answer:');
+  await snap(phones[0]!, '54-phone-stack-reveal');
+  await hostClick(host, 'Show scores');
+  await waitText(host, 'Scores');
+  await snap(host, '55-host-stack-scores', 'Scores');
+  for (let round = 2; round <= 3; round++) {
+    await hostClick(host, `Next trace (${round} of 3)`);
+    await waitText(host, 'Open answers');
+    await hostClick(host, 'Open answers');
+    await Promise.all(phones.map((p) => p.locator('#stage button.answer-choice').first().waitFor()));
+    for (const p of phones) await p.locator('#stage button.answer-choice').first().click();
+    await waitText(host, '4 of 4 answered');
+    await hostClick(host, 'Reveal answer');
+    await host.locator('#stage .trivia-answers li.correct').waitFor();
+    await hostClick(host, 'Show scores');
+    await waitText(host, 'Scores');
+  }
+  await hostClick(host, 'Back to town');
+  await waitText(host, 'Walk the town');
 
   if (errors.length) for (const e of [...new Set(errors)]) findings.push({ screen: 'console', problem: e });
   writeFileSync(`${OUT}/findings.json`, JSON.stringify({ code, shots, findings }, null, 2) + '\n');

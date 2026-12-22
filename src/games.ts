@@ -56,9 +56,9 @@ export const CATALOG: readonly GameSpec[] = [
     scene: { interior: 'the bakery floor, toasts queueing at the counter', board: 'a chalkboard above the oven where the take is chalked up', waiting: 'toasts mill about the counter and sniff the bread', during: 'toasts stand on the bakery floor, shove each other and grab jam and butter from the shelves' },
   },
   {
-    id: 'category-clash', title: 'Category Clash', building: 'Town Hall', status: 'planned',
-    players: { min: 4, ideal: [6, 24], soft: 30 }, beyond: { kind: 'teams', size: 6 },
-    host: [{ key: 'format', label: 'Format', kind: 'choice', options: ['Everyone answers', 'Teams'], default: 'Everyone answers' }, { key: 'wagers', label: 'Wagers', kind: 'toggle', default: true }, rounds(6)],
+    id: 'category-clash', title: 'Category Clash', building: 'Town Hall', status: 'playable',
+    players: { min: 4, ideal: [6, 24], soft: 30 }, beyond: { kind: 'everyone' },
+    host: [{ key: 'wagers', label: 'Final-clue wagers', kind: 'toggle', default: true }, { key: 'rounds', label: 'Clues', kind: 'number', min: 3, max: 12, default: 6 }, pack()],
     scene: { interior: 'the council chamber with a tall painted ledger of categories', board: 'the council ledger, one column per category', waiting: 'toasts take their seats on the council benches', during: 'toasts pace the chamber floor and lean over the rail' },
   },
   {
@@ -128,9 +128,9 @@ export const CATALOG: readonly GameSpec[] = [
     scene: { interior: 'the grand hall, a red carpet and a golden trophy', board: 'the programme on the stage curtain', waiting: 'toasts straighten their hats on the carpet', during: 'the audience sits in rows while the winner walks the carpet' },
   },
   {
-    id: 'stack-trace', title: 'Name That Stack Trace', building: null, status: 'planned',
+    id: 'stack-trace', title: 'Name That Stack Trace', building: 'Library', status: 'playable',
     players: { min: 2, ideal: [4, 30], soft: 30 }, beyond: { kind: 'everyone' },
-    host: [rounds(8, 20), timer(25)],
+    host: [{ key: 'rounds', label: 'Traces', kind: 'number', min: 3, max: 14, default: 8 }, pack(['Team classics', 'Tricky traces'])],
     scene: { interior: 'the back of the library, a shelf of torn-out pages', board: 'a torn page pinned to the corkboard', waiting: 'toasts rummage through the old pages', during: 'toasts huddle at the corkboard' },
   },
   {

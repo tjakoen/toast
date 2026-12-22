@@ -44,3 +44,13 @@ requirements:
     plan: m1-rooms
     artifacts: [decisions/0002-server-rendered-fragments]
     tests: ["src/fragments.test.ts::the phone answer view hides the tally until reveal"]
+  - id: category-clash-scoring
+    text: Category Clash pays the fastest correct answer the full clue value, other correct answers half, and a final-clue wager wins or loses at most the player's score.
+    plan: m2-answer-games
+    artifacts: [decisions/0030-m2-answer-games-category-clash-and-stack-trace]
+    tests: ["src/answer-games.test.ts::fastest correct gets full value, other correct get half, wrong gets nothing", "src/answer-games.test.ts::the final clue wagers win on a correct answer and lose at most the score"]
+  - id: stack-trace-scoring
+    text: Name That Stack Trace shows an error snippet with four options and pays 100 points for the language or framework that raised it.
+    plan: m2-answer-games
+    artifacts: [decisions/0030-m2-answer-games-category-clash-and-stack-trace]
+    tests: ["src/answer-games.test.ts::starts with two players, plays in the library and pays +100 for a correct answer"]

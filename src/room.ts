@@ -80,8 +80,8 @@ function wholeNumber(value: unknown): number | null {
   return Number.isInteger(n) && n >= 0 ? n : null;
 }
 
-function parseGivenOptions(m: Record<string, unknown>): { mode?: HotTakesMode; rounds?: number; pack?: string } | null {
-  const out: { mode?: HotTakesMode; rounds?: number; pack?: string } = {};
+function parseGivenOptions(m: Record<string, unknown>): { mode?: HotTakesMode; rounds?: number; pack?: string; wagers?: boolean } | null {
+  const out: { mode?: HotTakesMode; rounds?: number; pack?: string; wagers?: boolean } = {};
   if (m.mode !== undefined && m.mode !== '') {
     if (m.mode !== 'classic' && m.mode !== 'split') return null;
     out.mode = m.mode;
@@ -94,6 +94,12 @@ function parseGivenOptions(m: Record<string, unknown>): { mode?: HotTakesMode; r
   if (m.pack !== undefined && m.pack !== '') {
     if (typeof m.pack !== 'string' || !/^[A-Za-z0-9 -]{1,40}$/.test(m.pack)) return null;
     out.pack = m.pack;
+  }
+  if (m.wagers !== undefined && m.wagers !== '') {
+    const raw = m.wagers;
+    const on = raw === true || raw === '1' || raw === 'on' ? true : raw === false || raw === '0' || raw === 'off' ? false : null;
+    if (on === null) return null;
+    out.wagers = on;
   }
   return out;
 }

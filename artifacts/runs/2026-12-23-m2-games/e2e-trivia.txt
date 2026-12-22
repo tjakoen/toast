@@ -1,0 +1,13 @@
+$ bun run tools/e2e-trivia.ts
+ok host and 2 phones joined room SMBS
+ok auto-advance defaults on in the Trivia lobby
+ok the phase clock stays hidden in the lobby
+ok the host sets the question count in the lobby
+ok Trivia plays in the library and the banner names it
+ok the phase clock counts down without oscillating
+ok the phase clock ring drains with the countdown
+ok the reveal marks the correct option on the host and phones
+ok three Trivia questions finish and everyone lands back in town
+ok the phase clock hides back in town
+ok no page errors (none)
+E2E Trivia passed: room SMBS

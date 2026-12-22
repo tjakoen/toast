@@ -18,11 +18,12 @@ what's next.
 
 ## Status
 
-Three games are playable end to end in one room: **Hot Takes** (including Split Decision),
-**Trivia** and **Estimate It**, each in its own painted room. Between games, Toast Town has five
-seasonal looks, eleven toast bases and eight pickable hats, and all three games run locally with the host screen and
-phones passing the browser e2e suites. The remaining thirteen games and release work are tracked
-in [PLAN.md](PLAN.md) and the plans folder.
+Five games are playable end to end in one room: **Hot Takes** (including Split Decision),
+**Category Clash**, **Trivia**, **Estimate It** and **Name That Stack Trace**, each in a painted
+room. Between games, Toast Town has five seasonal looks, eleven toast bases and eight pickable
+hats, and all five games run locally with the host screen and phones passing the browser e2e
+suites. The remaining eleven games and release work are tracked in [PLAN.md](PLAN.md) and the
+plans folder.
 
 ## The games
 

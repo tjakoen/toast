@@ -15,6 +15,8 @@ import { MODULES, PLAYABLE, moduleFor, moduleOf } from './modules/index.ts';
 import { hotTakesModule, ROUND_RANGE, scoreHotTakes } from './modules/hot-takes.ts';
 import { triviaModule, TRIVIA_ROUND_RANGE, TRIVIA_DEFAULT_ROUNDS, scoreTrivia } from './modules/trivia.ts';
 import { estimateModule, ESTIMATE_ROUND_RANGE, ESTIMATE_DEFAULT_ROUNDS, scoreEstimate } from './modules/estimate.ts';
+import { categoryClashModule, CATEGORY_CLASH_ROUND_RANGE, CATEGORY_CLASH_DEFAULT_ROUNDS, scoreCategoryClash } from './modules/category-clash.ts';
+import { stackTraceModule, STACK_TRACE_ROUND_RANGE, STACK_TRACE_DEFAULT_ROUNDS, scoreStackTrace } from './modules/stack-trace.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
 export const GAMES = [
@@ -167,9 +169,68 @@ export interface EstimateResult {
   points: Record<string, number>;
 }
 
+export interface CategoryClashClueState {
+  id: string;
+  category: string;
+  value: number;
+  text: string;
+  answer: string;
+  accept: readonly string[];
+}
+
+export interface CategoryClashAnswer {
+  text: string;
+  /** Server timestamp of the latest submitted answer, used for the fastest-correct tie-break. */
+  at: number;
+  /** Wager in points for the final clue when wagers are on. */
+  wager: number;
+}
+
+export interface CategoryClashResult {
+  clue: CategoryClashClueState;
+  /** Correct player ids in answer order. */
+  correctIds: string[];
+  fastestId: string | null;
+  /** Final-round wager or standard clue points. */
+  points: Record<string, number>;
+  wagers: Record<string, number>;
+  /** Every recorded answer, preserved for the reveal. */
+  answers: Record<string, CategoryClashAnswer>;
+  wagerRound: boolean;
+}
+
+export interface CategoryClashGame {
+  serial: number;
+  round: number;
+  totalRounds: number;
+  pack?: string;
+  wagers: boolean;
+  clue: CategoryClashClueState | null;
+  answers: Record<string, CategoryClashAnswer>;
+  result: CategoryClashResult | null;
+}
+
+export interface StackTraceGame {
+  serial: number;
+  round: number;
+  totalRounds: number;
+  pack?: string;
+  question: StackQuestion | null;
+  answers: Record<string, number>;
+  result: StackTraceResult | null;
+}
+
+export interface StackTraceResult {
+  question: StackQuestion;
+  counts: number[];
+  correctIds: string[];
+  points: Record<string, number>;
+}
+
 import type { TriviaQuestion } from './trivia.ts';
 import type { EstimateQuestion } from './estimate.ts';
-export type { TriviaQuestion, EstimateQuestion };
+import type { StackQuestion } from './stack-trace.ts';
+export type { TriviaQuestion, EstimateQuestion, StackQuestion };
 
 /** One finished game in tonight's session, with the seat or seats that won it. */
 export interface SessionGame {
@@ -704,6 +765,53 @@ export function submitEstimate(
   return estimateModule.act!(state, id, { action: 'estimate', value, round: expect?.round, serial: expect?.serial }, undefined) as RoomState;
 }
 export { scoreEstimate, ESTIMATE_ROUND_RANGE, ESTIMATE_DEFAULT_ROUNDS };
+
+export function startCategoryClash(state: RoomState, actor: HostActor, options: GameOptions = {}): RoomState {
+  return withGameRoom(categoryClashModule.start(state, actor, options) as RoomState);
+}
+
+export function configureCategoryClash(state: RoomState, actor: HostActor, options: ConfigureOptions): RoomState {
+  return categoryClashModule.configure(state, actor, options) as RoomState;
+}
+
+export function advanceCategoryClash(state: RoomState, actor: HostActor, expect?: AdvanceExpect, now?: number): RoomState {
+  return categoryClashModule.advance(state, actor, expect, now) as RoomState;
+}
+
+export function answerCategoryClash(
+  state: RoomState,
+  id: string,
+  text: string,
+  expect?: { round: number; serial?: number; wager?: number },
+  now?: number,
+): RoomState {
+  return categoryClashModule.act!(state, id, { action: 'answer', text, value: expect?.wager, round: expect?.round, serial: expect?.serial }, now) as RoomState;
+}
+
+export { scoreCategoryClash, CATEGORY_CLASH_ROUND_RANGE, CATEGORY_CLASH_DEFAULT_ROUNDS };
+
+export function startStackTrace(state: RoomState, actor: HostActor, options: GameOptions = {}): RoomState {
+  return withGameRoom(stackTraceModule.start(state, actor, options) as RoomState);
+}
+
+export function configureStackTrace(state: RoomState, actor: HostActor, options: ConfigureOptions): RoomState {
+  return stackTraceModule.configure(state, actor, options) as RoomState;
+}
+
+export function advanceStackTrace(state: RoomState, actor: HostActor, expect?: AdvanceExpect, now?: number): RoomState {
+  return stackTraceModule.advance(state, actor, expect, now) as RoomState;
+}
+
+export function answerStackTrace(
+  state: RoomState,
+  id: string,
+  choice: number,
+  expect?: { round: number; serial?: number },
+): RoomState {
+  return stackTraceModule.act!(state, id, { action: 'answer', choice, round: expect?.round, serial: expect?.serial }, undefined) as RoomState;
+}
+
+export { scoreStackTrace, STACK_TRACE_ROUND_RANGE, STACK_TRACE_DEFAULT_ROUNDS };
 
 // ---- Generic engine dispatch: the socket and the UI call these rather than a game-specific branch.
 

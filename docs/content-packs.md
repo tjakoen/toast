@@ -18,9 +18,9 @@ title: Team classics
 ---
 ```
 
-- `game` is one of `hot-takes`, `trivia` or `estimate-it`.
+- `game` is one of `hot-takes`, `category-clash`, `trivia`, `estimate-it` or `stack-trace`.
 - `id` is a lowercase kebab-case identifier, unique inside its game.
-- `title` is the human name shown in the host lobby. The default pack for a game is `classic` for Hot Takes and `team-classics` for Trivia and Estimate It.
+- `title` is the human name shown in the host lobby. The default pack for a game is `classic` for Hot Takes and `team-classics` for Category Clash, Trivia, Estimate It and Name That Stack Trace.
 
 The pack's file name does not matter, but the convention is `<game>-<id>.md`. Every item starts with a `## id` heading whose id is unique inside the pack.
 
@@ -49,6 +49,38 @@ How many bones are in the adult human body?
 
 The unit may be omitted for a plain count. Answers may be negative or decimal.
 
+## Category Clash boards
+
+A Category Clash pack is a board of categories instead of items. Every category starts with a `## Category title` heading and holds clues under `### value` headings. A clue has one question line and one answer line beginning with `=`. Alternate accepted answers follow on the same line, separated by `|`.
+
+```markdown
+## Cloud
+### 100
+Which AWS service stores objects in buckets?
+= S3 | Amazon S3 | Simple Storage Service
+```
+
+Clue values are positive whole numbers. A board needs at least three categories, at least two clues per category and at least six clues in total. Category and clue ids are generated from the heading text and value, so clue values must be unique inside a category. A clue is compared to an answer after lowercasing, removing punctuation and leading articles, and collapsing spacing.
+
+## Name That Stack Trace items
+
+A Name That Stack Trace item has a prompt line, an error snippet in a fenced code block, then exactly four checkbox options with one `[x]` answer.
+
+```markdown
+## js-undefined-map
+Which language raised this error?
+```
+TypeError: Cannot read properties of undefined (reading 'map')
+    at Cart.render (cart.js:42:17)
+```
+- [ ] Python
+- [x] JavaScript
+- [ ] Java
+- [ ] PHP
+```
+
+The code fence is optional, but the snippet keeps every line and its indentation, so keep the opening fence for clarity.
+
 ## Hot Takes items
 
 A Hot Takes item has one take line, with no options.
@@ -60,7 +92,7 @@ Code review comments should be anonymous.
 
 ## Validation
 
-`bun run packs:build` fails loudly on a missing front matter field, an unknown game, a duplicate id, a Trivia item without exactly four options or exactly one correct option, an Estimate It item without a numeric answer, or a Hot Takes item with options. `bun run packs:check` catches an unbuilt change before it ships.
+`bun run packs:build` fails loudly on a missing front matter field, an unknown game, a duplicate id, a Trivia or Stack Trace item without exactly four options or exactly one correct option, an Estimate It item without a numeric answer, a Hot Takes item with options, or a Category Clash board with too few categories, clues or an empty answer. `bun run packs:check` catches an unbuilt change before it ships.
 
 ## Where packs appear
 

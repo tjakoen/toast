@@ -34,23 +34,24 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 - MIT or AGPL. The repo is MIT for now; the overview still lists it as open.
 - Whether Gemini's image terms allow the art in a public repo (design/decisions/0004, status proposed).
-- Which buildings host Stack Trace, Commit Message Roulette, Coding Race and Two Truths and a
-  Lie. They have no circle in src/town-map.json yet.
+- Which buildings host Commit Message Roulette, Coding Race and Two Truths and a Lie. They have
+  no circle in src/town-map.json yet. Stack Trace now plays in the Library without its own ring.
 
 ## Known gaps
 
 - `bun run plans` (proof check) passes with 15 plans and 0 problems; `pantry serve` still needs
   the local PANTRY hub running.
-- Three games are playable: Hot Takes (with Split Decision), Trivia and Estimate It. The rest of
-  the catalogue and the four unplaced games' buildings are tracked in PLAN.md and plans/.
+- Five games are playable: Hot Takes (with Split Decision), Category Clash, Trivia, Estimate It
+  and Name That Stack Trace. The rest of the catalogue and the unplaced games' buildings are
+  tracked in PLAN.md and plans/.
 - The Fix first list in docs/design-audit.md is implemented (including the timer ring); the
   remaining bigger bets are listed in that file.
-- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`, `e2e:estimate`;
-  accessibility is checked by `bun run a11y` (axe-core) over the main pages, town, Trivia and
-  additional light/dark/reduced-motion states. Content packs are checked by `bun run packs:check`
-  and art by `bun run art:check`.
-- Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
-  Truths); arena items are painted jam and butter sprites.
+- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`, `e2e:estimate`,
+  `e2e:handover` and `e2e:answer-games`; accessibility is checked by `bun run a11y` (axe-core)
+  over the main pages, town, all game screens and additional light/dark/reduced-motion states.
+  Content packs are checked by `bun run packs:check` and art by `bun run art:check`.
+- Three games are still unplaced (Commit Message Roulette, Coding Race and Two Truths); arena
+  items are painted jam and butter sprites.
 - The bakery, library and windmill backdrops are painted across all five themes (day,
   Valentines, Easter, Halloween, Christmas) with the same composition and room-kit fixtures;
   the interactive stations sit over them.
@@ -74,8 +75,9 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 ## Next steps, in order
 
 1. Deploy (owner gated): bunx wrangler deploy, then play a live session with the team.
-2. Hot Takes, Trivia and Estimate It are playable through the town vote and the host buttons;
-   all three pass browser e2e locally, each in its own painted room with data-driven stations and
-   item spots. MILL Markdown content packs now drive all three games (docs/content-packs.md).
-   The live team session is the remaining gate for M1, then the next games for M2.
-3. Remaining art/map work: buildings and rings for the four unplaced games.
+2. Hot Takes, Category Clash, Trivia, Estimate It and Name That Stack Trace are playable through
+   the town vote and the host buttons; all five pass browser e2e locally, each in a painted room
+   with data-driven stations and item spots. MILL Markdown content packs drive all five games
+   (docs/content-packs.md). The Town Hall currently reuses the library interior art.
+3. Remaining art/map work: a dedicated Town Hall interior and buildings/rings for the unplaced
+   games.

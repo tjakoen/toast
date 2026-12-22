@@ -15,6 +15,7 @@ export interface GameOptions {
   rounds?: number;
   mode?: 'classic' | 'split';
   pack?: string;
+  wagers?: boolean;
   gameCount?: number;
 }
 
@@ -22,6 +23,7 @@ export interface ConfigureOptions {
   rounds?: number;
   mode?: 'classic' | 'split';
   pack?: string;
+  wagers?: boolean;
 }
 
 /** What a player sends from their phone. Modules validate the fields their game needs. */

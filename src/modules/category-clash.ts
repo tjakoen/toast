@@ -1,0 +1,227 @@
+// Category Clash: a painted board of categories and point values from MILL Markdown boards.
+// Everyone types an answer: the fastest correct answer takes the full value, other correct
+// answers take half, and the final clue can carry a wager when wagers are on.
+
+import { RoomError } from '../errors.ts';
+import { setGameState, gameStateOf } from '../game-state.ts';
+import { addScores, finishToTown, markGameStart, ownValue, playerOf, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
+import type { CategoryClashAnswer, CategoryClashClueState, CategoryClashGame, CategoryClashResult, Player, RoomState } from '../room-state.ts';
+import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
+import {
+  CATEGORY_CLASH_PACK_LIST, categoryClashPackById, categoryClashPackByTitle, clashAnswerMatches, clashClueOrder,
+  type CategoryClashClue, type CategoryClashPack,
+} from '../category-clash.ts';
+
+export const CATEGORY_CLASH_ROUND_RANGE = { min: 3, max: 12 } as const;
+export const CATEGORY_CLASH_DEFAULT_ROUNDS = 6;
+export const MAX_CLASH_ANSWER = 120;
+const MIN_PLAYERS = 4;
+
+function resolvePack(raw: string | undefined): string {
+  if (!raw) return 'team-classics';
+  const byId = CATEGORY_CLASH_PACK_LIST.find((p) => p.id === raw);
+  if (byId) return byId.id;
+  const byTitle = CATEGORY_CLASH_PACK_LIST.find((p) => p.title === raw);
+  return byTitle?.id ?? 'team-classics';
+}
+
+function packOf(game: CategoryClashGame): CategoryClashPack {
+  return categoryClashPackById(game.pack);
+}
+
+function set(state: RoomState, game: CategoryClashGame): RoomState {
+  return setGameState(state, 'category-clash', game);
+}
+
+function get(state: RoomState): CategoryClashGame | null {
+  return gameStateOf<CategoryClashGame>(state, 'category-clash');
+}
+
+function maxRounds(packId: string): number {
+  return Math.min(CATEGORY_CLASH_ROUND_RANGE.max, clashClueOrder(categoryClashPackById(packId)).length);
+}
+
+function validateRounds(rounds: number, packId: string): void {
+  const max = maxRounds(packId);
+  if (!Number.isInteger(rounds) || rounds < CATEGORY_CLASH_ROUND_RANGE.min || rounds > max) {
+    throw new RoomError('wrong-phase', `Pick between ${CATEGORY_CLASH_ROUND_RANGE.min} and ${max} clues.`);
+  }
+}
+
+function clueForRound(pack: CategoryClashPack, round: number): CategoryClashClueState {
+  const clue = clashClueOrder(pack)[round - 1];
+  if (!clue) throw new RoomError('wrong-phase', 'That clue is not on the board.');
+  return { id: clue.id, category: clue.category, value: clue.value, text: clue.text, answer: clue.answer, accept: clue.accept };
+}
+
+function launch(state: RoomState, options: GameOptions): RoomState {
+  const online = Object.values(state.players).filter((p) => p.online && !p.watching);
+  if (online.length < MIN_PLAYERS) throw new RoomError('no-such-player', 'Category Clash needs at least four players.');
+  const pack = resolvePack(options.pack);
+  const totalRounds = options.rounds ?? Math.min(CATEGORY_CLASH_DEFAULT_ROUNDS, maxRounds(pack));
+  validateRounds(totalRounds, pack);
+  const wagers = options.wagers !== false;
+  const serial = state.gameCount + 1;
+  const started = markGameStart(state);
+  return set({
+    ...started,
+    gameCount: serial,
+    townEndsAt: null,
+    phase: 'lobby',
+    game: 'category-clash',
+    phaseEndsAt: null,
+  }, { serial, round: 1, totalRounds, pack, wagers, clue: null, answers: {}, result: null });
+}
+
+/** Score one clue. The fastest correct answer gets full value, other correct half; final wagers win or lose the wager. */
+export function scoreCategoryClash(
+  clue: CategoryClashClueState,
+  answers: Record<string, CategoryClashAnswer>,
+  players: Record<string, Player>,
+  wagerRound: boolean,
+): CategoryClashResult {
+  const entries = Object.entries(answers)
+    .filter(([id]) => Object.hasOwn(players, id))
+    .map(([id, answer]) => ({ id, ...answer, correct: clashAnswerMatches(clue, answer.text) }))
+    .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const correctIds = entries.filter((e) => e.correct).map((e) => e.id);
+  const fastestId = correctIds[0] ?? null;
+  const points: Record<string, number> = {};
+  const wagers: Record<string, number> = {};
+  if (wagerRound) {
+    for (const entry of entries) {
+      const wager = Number.isFinite(entry.wager) ? Math.max(0, entry.wager) : clue.value;
+      wagers[entry.id] = wager;
+      points[entry.id] = entry.correct ? wager : -Math.min(wager, Math.max(0, players[entry.id]?.score ?? 0));
+    }
+  } else {
+    for (const entry of entries) {
+      if (!entry.correct) continue;
+      points[entry.id] = entry.id === fastestId ? clue.value : Math.ceil(clue.value / 2);
+    }
+  }
+  return { clue, correctIds, fastestId, points, wagers, answers: { ...answers }, wagerRound };
+}
+
+function step(state: RoomState, now?: number): RoomState {
+  const game = get(state);
+  if (!game || state.game !== 'category-clash') throw new RoomError('no-game', 'No Category Clash game is running.');
+  switch (state.phase) {
+    case 'lobby':
+      return withDeadline(set({ ...state, phase: 'prompt' }, {
+        ...game,
+        clue: clueForRound(packOf(game), game.round),
+        answers: {},
+        result: null,
+      }), now);
+    case 'prompt':
+      return withDeadline(set({ ...state, phase: 'answer' }, { ...game, answers: {}, result: null }), now);
+    case 'answer': {
+      if (!game.clue) throw new RoomError('wrong-phase', 'There is no clue to score.');
+      const wagerRound = game.wagers && game.round === game.totalRounds;
+      const result = scoreCategoryClash(game.clue, game.answers, state.players, wagerRound);
+      const scored = addScores(state, result.points);
+      return withDeadline(set({ ...scored, phase: 'reveal' }, { ...game, result }), now);
+    }
+    case 'reveal':
+      return withDeadline(set({ ...state, phase: 'score' }, game), now);
+    case 'score': {
+      if (game.round < game.totalRounds) {
+        const round = game.round + 1;
+        return withDeadline(set({ ...state, phase: 'prompt' }, {
+          ...game,
+          round,
+          clue: clueForRound(packOf(game), round),
+          answers: {},
+          result: null,
+        }), now);
+      }
+      return finishToTown(set(state, game), 'category-clash', now);
+    }
+    default:
+      throw new RoomError('no-game', 'No Category Clash game is running.');
+  }
+}
+
+function configure(state: RoomState, actor: { hostKey: string }, options: ConfigureOptions): RoomState {
+  requireHost(state, actor);
+  const game = get(state);
+  if (state.game !== 'category-clash' || !game || state.phase !== 'lobby') {
+    throw new RoomError('wrong-phase', 'Category Clash can only be set up in its lobby.');
+  }
+  const pack = options.pack !== undefined ? resolvePack(options.pack) : (game.pack ?? 'team-classics');
+  const max = maxRounds(pack);
+  const rounds = Math.min(options.rounds ?? (options.pack !== undefined ? Math.min(game.totalRounds, max) : game.totalRounds), max);
+  validateRounds(rounds, pack);
+  const wagers = options.wagers ?? game.wagers;
+  return set({ ...state, phaseEndsAt: null }, {
+    ...game, totalRounds: rounds, round: 1, pack, wagers, clue: null, answers: {}, result: null,
+  });
+}
+
+function advance(state: RoomState, actor: { hostKey: string }, expect: AdvanceExpect | undefined, now: number | undefined): RoomState {
+  requireHost(state, actor);
+  const game = get(state);
+  if (state.game !== 'category-clash' || !game) throw new RoomError('no-game', 'No Category Clash game is running.');
+  if (expect && (expect.phase !== state.phase || expect.round !== game.round
+    || (expect.serial !== undefined && expect.serial !== game.serial))) {
+    throw new RoomError('stale', 'That move was for an earlier phase.');
+  }
+  return step(state, now);
+}
+
+function act(state: RoomState, id: string, action: PlayerAction, now: number | undefined): RoomState {
+  const game = get(state);
+  if (state.game !== 'category-clash' || !game) throw new RoomError('no-game', 'No Category Clash game is running.');
+  if (action.action !== 'answer') throw new RoomError('wrong-phase', 'That is not an action in Category Clash.');
+  if (action.round !== undefined && (action.round !== game.round || (action.serial !== undefined && action.serial !== game.serial))) {
+    throw new RoomError('stale', 'That answer was for an earlier clue.');
+  }
+  if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Answers are not open right now.');
+  requirePlaying(state, id);
+  const clue = game.clue;
+  if (!clue) throw new RoomError('wrong-phase', 'There is no clue open.');
+  const text = String(action.text ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_CLASH_ANSWER);
+  if (!text) throw new RoomError('bad-vote', 'Type an answer first.');
+  const wagerRound = game.wagers && game.round === game.totalRounds;
+  let wager = 0;
+  if (wagerRound) {
+    const cap = Math.max(500, playerOf(state, id)?.score ?? 0);
+    const raw = action.value === undefined || action.value === '' ? clue.value : Number(action.value);
+    if (!Number.isFinite(raw) || raw < 0 || raw > cap || !Number.isInteger(raw)) {
+      throw new RoomError('bad-vote', `Wager a whole number from 0 to ${cap}.`);
+    }
+    wager = raw;
+  }
+  return set(state, { ...game, answers: { ...game.answers, [id]: { text, at: now ?? 0, wager } } });
+}
+
+function allAnswered(state: RoomState): boolean {
+  if (state.phase !== 'answer') return false;
+  const game = get(state);
+  if (!game) return false;
+  const online = Object.values(state.players).filter((p) => p.online && !p.watching);
+  return online.length > 0 && online.every((p) => ownValue(game.answers, p.id) !== undefined);
+}
+
+export const categoryClashModule: GameModule<CategoryClashGame> = {
+  id: 'category-clash',
+  minPlayers: MIN_PLAYERS,
+  roundRange: CATEGORY_CLASH_ROUND_RANGE,
+  defaultRounds: CATEGORY_CLASH_DEFAULT_ROUNDS,
+  packs: CATEGORY_CLASH_PACK_LIST.map((p) => p.id),
+  get, set,
+  start(state, actor, options) {
+    requireHost(state, actor);
+    if (state.phase !== 'town') throw new RoomError('wrong-phase', 'A game is already running.');
+    if (options.gameCount !== undefined && options.gameCount !== state.gameCount) {
+      throw new RoomError('stale', 'That start was for an earlier game.');
+    }
+    return launch(state, options);
+  },
+  launch,
+  configure, advance, step, act, allAnswered,
+};
+
+export { get as categoryClashGameOf, step as stepCategoryClash, resolvePack as resolveCategoryClashPack };
+export { categoryClashPackByTitle };

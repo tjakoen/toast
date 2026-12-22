@@ -1,0 +1,14 @@
+$ bun run tools/e2e-answer-games.ts
+ok host and 4 phones joined room BBRP
+ok Category Clash plays in the Town Hall room
+ok final-clue wagers are on by default
+ok the host board paints four category columns
+ok clue 1 shows every submitted answer
+ok clue 2 shows every submitted answer
+ok clue 3 shows every submitted answer
+ok Category Clash scores every player
+ok Category Clash finishes back in town
+ok the host board prints the error snippet
+ok Name That Stack Trace finishes back in town
+ok no page errors
+E2E answer games passed: room BBRP

@@ -5,6 +5,7 @@
 import BAKERY from '../public/rooms/bakery/room.json';
 import LIBRARY from '../public/rooms/library/room.json';
 import WINDMILL from '../public/rooms/windmill/room.json';
+import TOWNHALL from '../public/rooms/townhall/room.json';
 import type { Scene, Station } from './scene.ts';
 import type { GameId } from './room-state.ts';
 
@@ -12,19 +13,23 @@ export const ROOMS: Record<string, Scene> = {
   bakery: BAKERY as unknown as Scene,
   library: LIBRARY as unknown as Scene,
   windmill: WINDMILL as unknown as Scene,
+  townhall: TOWNHALL as unknown as Scene,
 };
 
 /** Which room each playable game plays in. Games without an entry fall back to the bakery. */
 export const ROOM_FOR_GAME: Partial<Record<GameId, string>> = {
   'hot-takes': 'bakery',
+  'category-clash': 'townhall',
   trivia: 'library',
   'estimate-it': 'windmill',
+  'stack-trace': 'library',
 };
 
 export const ROOM_INFO: Record<string, { title: string; icon: string }> = {
   bakery: { title: 'The Oven', icon: '/art/oven.webp' },
   library: { title: 'The Library', icon: '/art/library.webp' },
   windmill: { title: 'The Windmill', icon: '/art/windmill-body.webp' },
+  townhall: { title: 'The Town Hall', icon: '/art/townhall.webp' },
 };
 
 export function roomIdForGame(id: GameId): string {

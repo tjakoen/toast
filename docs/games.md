@@ -7,7 +7,7 @@ Most games are built for one table of up to 30 players. Past that, a game splits
 | Game | Building | Status | Fewest | Best for | One table up to | Past a table |
 |---|---|---|---|---|---|---|
 | Hot Takes | The Oven | playable | 3 | 6 to 24 | 30 | Everyone plays at once, however many join. |
-| Category Clash | Town Hall | planned | 4 | 6 to 24 | 30 | Past a full table it splits into balanced teams of about 6. |
+| Category Clash | Town Hall | playable | 4 | 6 to 24 | 30 | Everyone plays at once, however many join. |
 | On the Scale | Market Scales | planned | 3 | 5 to 30 | 30 | Everyone plays at once, however many join. |
 | Trivia | Library | playable | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
 | Clue Grid | Post Office | planned | 4 | 8 to 30 | 30 | Always two sides; a big room means two big teams. |
@@ -19,7 +19,7 @@ Most games are built for one table of up to 30 players. Past that, a game splits
 | Who Broke Prod | Cellar Door | planned | 6 | 8 to 20 | 24 | One hidden saboteur for every 5 players. |
 | Estimate It | Windmill | playable | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
 | The Toasties | Toastie Hall | planned | 4 | 8 to 30 | 30 | Everyone plays at once, however many join. |
-| Name That Stack Trace | not placed yet | planned | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
+| Name That Stack Trace | Library | playable | 2 | 4 to 30 | 30 | Everyone plays at once, however many join. |
 | Commit Message Roulette | not placed yet | planned | 3 | 6 to 20 | 24 | Past a full table it runs in heats of up to 12, then a final. |
 | Coding Race | not placed yet | planned | 2 | 4 to 20 | 24 | Past a full table it runs in heats of up to 12, then a final. |
 
@@ -30,7 +30,7 @@ What each game does at four sample crowds.
 | Game | 8 players | 30 players | 60 players | 150 players |
 |---|---|---|---|---|
 | Hot Takes | One table of 8. | One table of 30. | Everyone answers at once, all 60 of them. | Everyone answers at once, all 150 of them. |
-| Category Clash | One table of 8. | One table of 30. | 10 teams of about 6; a team answers as one. | 25 teams of about 6; a team answers as one. |
+| Category Clash | One table of 8. | One table of 30. | Everyone answers at once, all 60 of them. | Everyone answers at once, all 150 of them. |
 | On the Scale | One table of 8. | One table of 30. | Everyone answers at once, all 60 of them. | Everyone answers at once, all 150 of them. |
 | Trivia | One table of 8. | One table of 30. | Everyone answers at once, all 60 of them. | Everyone answers at once, all 150 of them. |
 | Clue Grid | Two teams, one clue-giver each. | Two teams, one clue-giver each. | Two big teams; each picks a clue-giver and a team captain handles the board. | Two big teams; each picks a clue-giver and a team captain handles the board. |
@@ -56,9 +56,9 @@ What each game does at four sample crowds.
 
 ### Category Clash
 
-- Format: Everyone answers / Teams
-- Wagers: on or off, default on
-- Rounds: 3 to 12, default 6
+- Final-clue wagers: on or off, default on
+- Clues: 3 to 12, default 6
+- Content pack: Team classics / Spicy
 
 ### On the Scale
 
@@ -122,8 +122,8 @@ What each game does at four sample crowds.
 
 ### Name That Stack Trace
 
-- Rounds: 3 to 20, default 8
-- Seconds per round: 10 to 120, default 25
+- Traces: 3 to 14, default 8
+- Content pack: Team classics / Tricky traces
 
 ### Commit Message Roulette
 

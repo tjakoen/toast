@@ -568,9 +568,9 @@ describe('the town vote', () => {
   });
 
   test('a circle for a game the room cannot run yet counts for nothing', () => {
-    expect(PLAYABLE).toEqual(['hot-takes', 'trivia', 'estimate-it']);
+    expect(PLAYABLE).toEqual(['hot-takes', 'category-clash', 'trivia', 'estimate-it', 'stack-trace']);
     let s = room('Ana', 'Ben', 'Carla');
-    s = jumpTo(s, 'ana', 'category-clash');
+    s = jumpTo(s, 'ana', 'on-the-scale');
     expect(tally(s, PLAYABLE).size).toBe(0);
     expect(closeTown(openTown(s, HOST, 0, 10), 10_000).game).toBe('hot-takes');
   });

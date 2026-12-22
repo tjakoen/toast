@@ -80,7 +80,7 @@ describe('the generated town is in step with its sources', () => {
     for (const f of ['flag-valentines-cream-strip', 'flag-valentines-red-strip', 'flag-easter-butter-strip', 'flag-easter-mint-strip', 'forest-top-christmas', 'forest-top-halloween', 'forest-side-christmas', 'forest-side-halloween', 'hat-valentines-headband', 'hat-easter-bunny-ears']) {
       expect(artFiles.has(f)).toBe(true);
     }
-    for (const room of ['bakery', 'library', 'windmill']) {
+    for (const room of ['bakery', 'library', 'windmill', 'townhall']) {
       for (const theme of ['valentines', 'easter']) expect(existsSync(join(PUBLIC, 'rooms', room, `bg-${theme}.webp`))).toBe(true);
     }
   });
@@ -202,7 +202,7 @@ describe('the town scene knows every playable building', () => {
     const meta = /<script type="application\/json" id="town-meta">(.*?)<\/script>/s.exec(scene);
     expect(meta).not.toBeNull();
     const parsed = JSON.parse(meta![1]!) as { playable: string[] };
-    expect(parsed.playable).toEqual(['estimate-it', 'hot-takes', 'trivia']);
+    expect(parsed.playable).toEqual(['category-clash', 'estimate-it', 'hot-takes', 'stack-trace', 'trivia']);
     expect(scene).toContain('class="ring" data-g="trivia"');
     expect(scene).toContain('class="ring" data-g="estimate-it"');
   });

@@ -5,11 +5,15 @@ import type { GameId } from './room-state.ts';
 import { HOT_TAKES_PACK_LIST } from './hot-takes.ts';
 import { TRIVIA_PACK_LIST } from './trivia.ts';
 import { ESTIMATE_PACK_LIST } from './estimate.ts';
+import { CATEGORY_CLASH_PACK_LIST } from './category-clash.ts';
+import { STACK_TRACE_PACK_LIST } from './stack-trace.ts';
 
 export function packChoices(game: GameId | string): readonly { id: string; title: string }[] {
   if (game === 'hot-takes') return HOT_TAKES_PACK_LIST.map((p) => ({ id: p.id, title: p.title }));
   if (game === 'trivia') return TRIVIA_PACK_LIST.map((p) => ({ id: p.id, title: p.title }));
   if (game === 'estimate-it') return ESTIMATE_PACK_LIST.map((p) => ({ id: p.id, title: p.title }));
+  if (game === 'category-clash') return CATEGORY_CLASH_PACK_LIST.map((p) => ({ id: p.id, title: p.title }));
+  if (game === 'stack-trace') return STACK_TRACE_PACK_LIST.map((p) => ({ id: p.id, title: p.title }));
   return [];
 }
 

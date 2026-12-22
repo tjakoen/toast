@@ -1,0 +1,19 @@
+$ bun run tools/e2e-town.ts
+ok warmed 193 files
+ok host opened room VGZP and the town loaded
+ok the host town shows every joined toast
+ok the phone remembers the name and the picked toast
+ok walking right moved Ana east on the host (1126 to 1301)
+ok the fountain stops a toast walking north (it halted at 1131, 893)
+ok a wave bubble shows over the toast on the host
+ok the host ribbon says The Oven leads, 3 of 3
+ok the vote clock counts down on the host
+ok when the clock ran out the town gave way to the game
+ok the arena shows both toasts under the game
+ok the room painted: backdrop, wall, board and furniture are all loaded
+ok D runs Ana across the arena
+ok after the last round everyone is back in town
+ok Ben was put back on the plaza (1107, 1116)
+ok the phone shows the session podium while the host presents it
+ok no page errors
+E2E town passed: room VGZP

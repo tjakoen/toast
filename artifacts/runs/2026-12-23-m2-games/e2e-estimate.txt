@@ -1,0 +1,9 @@
+$ bun run tools/e2e-estimate.ts
+ok host and 2 phones joined room CHBV
+ok the host sets the Estimate It question count in the lobby
+ok Estimate It plays in the windmill and the banner names it
+ok the host reads the estimate question
+ok the reveal shows the answer and ranked estimates
+ok three Estimate It questions finish and everyone lands back in town
+ok no page errors (none)
+E2E Estimate It passed: room CHBV

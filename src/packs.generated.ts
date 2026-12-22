@@ -41,8 +41,8 @@ export const TRIVIA_PACKS = [
   {
     id: 'team-classics', title: 'Team classics',
     items: [
-      { id: 'idempotent', text: 'In programming, what does \'idempotent\' mean?', options: ['The same result if run twice', 'Faster on the second call', 'Cannot fail', 'Always returns null'], answer: 0 },
-      { id: 'not-found', text: 'Which HTTP status code means \'Not Found\'?', options: ['200', '301', '404', '500'], answer: 2 },
+      { id: 'idempotent', text: 'In programming, what does "idempotent" mean?', options: ['The same result if run twice', 'Faster on the second call', 'Cannot fail', 'Always returns null'], answer: 0 },
+      { id: 'not-found', text: 'Which HTTP status code means "Not Found"?', options: ['200', '301', '404', '500'], answer: 2 },
       { id: 'dns', text: 'What does DNS translate?', options: ['Domain names to IP addresses', 'Passwords to hashes', 'Images to text', 'Ports to protocols'], answer: 0 },
       { id: 'rebase', text: 'In Git, what does rebase do?', options: ['Rewrites commits onto a new base', 'Deletes a branch', 'Merges without conflicts', 'Uploads tags'], answer: 0 },
       { id: 'fifo', text: 'Which data structure works first in, first out?', options: ['Queue', 'Stack', 'Tree', 'Hash map'], answer: 0 },
@@ -110,6 +110,100 @@ export const ESTIMATE_IT_PACKS = [
       { id: 'stairs-empire', text: 'How many steps are in the Empire State Building?', answer: 1576, unit: 'steps' },
       { id: 'letters-alphabet', text: 'How many letters are in the English alphabet?', answer: 26, unit: 'letters' },
       { id: 'seconds-hour', text: 'How many seconds are in one hour?', answer: 3600, unit: 'seconds' },
+    ],
+  },
+] as const;
+
+export const CATEGORY_CLASH_PACKS = [
+  {
+    id: 'team-classics', title: 'Team classics',
+    categories: [
+      { title: 'Cloud', clues: [
+        { id: 'cloud-100', value: 100, text: 'Which AWS service stores objects in buckets?', answer: 'S3', accept: ['S3', 'Amazon S3', 'Simple Storage Service'] },
+        { id: 'cloud-200', value: 200, text: 'What does IAM stand for in cloud access control?', answer: 'Identity and Access Management', accept: ['Identity and Access Management'] },
+        { id: 'cloud-300', value: 300, text: 'Which AWS service runs container images without managing servers?', answer: 'Fargate', accept: ['Fargate', 'AWS Fargate'] },
+      ] },
+      { title: 'Git and review', clues: [
+        { id: 'git-and-review-100', value: 100, text: 'Which Git command creates a new branch and switches to it?', answer: 'git checkout -b', accept: ['git checkout -b', 'git switch -c'] },
+        { id: 'git-and-review-200', value: 200, text: 'What is the term for combining several commits into one?', answer: 'squash', accept: ['squash', 'squashing'] },
+        { id: 'git-and-review-300', value: 300, text: 'Which file tells Git to ignore build output and local secrets?', answer: '.gitignore', accept: ['.gitignore', 'gitignore'] },
+      ] },
+      { title: 'Web and HTTP', clues: [
+        { id: 'web-and-http-100', value: 100, text: 'Which HTTP status code means Not Found?', answer: '404', accept: ['404'] },
+        { id: 'web-and-http-200', value: 200, text: 'What does CORS control in a browser?', answer: 'cross-origin requests', accept: ['cross-origin requests', 'cross origin requests', 'cross-origin resource sharing'] },
+        { id: 'web-and-http-300', value: 300, text: 'Which HTTP header asks caches to revalidate a stored response?', answer: 'Cache-Control', accept: ['Cache-Control', 'cache control'] },
+      ] },
+      { title: 'Data and storage', clues: [
+        { id: 'data-and-storage-100', value: 100, text: 'What does SQL stand for?', answer: 'Structured Query Language', accept: ['Structured Query Language'] },
+        { id: 'data-and-storage-200', value: 200, text: 'Which SQL keyword removes duplicate rows from a result?', answer: 'DISTINCT', accept: ['DISTINCT', 'distinct'] },
+        { id: 'data-and-storage-300', value: 300, text: 'What is splitting a database across servers by key called?', answer: 'sharding', accept: ['sharding', 'horizontal partitioning'] },
+      ] },
+    ],
+  },
+  {
+    id: 'spicy', title: 'Spicy',
+    categories: [
+      { title: 'Incidents and on-call', clues: [
+        { id: 'incidents-and-on-call-100', value: 100, text: 'What is the first thing to do when an alert wakes you up?', answer: 'acknowledge', accept: ['acknowledge', 'ack', 'acknowledge the alert'] },
+        { id: 'incidents-and-on-call-200', value: 200, text: 'What document is written after an outage so the team learns from it?', answer: 'postmortem', accept: ['postmortem', 'post-mortem', 'incident review'] },
+        { id: 'incidents-and-on-call-300', value: 300, text: 'What does MTTR stand for?', answer: 'Mean Time To Recovery', accept: ['Mean Time To Recovery', 'Mean Time To Repair', 'Mean Time To Restore'] },
+      ] },
+      { title: 'Architecture', clues: [
+        { id: 'architecture-100', value: 100, text: 'What style splits an application into small independent services?', answer: 'microservices', accept: ['microservices', 'microservice architecture'] },
+        { id: 'architecture-200', value: 200, text: 'What is a system that keeps working when a component fails called?', answer: 'resilient', accept: ['resilient', 'fault tolerant', 'fault-tolerant', 'resiliency'] },
+        { id: 'architecture-300', value: 300, text: 'What component sits between producers and consumers to absorb bursts?', answer: 'queue', accept: ['queue', 'message queue', 'buffer', 'backpressure'] },
+      ] },
+      { title: 'Security', clues: [
+        { id: 'security-100', value: 100, text: 'What does 2FA stand for?', answer: 'Two-Factor Authentication', accept: ['Two-Factor Authentication', 'two factor authentication'] },
+        { id: 'security-200', value: 200, text: 'What is the principle of giving only the permissions a task needs?', answer: 'least privilege', accept: ['least privilege', 'principle of least privilege'] },
+        { id: 'security-300', value: 300, text: 'What trick uses fake messages to steal credentials?', answer: 'phishing', accept: ['phishing'] },
+      ] },
+      { title: 'Legacy code', clues: [
+        { id: 'legacy-code-100', value: 100, text: 'What do we call code that has no automated tests and is risky to change?', answer: 'legacy code', accept: ['legacy code', 'legacy'] },
+        { id: 'legacy-code-200', value: 200, text: 'Which pattern wraps old code behind a new interface?', answer: 'adapter', accept: ['adapter', 'facade', 'strangler fig'] },
+        { id: 'legacy-code-300', value: 300, text: 'What kind of test pins current behavior before a refactor?', answer: 'characterization test', accept: ['characterization test', 'characterization tests', 'golden master test'] },
+      ] },
+    ],
+  },
+] as const;
+
+export const STACK_TRACE_PACKS = [
+  {
+    id: 'team-classics', title: 'Team classics',
+    items: [
+      { id: 'python-keyerror', prompt: 'Which language raised this error?', code: 'Traceback (most recent call last):\n  File "app.py", line 3, in <module>\nKeyError: \'user\'', options: ['Python', 'JavaScript', 'Ruby', 'Go'], answer: 0 },
+      { id: 'js-undefined-map', prompt: 'Which language raised this error?', code: 'TypeError: Cannot read properties of undefined (reading \'map\')\n    at Cart.render (cart.js:42:17)', options: ['Python', 'JavaScript', 'Java', 'PHP'], answer: 1 },
+      { id: 'java-nullpointer', prompt: 'Which language raised this error?', code: 'Exception in thread "main" java.lang.NullPointerException\n    at com.example.Invoice.total(Invoice.java:27)', options: ['C#', 'Kotlin', 'Java', 'Go'], answer: 2 },
+      { id: 'ruby-nomethod', prompt: 'Which language raised this error?', code: 'NoMethodError: undefined method `title\' for nil:NilClass\n  from app/models/post.rb:18:in `headline\'', options: ['Python', 'PHP', 'Elixir', 'Ruby'], answer: 3 },
+      { id: 'go-index-range', prompt: 'Which language raised this error?', code: 'panic: runtime error: index out of range [4] with length 4\ngoroutine 1 [running]:\nmain.main()', options: ['Rust', 'Go', 'C', 'Java'], answer: 1 },
+      { id: 'rust-borrow', prompt: 'Which language raised this error?', code: 'error[E0382]: borrow of moved value: `config`\n  --> src/main.rs:12:5', options: ['C++', 'Go', 'Zig', 'Rust'], answer: 3 },
+      { id: 'php-typeerror', prompt: 'Which language raised this error?', code: 'Fatal error: Uncaught TypeError: Argument #1 ($items) must be of type array, string given', options: ['Perl', 'Lua', 'PHP', 'Ruby'], answer: 2 },
+      { id: 'ts-type-error', prompt: 'Which language raised this error?', code: 'error TS2322: Type \'string | undefined\' is not assignable to type \'string\'.', options: ['JavaScript', 'TypeScript', 'Flow', 'CoffeeScript'], answer: 1 },
+      { id: 'csharp-nullref', prompt: 'Which language raised this error?', code: 'System.NullReferenceException: Object reference not set to an instance of an object.\n   at Billing.Service.Run()', options: ['Java', 'VB.NET', 'F#', 'C#'], answer: 3 },
+      { id: 'kotlin-not-null', prompt: 'Which language raised this error?', code: 'Exception in thread "main" kotlin.KotlinNullPointerException\n    at Session.userId(Session.kt:14)', options: ['Java', 'Scala', 'Kotlin', 'Groovy'], answer: 2 },
+      { id: 'swift-unexpected-nil', prompt: 'Which language raised this error?', code: 'Thread 1: Fatal error: Unexpectedly found nil while unwrapping an Optional value', options: ['Objective-C', 'Dart', 'Kotlin', 'Swift'], answer: 3 },
+      { id: 'bash-no-such-file', prompt: 'Which tool raised this error?', code: 'bash: line 1: cd: /srv/app/current: No such file or directory', options: ['PowerShell', 'Bash', 'Zsh', 'Make'], answer: 1 },
+      { id: 'python-import', prompt: 'Which language raised this error?', code: 'ModuleNotFoundError: No module named \'requests\'', options: ['Node.js', 'PHP', 'Python', 'Ruby'], answer: 2 },
+      { id: 'js-cannot-set', prompt: 'Which language raised this error?', code: 'TypeError: Cannot set properties of null (setting \'textContent\')', options: ['Java', 'JavaScript', 'C#', 'Python'], answer: 1 },
+    ],
+  },
+  {
+    id: 'spicy', title: 'Tricky traces',
+    items: [
+      { id: 'django-improperly', prompt: 'Which framework raised this error?', code: 'django.core.exceptions.ImproperlyConfigured: AUTH_USER_MODEL refers to model \'accounts.User\' that has not been installed', options: ['Django', 'Flask', 'FastAPI', 'Express'], answer: 0 },
+      { id: 'rails-template', prompt: 'Which framework raised this error?', code: 'ActionView::Template::Error (undefined method `avatar_url\' for nil):\n  1: <%= image_tag @user.avatar_url %>', options: ['Laravel', 'Ruby on Rails', 'Sinatra', 'Phoenix'], answer: 1 },
+      { id: 'react-hooks', prompt: 'Which library raised this error?', code: 'Error: Rendered fewer hooks than expected. This may be caused by an accidental early return statement.', options: ['Vue', 'Angular', 'React', 'Svelte'], answer: 2 },
+      { id: 'docker-container-name', prompt: 'Which tool raised this error?', code: 'Error response from daemon: Conflict. The container name "/toast-db" is already in use by container "a91c2e".', options: ['Podman', 'Kubernetes', 'Helm', 'Docker'], answer: 3 },
+      { id: 'postgres-unique', prompt: 'Which database raised this error?', code: 'ERROR: duplicate key value violates unique constraint "players_code_key"\nDETAIL: Key (code)=(QWER) already exists.', options: ['MySQL', 'SQLite', 'PostgreSQL', 'MongoDB'], answer: 2 },
+      { id: 'nginx-directive', prompt: 'Which server raised this error?', code: 'nginx: [emerg] unknown directive "proxy_pas" in /etc/nginx/conf.d/app.conf:12', options: ['Apache', 'Caddy', 'Nginx', 'HAProxy'], answer: 2 },
+      { id: 'k8s-not-found', prompt: 'Which tool raised this error?', code: 'Error from server (NotFound): pods "checkout-api" not found', options: ['Docker Compose', 'Nomad', 'Kubernetes', 'Ansible'], answer: 2 },
+      { id: 'terraform-undeclared', prompt: 'Which tool raised this error?', code: 'Error: Reference to undeclared resource\n  on main.tf line 24, in resource "aws_s3_bucket" "logs":', options: ['Pulumi', 'CloudFormation', 'Terraform', 'Ansible'], answer: 2 },
+      { id: 'next-hydration', prompt: 'Which framework raised this error?', code: 'Error: Hydration failed because the initial UI does not match what was rendered on the server.', options: ['Remix', 'Astro', 'Nuxt', 'Next.js'], answer: 3 },
+      { id: 'vue-render', prompt: 'Which framework raised this error?', code: '[Vue warn]: Property "total" was accessed during render but is not defined on instance.', options: ['Vue', 'React', 'Svelte', 'Alpine'], answer: 0 },
+      { id: 'spring-bean', prompt: 'Which framework raised this error?', code: 'org.springframework.beans.factory.NoSuchBeanDefinitionException: No qualifying bean of type \'PaymentClient\' available', options: ['Micronaut', 'Quarkus', 'Spring', 'Jakarta EE'], answer: 2 },
+      { id: 'laravel-query', prompt: 'Which framework raised this error?', code: 'Illuminate\\Database\\QueryException: SQLSTATE[23000]: Integrity constraint violation: 19 NOT NULL constraint failed', options: ['Symfony', 'CodeIgniter', 'CakePHP', 'Laravel'], answer: 3 },
+      { id: 'react-native', prompt: 'Which framework raised this error?', code: 'Invariant Violation: View config not found for component "LinearGradient"', options: ['Flutter', 'Ionic', 'React Native', 'NativeScript'], answer: 2 },
+      { id: 'android-manifest', prompt: 'Which platform raised this error?', code: 'AndroidRuntime: FATAL EXCEPTION: main\njava.lang.SecurityException: Permission Denial: starting Intent requires android.permission.INTERNET', options: ['iOS', 'Android', 'HarmonyOS', 'Tizen'], answer: 1 },
     ],
   },
 ] as const;

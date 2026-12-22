@@ -465,7 +465,7 @@ describe('Trivia screens', () => {
     const town = hostStage(hotTakesRoom('Ana', 'Ben'));
     expect(town).toContain('name="id" value="trivia"');
     expect(town).toContain('Start Trivia');
-    expect(town).toContain('The Oven, The Library or The Windmill');
+    expect(town).toContain('The Oven, The Town Hall, The Library or The Windmill');
     let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 5 });
     const lobby = hostStage(s);
     expect(lobby).toContain('Trivia · Round 1 of 5');

@@ -53,7 +53,7 @@ function check(s: RoomState) {
   }
   expect(s.phase === 'town'
     ? s.hotTakes === null && (s.trivia ?? null) === null && (s.estimate ?? null) === null
-    : (s.game === 'hot-takes' && s.hotTakes !== null) || (s.game === 'trivia' && s.trivia != null) || (s.game === 'estimate-it' && s.estimate != null)).toBe(true);
+    : !!s.game && (s.gameStates?.[s.game] ?? null) !== null).toBe(true);
   if (s.townEndsAt !== null) expect(s.phase).toBe('town');
   // The room survives being stored and loaded.
   expect(hydrate(JSON.parse(JSON.stringify(s)))).toEqual(s);
@@ -123,7 +123,9 @@ function run(seed: number, steps: number) {
       if (p.score > 0) reached.scored++;
       if (p.arena) { reached.bodies++; reached.hits += p.arena.hits; }
       const before = seen.get(pid);
-      if (before !== undefined && p.score < before) throw new Error(`seed ${seed} step ${i}: ${p.name} lost points (${before} to ${p.score})`);
+      const clash = s.game === 'category-clash' ? (s.gameStates?.['category-clash'] as { result?: { wagerRound?: boolean } } | undefined) : undefined;
+      const canWagerLose = s.phase === 'reveal' && s.game === 'category-clash' && !!clash?.result?.wagerRound;
+      if (before !== undefined && p.score < before && !canWagerLose) throw new Error(`seed ${seed} step ${i}: ${p.name} lost points (${before} to ${p.score})`);
       seen.set(pid, p.score);
     }
     for (const pid of Array.from(seen.keys())) if (!s.players[pid]) seen.delete(pid);

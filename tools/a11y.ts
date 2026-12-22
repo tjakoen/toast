@@ -65,7 +65,7 @@ try {
   await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Walk the town'));
 
   const phones: Page[] = [];
-  for (const name of ['Ana', 'Ben']) {
+  for (const name of ['Ana', 'Ben', 'Cy', 'Dee']) {
     const p = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
     p.setDefaultTimeout(60_000);
     watch(p, name);
@@ -77,10 +77,85 @@ try {
     await p.waitForFunction(() => document.body.classList.contains('in-town'), null, { timeout: 60_000 });
     phones.push(p);
   }
-  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('2 in town'));
+  await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('4 in town'));
   await host.waitForTimeout(1200);
   await audit(host, 'host town');
   await audit(phones[0]!, 'phone town');
+
+  const hostClick = (text: string) => host.locator('#stage button', { hasText: text }).first().click();
+  const waitHost = (text: string) => host.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), text, { timeout: 60_000 });
+
+  // Category Clash lobby, question and answer screens.
+  await hostClick('Start Category Clash');
+  await waitHost('Lobby');
+  await audit(host, 'host Category Clash lobby');
+  await phones[0]!.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Get ready'));
+  await audit(phones[0]!, 'phone Category Clash lobby');
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
+  await hostClick('Start clue 1');
+  await waitHost('Open answers');
+  await audit(host, 'host Category Clash clue');
+  await hostClick('Open answers');
+  await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
+  await audit(host, 'host Category Clash answering');
+  await audit(phones[0]!, 'phone Category Clash answer');
+  for (const p of phones) await p.locator('#stage input[name="text"]').fill('S3');
+  for (const p of phones) await p.locator('#stage .clash-answer-form button').click();
+  await waitHost('4 of 4 answered');
+  await hostClick('Reveal answers');
+  await waitHost('Answer:');
+  await audit(host, 'host Category Clash reveal');
+  await audit(phones[0]!, 'phone Category Clash reveal');
+  for (let round = 1; round <= 3; round++) {
+    await hostClick('Show scores');
+    await waitHost('Scores');
+    if (round === 3) { await hostClick('Back to town'); await waitHost('Walk the town'); break; }
+    await hostClick(`Next clue (${round + 1} of 3)`);
+    await waitHost('Open answers');
+    await hostClick('Open answers');
+    await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
+    for (const p of phones) await p.locator('#stage input[name="text"]').fill('S3');
+    for (const p of phones) await p.locator('#stage .clash-answer-form button').click();
+    await waitHost('4 of 4 answered');
+    await hostClick('Reveal answers');
+    await waitHost('Answer:');
+  }
+
+  // Name That Stack Trace lobby, question and answer screens.
+  await hostClick('Start Name That Stack Trace');
+  await waitHost('Lobby');
+  await audit(host, 'host Stack Trace lobby');
+  await phones[0]!.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Get ready'));
+  await audit(phones[0]!, 'phone Stack Trace lobby');
+  await host.locator('#stage select[name="rounds"]').selectOption('3');
+  await host.waitForFunction(() => !!document.querySelector('#stage option[value="3"][selected]'));
+  await hostClick('Start trace 1');
+  await waitHost('Open answers');
+  await audit(host, 'host Stack Trace question');
+  await hostClick('Open answers');
+  await Promise.all(phones.map((p) => p.locator('#stage button.answer-choice').first().waitFor()));
+  await audit(host, 'host Stack Trace answering');
+  await audit(phones[0]!, 'phone Stack Trace answers');
+  for (const p of phones) await p.locator('#stage button.answer-choice').first().click();
+  await waitHost('4 of 4 answered');
+  await hostClick('Reveal answer');
+  await host.locator('#stage .trivia-answers li.correct').waitFor();
+  await audit(host, 'host Stack Trace reveal');
+  await audit(phones[0]!, 'phone Stack Trace reveal');
+  for (let round = 1; round <= 3; round++) {
+    await hostClick('Show scores');
+    await waitHost('Scores');
+    if (round === 3) { await hostClick('Back to town'); await waitHost('Walk the town'); break; }
+    await hostClick(`Next trace (${round + 1} of 3)`);
+    await waitHost('Open answers');
+    await hostClick('Open answers');
+    await Promise.all(phones.map((p) => p.locator('#stage button.answer-choice').first().waitFor()));
+    for (const p of phones) await p.locator('#stage button.answer-choice').first().click();
+    await waitHost('4 of 4 answered');
+    await hostClick('Reveal answer');
+    await host.locator('#stage .trivia-answers li.correct').waitFor();
+  }
 
   await host.locator('#stage button', { hasText: 'Start Trivia' }).click();
   await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Lobby'));

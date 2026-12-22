@@ -22,12 +22,15 @@ def bb(n, x, y, w, extra='', cls='', inner='', lift=0, style=''):
             f'<img src="{U(n)}" alt="" draggable="false" loading="eager" decoding="async">{inner}</div>')
 
 ANIM = json.load(open(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'anim-frames.json')) else {}
+SWING = json.load(open(os.path.join(ROOT, 'assets', 'art', 'swing-anchor.json'))) if os.path.exists(os.path.join(ROOT, 'assets', 'art', 'swing-anchor.json')) else {'pivotX': 48.53, 'pivotY': 26.26}
 
 def sheet(name, w, style='', delay=0.0, cls=''):
-    """A frame strip played by CSS steps(): flags, lanterns, windsocks and seasonal hangers."""
-    f = ANIM[name]; h = w * f['h'] / f['w']; frames = f.get('frames', 4)
+    """A frame strip played by CSS steps(): flags, lanterns, windsocks and seasonal hangers.
+    Three-frame painted sets are shipped as four-frame A,B,C,B strips, so every strip loops
+    without snapping. Each strip carries its own gentle period in anim-frames.json."""
+    f = ANIM[name]; h = w * f['h'] / f['w']; frames = f.get('frames', 4); seconds = f.get('seconds', 1.4)
     return (f'<i class="frm {cls}" style="width:{w:.0f}px;height:{h:.0f}px;background-image:url({U(name)});'
-            f'background-size:{frames * 100}% 100%;animation:frames 1.4s steps({frames},jump-none) infinite;'
+            f'background-size:{frames * 100}% 100%;animation:frames {seconds}s steps({frames},jump-none) infinite;'
             f'animation-delay:{-delay:.2f}s;{style}"></i>')
 
 def anim_prop(name, x, y, w, cls='', delay=0.0, lift=0):
@@ -277,7 +280,12 @@ B += bb('grass2', 2160, 760, 50) + bb('grass2', 1810, 860, 44)
 B += bb('goal', 255, 1230, 120) + f'<div class="bb" style="left:700px;top:1230px;width:120px;height:120px;--lift:0px;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) scaleX(-1)"><img src="{U("goal")}" alt=""></div>'
 B += building('crumbclub', 880, 1250, 270, 'Crumb Club')
 B += building('cellar', 1100, 1320, 170, 'Cellar Door')
-B += bb('swing-frame', 1300, 1230, 175) + anim_prop('swing-seat-strip', 1300, 1230, 170)
+# The A-frame stays planted; the seat layer rotates from the painted hook midpoint like a pendulum.
+SWING_HTML = (f'<div class="bb swing" style="left:1300px;top:1230px;width:180px;height:{180 * SWING["h"] / SWING["w"]:.0f}px;--lift:0px">'
+              f'<img class="swing-frame" src="{U("swing-frame")}" alt="" draggable="false" loading="eager" decoding="async">'
+              f'<img class="swing-seat" src="{U("swing-seat")}" alt="" draggable="false" loading="eager" decoding="async" '
+              f'style="transform-origin:{SWING["pivotX"]}% {SWING["pivotY"]}%"></div>')
+B += SWING_HTML
 B += building('toastie-hall', 1540, 1270, 270, 'Toastie Hall')
 B += bb('silo', 1850, 1200, 250)
 B += bb('sacks', 1990, 1215, 70) + bb('barrel', 1390, 1260, 44)
@@ -323,7 +331,7 @@ HINTS = ''.join(f'<div class="bb hintb" style="left:{x}px;top:{y}px;width:0;heig
                 for (x, y, k, t, lift) in [(1240, 650, 'A', 'Sit', 64), (1300, 1230, 'A', 'Swing', 200), (1930, 700, 'A', 'Feed ducks', 30), (1250, 1010, 'Y', 'Ride', 0)])
 
 SHEET_CSS = '''
-.frm{position:absolute;display:block;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;pointer-events:none;animation:frames 1.4s steps(4,jump-none) infinite}
+.frm{position:absolute;display:block;background-repeat:no-repeat;background-size:400% 100%;background-position:0 0;pointer-events:none;animation:frames 2.8s steps(4,jump-none) infinite}
 @keyframes frames{to{background-position:100% 0}}
 .flipx>img{transform:scaleX(-1)}
 .frm.fl-sea{display:none}

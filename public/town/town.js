@@ -157,8 +157,9 @@
     const x = Number(d.x), y = Number(d.y);
     const wrap = document.createElement('div');
     wrap.className = 'mv pm idle spawn-in';
-    wrap.style.visibility = 'hidden';
-    wrap.style.cssText = `left:${x}px;top:${y}px`;
+    // cssText replaces the whole style attribute, so visibility belongs inside it: setting it
+    // first and then writing cssText revealed the empty avatar while its art was still decoding.
+    wrap.style.cssText = `left:${x}px;top:${y}px;visibility:hidden`;
     wrap.innerHTML = '<div class="fsh" style="left:-27px;top:-12px;width:54px;height:24px"></div><div class="yr" hidden></div>'
       + `<div class="bb ch" style="left:0;top:0;width:${meta.cw}px;height:60px;--lift:0px"><div class="flip"><div class="fl"></div></div><span class="nt"></span></div>`;
     people.appendChild(wrap);
@@ -170,11 +171,18 @@
     const sig = `${d.a}|${season}|${d.n}|${d.id === youId}`;
     if (en.sig === sig) return;
     en.sig = sig;
+    const seq = (en.dressSeq || 0) + 1;
+    en.dressSeq = seq;
     const { html, H } = toastParts(d.a, meta.cw, seasonHat());
     const bb = en.el.querySelector('.bb');
     bb.style.height = `${H.toFixed(0)}px`;
-    en.el.querySelector('.fl').innerHTML = html;
-    Promise.all([...en.el.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(() => { en.el.style.visibility = ''; });
+    const fl = en.el.querySelector('.fl');
+    // Hide the old avatar only while the replacement art decodes, so a seasonal hat swap never
+    // shows a half-loaded toast. Only the latest dress call may reveal it again.
+    en.el.style.visibility = 'hidden';
+    fl.innerHTML = html;
+    Promise.all([...fl.querySelectorAll('img')].map((i) => (i.decode ? i.decode().catch(() => {}) : Promise.resolve())))
+      .then(() => { if (en.dressSeq === seq) en.el.style.visibility = ''; });
     const mine = d.id === youId;
     en.el.classList.toggle('me', mine);
     en.el.querySelector('.yr').hidden = !mine;
@@ -986,14 +994,44 @@
     new MutationObserver(darkSync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-color-scheme'] });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', darkSync);
 
-    // Decode the scene's own visible images, counting progress, but never hold the loader forever
-    // on a slow phone connection: after 2.5 s the town opens and the remaining art fills in.
-    const imgs = [...root.querySelectorAll('img:not(.lg):not(.bd):not(.hat)')]
-      .filter((i) => { const g = i.closest('.season'); return !g || getComputedStyle(g).display !== 'none'; });
+    // Preload the whole scene, including every hidden seasonal layer, every CSS strip background
+    // and the seasonal hats, then let the loader clear only when they are decoded. Switching theme
+    // or a player joining then never paints an image that is still arriving, which is what made
+    // the town flash and pop. The timeout only guards a very slow connection.
+    const sceneImgs = [...root.querySelectorAll('img')];
     const fill = root.querySelector('.loader .fill');
     let done = 0;
-    const waits = imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => { fill.style.width = `${(++done / Math.max(1, imgs.length)) * 100}%`; }));
-    await Promise.race([Promise.all(waits), new Promise((resolve) => setTimeout(resolve, 2500))]);
+    const urls = new Set();
+    const addUrl = (raw) => {
+      if (!raw || raw.startsWith('data:') || raw.startsWith('#')) return;
+      try { urls.add(new URL(raw, location.href).href); } catch { /* ignore */ }
+    };
+    for (const el of root.querySelectorAll('[style*="background-image"]')) {
+      for (const m of (el.getAttribute('style') || '').matchAll(/url\((["']?)([^"')]+)\1\)/g)) addUrl(m[2]);
+    }
+    const cssText = [...root.querySelectorAll('style')].map((el) => el.textContent || '').join('\n');
+    for (const m of cssText.matchAll(/url\((["']?)([^"')]+)\1\)/g)) addUrl(m[2]);
+    for (const hat of Object.keys(meta.hats)) addUrl(meta.hatUrl.replace('{hat}', hat));
+    const assetWaits = [...urls].map((src) => new Promise((resolve) => {
+      const im = new Image();
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        done++;
+        fill.style.width = `${Math.min(100, (done / Math.max(1, sceneImgs.length + urls.size)) * 100)}%`;
+        resolve();
+      };
+      im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(finish, finish); };
+      im.onerror = finish;
+      im.src = src;
+      if (im.complete && im.naturalWidth) finish();
+    }));
+    const sceneWaits = sceneImgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => {
+      done++;
+      fill.style.width = `${Math.min(100, (done / Math.max(1, sceneImgs.length + urls.size)) * 100)}%`;
+    }));
+    await Promise.race([Promise.all([...sceneWaits, ...assetWaits]), new Promise((resolve) => setTimeout(resolve, 8000))]);
     stage.classList.add('ready');
     root.querySelector('.loader').classList.add('done');
     ready = true;

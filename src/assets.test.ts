@@ -119,6 +119,63 @@ describe('seasonal layers stay in their own theme', () => {
     expect(scene).toContain('class="forest-alt halloween"');
     expect(scene).not.toContain('class="forest-alt xmas"');
   });
+
+  test('each season group carries only its own props', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    const section = (theme: string) => {
+      const start = scene.indexOf(`<div class="season ${theme}">`);
+      expect(start).toBeGreaterThan(-1);
+      const after = scene.indexOf('<div class="season ', start + 1);
+      const end = after === -1 ? scene.indexOf('<div class="season-tint"', start) : after;
+      return scene.slice(start, end);
+    };
+    const belongs: Record<string, string[]> = {
+      christmas: ['season-snow-', 'season-xmas-', 'season-candy-lamp'],
+      halloween: ['season-pumpkins', 'season-hall-', 'season-bat-bunting'],
+      valentines: ['season-val-'],
+      easter: ['season-east-'],
+    };
+    for (const [theme, wants] of Object.entries(belongs)) {
+      const html = section(theme);
+      for (const want of wants) expect(html).toContain(want);
+      for (const other of Object.keys(belongs)) {
+        if (other === theme) continue;
+        for (const leak of belongs[other]!.filter((p) => !belongs[theme]!.includes(p))) expect(html).not.toContain(leak);
+      }
+    }
+  });
+});
+
+describe('town motion and preloading stay flicker free', () => {
+  test('no town image is lazy-loaded', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    expect(scene).not.toContain('loading="lazy"');
+    expect(scene).toContain('loading="eager"');
+  });
+  test('every animated strip has frames, a gentle period and a real file', () => {
+    const frames = JSON.parse(readFileSync(join(import.meta.dir, '..', 'assets', 'art', 'anim-frames.json'), 'utf8')) as Record<string, { w: number; h: number; frames: number; seconds: number }>;
+    const art = new Set(readdirSync(join(PUBLIC, 'art')).map((f) => f.replace(/\.webp$/, '')));
+    for (const [name, meta] of Object.entries(frames)) {
+      expect(art.has(name)).toBe(true);
+      expect([2, 4]).toContain(meta.frames);
+      expect(meta.seconds).toBeGreaterThanOrEqual(2.4);
+    }
+    expect(frames['flag-christmas-cream-strip']?.frames).toBe(4);
+    expect(frames['season-xmas-lantern-strip']?.frames).toBe(4);
+    expect(frames['fountain-strip']?.frames).toBe(4);
+  });
+  test('the swing is a planted frame with a rotating seat layer', () => {
+    const scene = readFileSync(join(PUBLIC, 'town', 'town-scene.html'), 'utf8');
+    const anchor = JSON.parse(readFileSync(join(import.meta.dir, '..', 'assets', 'art', 'swing-anchor.json'), 'utf8')) as { pivotX: number; pivotY: number };
+    expect(scene).toContain('class="bb swing"');
+    expect(scene).toContain('class="swing-seat"');
+    expect(scene).toContain(`transform-origin:${anchor.pivotX}% ${anchor.pivotY}%`);
+    expect(scene).toContain('.bb.swing .swing-seat{animation:swingSeat');
+    expect(scene).not.toContain('swing-seat-strip');
+    expect(scene).not.toContain('@keyframes swingy');
+    expect(existsSync(join(PUBLIC, 'art', 'swing-seat.webp'))).toBe(true);
+    expect(existsSync(join(PUBLIC, 'art', 'swing-seat-strip.webp'))).toBe(false);
+  });
 });
 
 describe('the town scene knows every playable building', () => {

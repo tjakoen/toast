@@ -1,122 +1,128 @@
 {
- "lantern-strip": {
-  "w": 272,
-  "h": 318,
-  "frames": 4
- },
- "sign-strip": {
-  "w": 276,
-  "h": 274,
-  "frames": 4
- },
  "windsock-strip": {
   "w": 305,
   "h": 300,
-  "frames": 4
+  "frames": 4,
+  "seconds": 3.2
  },
  "flag-cream-strip": {
   "w": 397,
   "h": 460,
-  "frames": 4
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-red-strip": {
   "w": 421,
   "h": 460,
-  "frames": 4
+  "frames": 4,
+  "seconds": 2.6
  },
  "season-xmas-lantern-strip": {
   "w": 260.0,
   "h": 306,
-  "frames": 3
+  "frames": 4,
+  "seconds": 3.0
  },
  "season-xmas-sign-strip": {
   "w": 260.0,
   "h": 265,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.8
  },
  "season-xmas-candy-strip": {
   "w": 260.0,
   "h": 253,
-  "frames": 3
+  "frames": 4,
+  "seconds": 3.2
  },
  "season-hall-lantern-strip": {
   "w": 258.0,
   "h": 306,
-  "frames": 3
+  "frames": 4,
+  "seconds": 3.0
  },
  "season-hall-sign-strip": {
   "w": 260.0,
   "h": 269,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.8
  },
  "season-hall-stake-strip": {
   "w": 260.0,
   "h": 252,
-  "frames": 3
+  "frames": 4,
+  "seconds": 3.2
  },
  "flag-christmas-cream-strip": {
   "w": 300.0,
   "h": 348,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-christmas-red-strip": {
   "w": 300.0,
   "h": 328,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-halloween-pumpkin-strip": {
   "w": 300.0,
   "h": 348,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-halloween-ghost-strip": {
   "w": 300.0,
   "h": 328,
-  "frames": 3
- },
- "swing-seat-strip": {
-  "w": 300.0,
-  "h": 285,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "duck-strip": {
   "w": 170.0,
   "h": 123,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.8
  },
  "ripple-strip": {
   "w": 240.0,
-  "h": 143,
-  "frames": 2
+  "h": 137,
+  "frames": 2,
+  "seconds": 2.4
  },
  "scales-strip": {
   "w": 200.0,
   "h": 199,
-  "frames": 2
+  "frames": 2,
+  "seconds": 2.8
  },
  "fountain-strip": {
   "w": 300.0,
-  "h": 323,
-  "frames": 4
+  "h": 353,
+  "frames": 4,
+  "seconds": 3.2
  },
  "flag-valentines-cream-strip": {
   "w": 300.0,
   "h": 348,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-valentines-red-strip": {
   "w": 300.0,
   "h": 328,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-easter-butter-strip": {
   "w": 300.0,
   "h": 348,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  },
  "flag-easter-mint-strip": {
   "w": 300.0,
   "h": 328,
-  "frames": 3
+  "frames": 4,
+  "seconds": 2.6
  }
 }

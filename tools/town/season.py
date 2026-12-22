@@ -93,10 +93,10 @@ def build(U, size):
         sw, sh = size(n)
         h = w * sh / sw
         return (f'<div class="bb {cls}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:{lift:.0f}px">'
-                f'<img src="{U(n)}" alt="" draggable="false" loading="lazy" decoding="async"></div>')
+                f'<img src="{U(n)}" alt="" draggable="false" loading="eager" decoding="async"></div>')
 
     def flat(n, x, y, w):
-        return f'<img class="flat" src="{U(n)}" alt="" style="left:{x}px;top:{y}px;width:{w}px" loading="lazy" decoding="async">'
+        return f'<img class="flat" src="{U(n)}" alt="" draggable="false" style="left:{x}px;top:{y}px;width:{w}px" loading="eager" decoding="async">'
 
     def on(b, x, y, w, up, n, pw, dx=0):
         """a prop `up` of the way up building b's sprite, centred on it"""
@@ -108,9 +108,10 @@ def build(U, size):
         f = ANIM[name]
         h = w * f['h'] / f['w']
         frames = f.get('frames', 4)
+        seconds = f.get('seconds', 2.8)
         return (f'<div class="bb" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:{lift:.0f}px">'
                 f'<i class="frm" style="width:{w:.0f}px;height:{h:.0f}px;left:0;top:0;background-image:url({U(name)});'
-                f'background-size:{frames * 100}% 100%;animation:frames 1.4s steps({frames},jump-none) infinite;'
+                f'background-size:{frames * 100}% 100%;animation:frames {seconds}s steps({frames},jump-none) infinite;'
                 f'animation-delay:{-delay:.2f}s;"></i></div>')
 
     # snow laid along each roof's own outline (tools/art/snow-roof.py), a hair in front of its building
@@ -165,8 +166,15 @@ def build(U, size):
     east += sp('season-east-bunny-basket', 820, 850, 96) + sp('season-east-chicks', 360, 1160, 105)
     east += sp('season-east-flowers', 720, 1090, 100) + sp('season-east-flowers', 1680, 1280, 92)
 
-    props = (f'<div class="season christmas">{xmas}</div><div class="season halloween">{hall}</div>'
-             f'<div class="season valentines">{val}</div><div class="season easter">{east}</div>')
+    # Each season is one self-contained group of props, keyed by the full theme id. A theme
+    # never borrows a prop from another season, and the stage only displays its matching group.
+    theme_props = {
+        'christmas': xmas,
+        'halloween': hall,
+        'valentines': val,
+        'easter': east,
+    }
+    props = ''.join(f'<div class="season {theme}">{html}</div>' for theme, html in theme_props.items())
 
     def rnd(i, m, o=0):
         # a seeded generator per flake and field, so the snow is scattered and never lines up in rows

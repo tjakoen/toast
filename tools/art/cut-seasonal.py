@@ -4,7 +4,7 @@
     python3 tools/art/cut-seasonal.py
 
 Uses only Pillow. Writes WebP sprites to public/art and updates assets/art/anim-frames.json
-for the three-frame strips (hanging props and flags).
+for the anchored four-frame ping-pong strips (hanging props and flags).
 """
 import json
 import os
@@ -85,20 +85,29 @@ def by_rows(boxes, bands):
     return rows
 
 
-def make_strip(frames, name, frame_w=280):
-    """Assemble trimmed frames centred in equal cells into a 3-frame horizontal strip."""
-    fw = max(f.width for f in frames)
-    fh = max(f.height for f in frames)
-    canvas = Image.new('RGBA', (fw * len(frames), fh), (0, 0, 0, 0))
-    for i, f in enumerate(frames):
-        canvas.paste(f, (i * fw + (fw - f.width) // 2, (fh - f.height) // 2), f)
+def make_strip(frames, name, frame_w=280, seconds=2.8):
+    """Assemble frames anchored top-left into a 4-frame ping-pong strip (A, B, C, B).
+
+    The pole, bracket or stake is the leftmost pixel of every painted frame, so trimming
+    must never centre a frame: centring made the mount jump sideways as the cloth or
+    lantern changed width, which read as a flicker. Pasting at (0, 0) keeps the mount
+    planted, and the fourth frame repeats B so the sway returns smoothly instead of
+    snapping from C back to A.
+    """
+    src = frames[:3]
+    order = [src[0], src[1], src[2], src[1]]
+    fw = max(f.width for f in src)
+    fh = max(f.height for f in src)
+    canvas = Image.new('RGBA', (fw * len(order), fh), (0, 0, 0, 0))
+    for i, f in enumerate(order):
+        canvas.paste(f, (i * fw, 0), f)
     scale = min(1.0, frame_w / fw)
     if scale < 1.0:
         canvas = canvas.resize((round(canvas.width * scale), round(canvas.height * scale)), Image.LANCZOS)
     canvas.save(os.path.join(ART, f'{name}.webp'), 'WEBP', quality=86, method=6)
-    fw = canvas.width / len(frames)
-    ANIM[name] = {'w': round(fw, 2), 'h': canvas.height, 'frames': len(frames)}
-    print(name, canvas.size, 'frames', len(frames))
+    fw = canvas.width / len(order)
+    ANIM[name] = {'w': round(fw, 2), 'h': canvas.height, 'frames': len(order), 'seconds': seconds}
+    print(name, canvas.size, 'frames', len(order))
 
 
 def weather():
@@ -132,8 +141,9 @@ def rows3():
         rows = by_rows(components(im, 4, 2000), [(0, 420), (420, 760), (760, 1125)])
         for row, part in zip(rows, names):
             frames = [trim(im.crop(b)) for b in row[:3]]
-            make_strip(frames, f'season-{prefix}-{part}-strip', 260)
-    # Flags: two designs per sheet, each a three-frame strip.
+            seconds = 3.0 if part == 'lantern' else 2.8 if part == 'sign' else 3.2
+            make_strip(frames, f'season-{prefix}-{part}-strip', 260, seconds)
+    # Flags: two designs per sheet, each a three-frame source strip played A,B,C,B.
     for src, prefix, names in [
         ('season-christmas-flags.png', 'christmas', ['cream', 'red']),
         ('season-halloween-flags.png', 'halloween', ['pumpkin', 'ghost']),
@@ -144,7 +154,7 @@ def rows3():
         rows = by_rows(components(im, 4, 2000), [(0, 585), (585, 1125)])
         for row, part in zip(rows, names):
             frames = [trim(im.crop(b)) for b in row[:3]]
-            make_strip(frames, f'flag-{prefix}-{part}-strip', 300)
+            make_strip(frames, f'flag-{prefix}-{part}-strip', 300, 2.6)
 
 def forests():
     for theme in ('christmas', 'halloween'):

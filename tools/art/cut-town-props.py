@@ -88,7 +88,7 @@ def strip(sheet, x0, cellw, y0, y1, name, step=None):
     s = Image.new('RGBA', (w * 4, h), (0, 0, 0, 0))
     for i, c in enumerate([cells[0], cells[1], cells[2], cells[1]]): s.paste(c, (i * w, 0))
     save(s, name)
-    frames[name] = {'w': w, 'h': h, 'frames': 4}
+    frames[name] = {'w': w, 'h': h, 'frames': 4, 'seconds': 3.0 if 'lantern' in name else 2.8 if 'sign' in name else 3.2 if 'windsock' in name else 2.6}
 
 strip('town-hangers', 440, 372, 30, 400, 'lantern-strip')
 strip('town-hangers', 440, 372, 410, 720, 'sign-strip')

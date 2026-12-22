@@ -23,6 +23,41 @@
     const platforms = [];
     const play = opts.role === 'play';
 
+    // Every backdrop, themed wall sprite, floor prop, clip strip and board image is loaded and
+    // decoded before the room is revealed or its theme is swapped, so changing season never
+    // shows a blank wall while the new painting arrives.
+    const preloadUrls = new Set();
+    const addPreload = (u) => { if (u) preloadUrls.add(u); };
+    for (const f of Object.values(room.bg || {})) addPreload(url(f));
+    addPreload(url('chain.webp'));
+    addPreload(url('dust.webp'));
+    addPreload(url('jam.webp'));
+    addPreload(url('butter.webp'));
+    for (const l of room.wall || []) {
+      if (l.src) addPreload(url(l.src));
+      for (const f of Object.values(l.themes || {})) addPreload(url(f));
+    }
+    if (!play) {
+      addPreload(url('board.webp'));
+      if ((room.board || {}).tray !== false) addPreload(url('tray.webp'));
+    }
+    for (const p of room.floor || []) {
+      for (const part of p.parts || []) {
+        if (part.src) addPreload(url(part.src));
+        if (part.ring) addPreload(url(part.ring));
+        if (part.kind === 'clip' && room.clips && room.clips[part.clip]) addPreload(url(room.clips[part.clip].src));
+      }
+    }
+    const preload = () => Promise.all([...preloadUrls].map((src) => new Promise((resolve) => {
+      const im = new Image();
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      im.onload = () => { (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(finish, finish); };
+      im.onerror = finish;
+      im.src = src;
+      if (im.complete && im.naturalWidth) finish();
+    }))).then(() => undefined);
+
     const root = el('div', 'rk-scene');
     root.setAttribute('aria-hidden', 'true');
     const stage = el('div', 'rk-stage', `width:${STAGE.w}px;height:${STAGE.h}px`);
@@ -147,8 +182,13 @@
     bg.addEventListener('load', edges);
 
     function setTheme(t) {
-      bg.src = url((room.bg && (room.bg[t] || room.bg.day)) || 'bg-day.webp');
-      for (const img of themed) { const m = JSON.parse(img.dataset.themes); img.src = m[t] || img.dataset.base; }
+      const wantBg = url((room.bg && (room.bg[t] || room.bg.day)) || 'bg-day.webp');
+      if (bg.getAttribute('src') !== wantBg) bg.src = wantBg;
+      for (const img of themed) {
+        const m = JSON.parse(img.dataset.themes);
+        const want = m[t] || img.dataset.base;
+        if (img.getAttribute('src') !== want) img.src = want;
+      }
     }
 
     // Scale the stage to the screen as one piece. The host sees the whole room. A phone is too narrow for
@@ -183,7 +223,7 @@
     }
 
     const fx = { firelight: lights.querySelector('.rk-firelight'), board: stage.querySelector('.rk-board') };
-    return { room, root, stage, floor, fx, stations, platforms, resolvePlatforms, setTheme, fit, unit: UNIT };
+    return { room, root, stage, floor, fx, stations, platforms, resolvePlatforms, setTheme, preload, fit, unit: UNIT };
   }
 
   window.ToastRoom = { load, scene };

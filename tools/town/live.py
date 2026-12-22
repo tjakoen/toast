@@ -83,8 +83,10 @@ LIVE_CSS = """
 .bb>img[src*="bunting"]{transform-origin:50% 0;animation:flutter 3.1s ease-in-out infinite}
 .bb>img[src*="bunting2"]{animation-duration:3.7s;animation-delay:-1.4s}
 @keyframes flutter{0%,100%{transform:skewX(-2.2deg) scaleY(1)}50%{transform:skewX(2.4deg) scaleY(1.03)}}
-.bb>img[src*="swing"]{transform-origin:50% 8%;animation:swingy 4.6s ease-in-out infinite}
-@keyframes swingy{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+/* The swing A-frame is planted; only the seat layer swings, around the painted hook midpoint. */
+.bb.swing>img{position:absolute;inset:0;width:100%;height:100%}
+.bb.swing .swing-seat{animation:swingSeat 1.7s ease-in-out infinite alternate}
+@keyframes swingSeat{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
 .leaves{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:3}
 .leaves i{position:absolute;top:-30px;width:24px;height:22px;background:center/contain no-repeat;opacity:.95;animation:leaf 20s linear infinite}
 .leaves i:nth-child(6n+1){background-image:url(/art/leaf-1.webp)}

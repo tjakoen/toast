@@ -89,21 +89,25 @@
     STATIONS = [];
     on = false;
     me.seen = false;
+    ROOM_ID = id;
     layout();
     return window.ToastRoom.load(id).then((room) => {
       if (mine !== roomLoad) return;
-      ROOM_ID = id;
-      R = window.ToastRoom.scene(room, { role });
-      sc = R.floor;
-      chip = document.createElement('span'); chip.className = 'chip'; chip.hidden = true; sc.append(chip);
-      STATIONS = (room.stations || []).map((t) => ({ ...t, label: t.label || LABEL[t.id] || t.id, kind: t.kind || (t.id === 'bell' ? 'bell' : t.id === 'oven' ? 'fire' : 'glow') }));
-      for (const [sid, st] of Object.entries(R.stations)) stationEl[sid] = st.el;
-      R.root.hidden = true;
-      document.body.prepend(R.root);
-      const img = [...R.floor.querySelectorAll('img')].map((i) => i.decode().catch(() => {}));
-      Promise.all(img).then(() => { if (mine === roomLoad) plats = R.resolvePlatforms(); });
-      R.setTheme(document.body.dataset.theme || 'day');
-      if (pending) { const q = pending; pending = null; apply(q); }
+      const built = window.ToastRoom.scene(room, { role });
+      return built.preload().then(() => {
+        if (mine !== roomLoad) return;
+        R = built;
+        sc = R.floor;
+        chip = document.createElement('span'); chip.className = 'chip'; chip.hidden = true; sc.append(chip);
+        STATIONS = (room.stations || []).map((t) => ({ ...t, label: t.label || LABEL[t.id] || t.id, kind: t.kind || (t.id === 'bell' ? 'bell' : t.id === 'oven' ? 'fire' : 'glow') }));
+        for (const [sid, st] of Object.entries(R.stations)) stationEl[sid] = st.el;
+        R.root.hidden = true;
+        document.body.prepend(R.root);
+        R.setTheme(document.body.dataset.theme || 'day');
+        const img = [...R.root.querySelectorAll('img')].map((i) => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
+        Promise.all(img).then(() => { if (mine === roomLoad) plats = R.resolvePlatforms(); });
+        if (pending) { const q = pending; pending = null; apply(q); }
+      });
     }).catch((e) => {
       if (mine !== roomLoad) return;
       console.error('The room scene failed to load', e);

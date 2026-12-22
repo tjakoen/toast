@@ -166,7 +166,7 @@ Every toast body has a matching toast-<base>-blink.webp: a skin-coloured patch o
 
 ## Town props
 
-Delivered and cut by tools/art/cut-town-props.py: the forest strip, the leaves, puffs and rocks, the flags, the lanterns, signs and windsocks, and the back and side benches. The flags, windsocks and puffs and leaves are in the town now. The lantern and sign strips are cut and ready (lantern-strip, sign-strip) but not placed yet, and the side bench is not used yet. Still to paint: the forest-edge-left and forest-edge-right strips, if the faded patches are not enough.
+Delivered and cut by tools/art/cut-town-props.py: the forest strip, the leaves, puffs and rocks, the flags, the lanterns, signs and windsocks, and the back and side benches. The flags, windsocks and puffs and leaves are in the town now. The old base lantern and sign strips are not shipped; the seasonal hangers cover that role, and the side bench is not used yet. Still to paint: the forest-edge-left and forest-edge-right strips, if the faded patches are not enough.
 
 The prompts that produced them:
 
@@ -196,4 +196,4 @@ The extra seasonal town sheets live in assets/art/sheets/ as seasonal-*.png and 
 
 ## Animated town props
 
-`assets/art/sheets/town-props-anim.png` and `fountain-anim.png` are cut by `tools/art/cut-town-anim.py` (`bun run art:town-anim`). They supply the swing seat frames and A-frame, swimming ducks, pond ripples, the town hall clock face and hands, animated market scales, and the four-frame fountain with its water arc, ripple, splash and empty basin sprites. The clock hands are rotated live by `public/town/town.js`.
+`assets/art/sheets/town-props-anim.png` and `fountain-anim.png` are cut by `tools/art/cut-town-anim.py` (`bun run art:town-anim`). They supply the swing A-frame and registered centre seat (the town swings the seat layer from its painted hook midpoint), swimming ducks as an A,B,C,B loop, centred pond ripples, the town hall clock face and hands, animated market scales, and the aligned four-frame fountain with its water arc, ripple, splash and empty basin sprites. The clock hands are rotated live by `public/town/town.js`.

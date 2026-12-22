@@ -91,6 +91,21 @@ describe('the generated town is in step with its sources', () => {
   });
 });
 
+describe('the landing page and toast builder describe what ships', () => {
+  test('the hub lists all three playable games and links the source', () => {
+    const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
+    for (const game of ['Hot Takes', 'Trivia', 'Estimate It']) expect(html).toContain(game);
+    expect(html).toContain('https://github.com/tjakoen/toast');
+    expect(html).not.toContain('being built');
+  });
+  test('the toast builder remembers the pick and sends you on to a room', () => {
+    const html = readFileSync(join(PUBLIC, 'avatar.html'), 'utf8');
+    expect(html).toContain("localStorage.setItem('toast:avatar'");
+    expect(html).toContain("localStorage.getItem('toast:avatar'");
+    expect(html).toContain("location.href = 'play.html'");
+  });
+});
+
 describe('the shipped vendor assets are self-hosted', () => {
   test('the four Redaction fonts ship with the site', () => {
     for (const f of ['redaction-400.woff2', 'redaction-35-400.woff2', 'redaction-50-400.woff2', 'redaction-70-400.woff2']) {
@@ -118,6 +133,9 @@ describe('seasonal layers stay in their own theme', () => {
     expect(scene).toContain('class="forest-alt christmas"');
     expect(scene).toContain('class="forest-alt halloween"');
     expect(scene).not.toContain('class="forest-alt xmas"');
+    expect(scene).toContain('.hat:not(.sh):not(.live-hat){display:none}');
+    expect(scene).toContain('.sh-val,.stage[data-season="easter"] .sh-east{display:block}');
+    expect(readFileSync(join(PUBLIC, 'town', 'town.js'), 'utf8')).toContain('class="hat live-hat"');
   });
 
   test('each season group carries only its own props', () => {

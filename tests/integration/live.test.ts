@@ -144,6 +144,10 @@ describe('a room over real sockets', () => {
     await ana.waitFor('town-state');
     ana.send({ t: 'jump', game: 'trivia' });
     ben.send({ t: 'jump', game: 'trivia' });
+    // Wait for both jumps to reach the room before the host skips the vote; different sockets
+    // have no shared ordering, and skipping early would close the vote with nobody in a circle.
+    await host.waitFor('data-lead="trivia"');
+    await host.waitFor('data-lead-count="2"');
     host.send({ t: 'town_skip' });
     const lobby = await host.waitFor('Lobby');
     expect(lobby).toContain('Start round 1');

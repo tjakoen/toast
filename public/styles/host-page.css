@@ -53,7 +53,7 @@
   body.in-town .join-bar .room-code { font-size: 28px; }
   body.in-town .join-bar { flex-wrap: wrap; }
   body.in-town .join-bar #join-link { flex-basis: 100%; text-align: center; padding: 6px 10px; border-radius: 10px; background: var(--toast-matcha); color: var(--toast-wood-edge); font-weight: 700; text-decoration: none; }
-  body.in-town #stage { position: absolute; right: 14px; bottom: 14px; width: min(360px, calc(100vw - 28px)); min-height: 0; max-height: calc(100vh - 120px); overflow: auto; pointer-events: auto; z-index: 3; padding: 16px 18px; gap: 10px; }
+  body.in-town #stage { position: absolute; right: 14px; bottom: 14px; width: min(360px, calc(100vw - 28px)); min-height: 0; max-height: calc(100vh - 120px); overflow: auto; pointer-events: auto; z-index: 3; padding: 14px 16px; gap: 8px; }
   body.in-town #stage h2 { font-size: 22px; }
   /* A tall or narrow screen: the tray spans the bottom and the join card moves up under the HUD. */
   @media (max-aspect-ratio: 1/1), (max-width: 900px) {
@@ -65,10 +65,19 @@
     body.in-town .join-bar .eyebrow, body.in-town .join-bar [class*="label"] { display: none; }
   }
   body.in-town #stage .theme-form button { display: none; }
-  body.in-town #stage .seat-list { display: flex; max-height: 110px; overflow-y: auto; gap: 4px; flex-wrap: wrap; }
+  body.in-town #stage .seat-list { display: flex; max-height: none; overflow-x: auto; overflow-y: hidden; gap: 6px; flex-wrap: nowrap; padding-bottom: 2px; }
+  body.in-town #stage .seat-list li { flex: none; padding: 4px 8px; gap: 6px; }
   .vote-open { display: grid; gap: 8px; }
   .vote-open label, .theme-form label { display: flex; align-items: center; gap: 8px; color: var(--ink-muted); }
   .vote-open select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .theme-form select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .primary { background: var(--toast-matcha); color: var(--toast-wood-edge); font-size: 18px; }
   body.in-town #toast-error { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 4; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-danger-ink, #7A1F12); border-radius: 12px; padding: 8px 14px; }
+
+/* The host tray's pick-a-game buttons sit in a two-column grid so every game stays visible on
+   a standard laptop screen instead of pushing the last button under the scroll edge. */
+body.in-town #stage .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+body.in-town #stage .actions form { margin: 0; }
+body.in-town #stage .actions button { width: 100%; padding: 9px 6px; font-size: 15px; line-height: 1.15; }
+body.in-town #stage button:disabled { opacity: 0.52; filter: saturate(0.45); cursor: not-allowed; transform: none; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 2px 0 rgb(0 0 0 / 0.25); }
+body.in-town #stage button:disabled:hover { transform: none; }

@@ -165,9 +165,11 @@ def toast_parts(n, w):
             f'<img class="bd" src="{U(n + "-body")}" alt="" style="height:{bh:.1f}px">' + hat_img(hat, m, s) + season_hats(m, s) + '</div>'), H
 
 def season_hats(m, s):
-    # Every toast wears the season's hat while a season is on; the normal hat hides (see season.py)
+    # Ambient townsfolk wear the season's accessory while a season is on; the normal hat hides
+    # (see season.py). Live players get the same accessory from town.js with the live-hat class.
     if MODE == 'canvas' or 'crownX' not in m: return ''  # painted-headphone Ana has no hat anchor
-    return hat_img('santa', m, s, 'sh sh-xmas') + hat_img('witch', m, s, 'sh sh-hall')
+    return (hat_img('santa', m, s, 'sh sh-xmas') + hat_img('witch', m, s, 'sh sh-hall')
+            + hat_img('valentines-headband', m, s, 'sh sh-val') + hat_img('easter-bunny-ears', m, s, 'sh sh-east'))
 
 def hat_img(hat, m, s, cls=''):
     if not hat: return ''

@@ -63,8 +63,13 @@ export function autoForm(state: RoomState): string {
 export const ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 export function seatMascot(theme: RoomState['theme']): string {
-  const hat = theme === 'christmas' ? 'santa' : theme === 'halloween' ? 'witch' : null;
-  return `<span class="seat-mascot" aria-hidden="true"><img src="/art/toast-jam-body.webp" alt="">${hat ? `<img class="seat-hat" src="/art/hat-${hat}.webp" alt="">` : ''}</span>`;
+  const hat = theme === 'christmas' ? 'santa'
+    : theme === 'halloween' ? 'witch'
+    : theme === 'valentines' ? 'valentines-headband'
+    : theme === 'easter' ? 'easter-bunny-ears'
+    : null;
+  const classes = hat ? `seat-hat seat-hat-${hat}` : '';
+  return `<span class="seat-mascot" aria-hidden="true"><img src="/art/toast-butter-body.webp" alt="">${hat ? `<img class="${classes}" src="/art/hat-${hat}.webp" alt="">` : ''}</span>`;
 }
 
 export function seatList(state: RoomState): string {

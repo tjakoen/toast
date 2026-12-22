@@ -242,6 +242,20 @@ try {
   await shot(host, 'town-host-back');
   await shot(ben, 'town-phone-back');
 
+  // The host presents the session podium; phones must see it instead of the town covering it.
+  const podium = host.locator('#stage button', { hasText: 'Show the podium' }).first();
+  if (await podium.count()) {
+    await podium.click();
+    await host.waitForFunction(() => /Tonight's podium/i.test(document.getElementById('stage')?.textContent ?? ''), null, { timeout: 10_000 });
+    await ana.waitForFunction(() => {
+      const stage = document.getElementById('stage');
+      return !!stage && !document.body.classList.contains('in-town') && getComputedStyle(stage).display !== 'none' && /Tonight's podium/i.test(stage.textContent ?? '') && stage.getBoundingClientRect().height > 0;
+    }, null, { timeout: 10_000 });
+    check(true, 'the phone shows the session podium while the host presents it');
+    await shot(host, 'town-host-podium');
+    await shot(ana, 'town-phone-podium');
+  }
+
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await browser.close();
   console.log(`E2E town passed: room ${code}`);

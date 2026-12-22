@@ -116,6 +116,8 @@
 .seat-mascot { width: 42px; height: 50px; flex: none; position: relative; display: inline-block; }
 .seat-mascot img { position: absolute; width: 100%; bottom: 0; }
 .seat-mascot img.seat-hat { width: 70%; left: 15%; bottom: 58%; }
+.seat-mascot img.seat-hat-valentines-headband { width: 84%; left: 8%; bottom: 50%; }
+.seat-mascot img.seat-hat-easter-bunny-ears { width: 80%; left: 10%; bottom: 49%; }
 .oven:has([data-room-theme="christmas"]) .oven-banner {
   background: linear-gradient(110deg, var(--panel) 68%, var(--toast-ambient));
 }

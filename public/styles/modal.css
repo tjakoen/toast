@@ -8,7 +8,7 @@
 }
 .tm[hidden] { display: none; }
 .tm-card, body.customizing #join-form {
-  position: relative; box-sizing: border-box; width: min(400px, 100%); max-height: 84vh; overflow: auto; margin: 0;
+  position: relative; box-sizing: border-box; width: min(400px, 100%); max-height: 84vh; max-height: calc(100dvh - 32px); overflow: auto; margin: 0;
   padding: 18px 18px 16px; background: #F7E7C4; color: #3B2414; text-align: left;
   border: 4px solid var(--toast-wood-edge, #3E2414); border-radius: 20px;
   box-shadow: inset 0 0 0 3px var(--toast-trim, #D9B25C), 0 10px 30px rgb(0 0 0 / 0.45);
@@ -39,6 +39,10 @@ body.customizing #look-x { display: block; }
 .tm-primary, body.customizing #join-form button[type="submit"] { background: var(--toast-matcha, #5BAA4A); color: var(--toast-wood-edge, #3E2414); box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); }
 .tm-secondary, body.customizing #look-cancel { background: var(--toast-trim, #D9B25C); }
 body.customizing #joins { border: 0; border-radius: 0; box-shadow: none; box-sizing: border-box; padding: 16px; width: auto; height: auto; margin: 0; }
+/* The town rule caps #joins at 82vh so the in-world panel scrolls; while customizing it is the
+   full-screen modal backdrop, so let the card itself scroll and stay centred instead. */
+body.in-town.customizing #joins { max-height: none; overflow: visible; margin: 0; }
+body.in-town.customizing #join-form { max-height: calc(100dvh - 32px); }
 body.customizing #join-form .picker { margin: 4px 0 10px; }
 body.customizing #join-form .bases button, body.customizing #join-form .hats button { width: auto; min-width: 0; height: auto; flex: none; }
 body.customizing #join-form #player-name { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--toast-wood-edge, #3E2414); background: #FFF6DE; color: #3B2414; font: inherit; }

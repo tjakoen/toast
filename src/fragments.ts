@@ -141,7 +141,7 @@ export function hostStage(state: RoomState): string {
   const places = PLAYABLE_CATALOG.map((g) => g.building).filter((b): b is string => !!b).map((b) => b.startsWith('The ') ? b : `The ${b}`);
   const placeText = places.length > 1 ? `${places.slice(0, -1).join(', ')} or ${places[places.length - 1]}` : (places[0] ?? 'the town');
   const vote = state.townEndsAt === null
-    ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary">Start the vote</button></form>`
+    ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary"${online === 0 ? ' disabled' : ''}>Start the vote</button></form>`
     : `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_skip"><button type="submit" class="primary">Start the winning game now</button></form>`;
   const { buttons, notes } = startButtons(state);
   const podium = state.sessionGames?.length

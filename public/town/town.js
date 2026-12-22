@@ -121,7 +121,7 @@
       const c = meta.hats[hat], [hw, hh] = meta.hatSizes[hat];
       const ww = m.w * c.w * s, h = hh * ww / hw;
       const left = (m.crownX + c.dx) * s - ww / 2, top = (m.crownY + c.sink) * s - h;
-      html += `<img class="hat" src="${meta.hatUrl.replace('{hat}', hat)}" alt="" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${ww.toFixed(1)}px;height:${h.toFixed(1)}px">`;
+      html += `<img class="hat live-hat" src="${meta.hatUrl.replace('{hat}', hat)}" alt="" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px;width:${ww.toFixed(1)}px;height:${h.toFixed(1)}px">`;
     }
     return { html: html + '</div>', H };
   }
@@ -300,7 +300,7 @@
   function parse(el) {
     const d = el.dataset;
     return {
-      phase: d.phase || '', theme: d.theme || 'oven', you: d.you || '', now: Number(d.now) || Date.now(),
+      phase: d.phase || '', podium: d.podium === '1', theme: d.theme || 'oven', you: d.you || '', now: Number(d.now) || Date.now(),
       ends: d.ends ? Number(d.ends) : 0, game: d.game || '', lead: d.lead || '', leadCount: Number(d.leadCount) || 0, total: Number(d.total) || 0,
       room: d.room || '', roomId: d.roomId || 'bakery', roomTitle: d.roomTitle || '', roomIcon: d.roomIcon || '',
       people: [...el.querySelectorAll('i')].map((i) => ({ ...i.dataset })),
@@ -328,10 +328,12 @@
     }
     leadGame = s.lead;
     if (s.phase === 'town') {
-      setHidden(false);
+      // On a phone the session podium takes over the stage; leaving the town on top hid it.
+      const showTown = !(s.podium && role === 'play');
+      setHidden(!showTown);
       syncPeople(s.people, s.now);
       syncRings(s.counts);
-      if (!camera.fitted || (wasPhase && wasPhase !== 'town')) cameraReset();
+      if (showTown && (!camera.fitted || (wasPhase && wasPhase !== 'town'))) cameraReset();
     } else if (!hidden && wasPhase === 'town' && !fromCache) {
       leaving = true;
       // The room names the game it actually started; a host pick may differ from the town lead.
@@ -544,7 +546,9 @@
   }
 
   function followApply(f, now, dt) {
-    const t = Math.min(1, (now - camera.intro) / 2400);
+    // A frame timestamp can be a hair before performance.now() set camera.intro; clamp at zero so
+    // the first following frame eases forward instead of briefly inverting the zoom.
+    const t = Math.min(1, Math.max(0, (now - (camera.intro || now)) / 2400));
     const ease = t < 1 ? 1 - Math.pow(1 - t, 3) : 1;
     const target = followZoom();
     camera.z = (camera.z0 || 0.4) + (target - (camera.z0 || 0.4)) * ease;

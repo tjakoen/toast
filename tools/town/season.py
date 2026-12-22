@@ -80,8 +80,11 @@ CSS = """
 .stage[data-season="easter"] .nt,.stage[data-season="easter"] .hint{background:linear-gradient(#6A8A4A,#4F6A36)}
 .stage[data-season="easter"] .nt.gold{background:linear-gradient(#F6D36B,#D9A83A)}
 .tw img.sh{display:none}
-.stage[data-season="christmas"] .sh-xmas,.stage[data-season="halloween"] .sh-hall{display:block}
-.stage[data-season="christmas"] .hat:not(.sh),.stage[data-season="halloween"] .hat:not(.sh){display:none}
+.stage[data-season="christmas"] .sh-xmas,.stage[data-season="halloween"] .sh-hall,
+.stage[data-season="valentines"] .sh-val,.stage[data-season="easter"] .sh-east{display:block}
+/* Ambient townsfolk swap their normal hat for the season's accessory. Live players build their
+   own seasonal hat in town.js (live-hat), so that class must stay visible on every theme. */
+.stage[data-season] .hat:not(.sh):not(.live-hat){display:none}
 @media (prefers-reduced-motion: reduce){.fx{display:none}}
 """
 

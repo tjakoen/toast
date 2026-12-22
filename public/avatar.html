@@ -55,6 +55,18 @@ const DATA = {"bases": {"plain": {"w": 300, "h": 326, "cut": 275, "legTop": 273,
 const NAMES = { plain: 'Plain', butter: 'Butter', strawberry: 'Strawberry jam', chocolate: 'Chocolate', avocado: 'Avocado', peanut: 'Peanut butter',
   chef: 'chef hat', beanie: 'beanie', party: 'party hat', paperboat: 'paper boat', sweatband: 'sweatband', deerstalker: 'detective hat', witch: 'witch hat', santa: 'Santa hat' };
 let pick = { base: 'plain', hat: 'chef' }, tab = 'bases';
+try {
+  const saved = localStorage.getItem('toast:avatar');
+  if (saved) {
+    const [rawBase, hat] = saved.split('.');
+    const base = rawBase.replace(/^toast-/, '');
+    if (DATA.bases[base]) {
+      pick.base = base;
+      pick.hat = hat === undefined ? null : (DATA.hats[hat] ? hat : null);
+    }
+  }
+} catch { /* storage unavailable: the builder still works */ }
+const avatarValue = () => 'toast-' + pick.base + (pick.hat ? '.' + pick.hat : '');
 const W = 190;
 function draw() {
   const m = DATA.bases[pick.base], s = W / m.w, el = document.getElementById('toast');
@@ -88,6 +100,10 @@ for (const t of document.querySelectorAll('[role=tab]')) t.addEventListener('cli
 document.getElementById('reroll').addEventListener('click', () => {
   const r = (a) => a[Math.floor(Math.random() * a.length)];
   pick = { base: r(Object.keys(DATA.bases)), hat: r(Object.keys(DATA.hats)) }; draw();
+});
+document.querySelector('.go').addEventListener('click', () => {
+  try { localStorage.setItem('toast:avatar', avatarValue()); } catch { /* storage unavailable: still head to the room */ }
+  location.href = 'play.html';
 });
 draw();
 </script>

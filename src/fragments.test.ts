@@ -76,6 +76,7 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 
 // Hot Takes host and phone fragments.
 import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, disconnect, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './room-state.ts';
+import { seatMascot } from './views/shared.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
 import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
@@ -307,6 +308,11 @@ describe('the town fragment', () => {
     expect(open).toContain('name="t" value="town_skip"');
     expect(open).not.toContain('value="town_open"');
   });
+
+  test('the vote button is disabled until someone is in town', () => {
+    expect(hostStage(createRoom('EMPT'))).toContain('class="primary" disabled>Start the vote');
+    expect(hostStage(hotTakesRoom('Ana'))).toContain('class="primary">Start the vote');
+  });
 });
 
 describe('the arena fragment', () => {
@@ -441,6 +447,17 @@ describe('audit screens: final podium, live eligibility and offline seats', () =
     expect(town).toContain('Hot Takes needs at least 3 toasts');
     expect(town).toContain('disabled>Start Hot Takes');
   });
+});
+
+test('seat mascots use the plain toast base and wear every season accessory', () => {
+  const base = '/art/toast-butter-body.webp';
+  expect(seatMascot('oven')).toContain(base);
+  expect(seatMascot('oven')).not.toContain('seat-hat');
+  expect(seatMascot('christmas')).toContain('seat-hat-santa');
+  expect(seatMascot('halloween')).toContain('seat-hat-witch');
+  expect(seatMascot('valentines')).toContain('seat-hat-valentines-headband');
+  expect(seatMascot('easter')).toContain('seat-hat-easter-bunny-ears');
+  expect(seatMascot('valentines')).not.toContain('toast-jam-body');
 });
 
 describe('Trivia screens', () => {

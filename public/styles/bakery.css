@@ -237,6 +237,7 @@
 }
 .hub-tile .hub-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent); }
 .hub-foot { color: var(--ink-muted); }
+.hub-foot a { color: var(--color-accent); font-weight: 700; }
 
 @media (max-width: 560px) {
   .hub-hero { flex-direction: column; text-align: center; }

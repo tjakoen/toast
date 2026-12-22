@@ -124,7 +124,7 @@ LIVE_CSS = """
 .burst{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}
 .burst i{position:absolute;left:50%;top:44%;width:12px;height:18px;border-radius:3px;background:var(--c);animation:confetti 1.5s cubic-bezier(.1,.7,.3,1) forwards}
 @keyframes confetti{from{transform:translate(0,0) rotate(0);opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
-@media (prefers-reduced-motion: reduce){.pm{transition:none}.burst{display:none}}
+@media (prefers-reduced-motion: reduce){.pm{transition:none}.burst{display:none}.duckw .bb{animation:none}}
 """
 
 

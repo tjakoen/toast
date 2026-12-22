@@ -27,6 +27,10 @@ The rule is pure and lives in `src/room-state.ts`: `THEMES`, `SEASON_BY_MONTH` a
 
 Bakery, library and windmill each ship day, Halloween and Christmas backdrops. Valentines and Easter use the day room kit with a soft seasonal grade in `public/styles/room-kit.css` and the seasonal banner and accent tokens in `public/styles/toast.css` and `public/styles/oven.css`.
 
+## Animated town props
+
+`tools/art/cut-town-anim.py` (`bun run art:town-anim`) cuts the swing, ducks, pond ripples, town hall clock, market scales and four-frame fountain sheets in `assets/art/sheets/town-props-anim.png` and `fountain-anim.png`. `bun run town` wires them into the live scene; the town clock hands follow the browser's clock.
+
 ## Checking
 
 Run `bun run check`, `bun run test` and `bun run screens`. The screen tour captures all four seasonal towns in addition to every game screen. `bun run art:seasonal` recuts the seasonal sheets; the generated `public/art` files and `anim-frames.json` are checked in.

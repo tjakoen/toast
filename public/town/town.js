@@ -948,6 +948,18 @@
     window.Town.resolve({ toast: previewToast, bases: Object.keys(meta.chars), hats: Object.keys(meta.hats), hatBases: Object.keys(meta.chars).filter((b) => meta.chars[b].crownX !== undefined), meta });
     stage = root.querySelector('.stage');
     cam = root.querySelector('.cam');
+    const tickTownClock = () => {
+      const hour = root.querySelector('.townclock .ch.hour');
+      const minute = root.querySelector('.townclock .ch.minute');
+      if (!(hour instanceof HTMLElement) || !(minute instanceof HTMLElement)) return;
+      const d = new Date();
+      const mins = d.getMinutes() + d.getSeconds() / 60;
+      const hrs = (d.getHours() % 12) + mins / 60;
+      hour.style.transform = `translateX(-50%) rotate(${hrs * 30}deg)`;
+      minute.style.transform = `translateX(-50%) rotate(${mins * 6}deg)`;
+    };
+    tickTownClock();
+    setInterval(tickTownClock, 15000);
     people = root.getElementById('people');
     for (const r of meta.rings) {
       ringEls.set(r.game, root.querySelector(`.ring[data-g="${r.game}"]`));

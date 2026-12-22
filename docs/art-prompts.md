@@ -192,3 +192,8 @@ The town now moves: the oven puffs, the fountain sprays, trees sway, bunting flu
 ## Seasonal town sheets
 
 The extra seasonal town sheets live in assets/art/sheets/ as seasonal-*.png and are cut by tools/art/cut-seasonal.py. They cover Christmas and Halloween weather, hanging street props and flags, painted forest top/side strips, plus Valentine and Easter prop sheets for the monthly defaults.
+
+
+## Animated town props
+
+`assets/art/sheets/town-props-anim.png` and `fountain-anim.png` are cut by `tools/art/cut-town-anim.py` (`bun run art:town-anim`). They supply the swing seat frames and A-frame, swimming ducks, pond ripples, the town hall clock face and hands, animated market scales, and the four-frame fountain with its water arc, ripple, splash and empty basin sprites. The clock hands are rotated live by `public/town/town.js`.

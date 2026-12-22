@@ -33,7 +33,8 @@
     "e2e:estimate": "bun run tools/e2e-estimate.ts",
     "packs:build": "bun run tools/packs.ts",
     "packs:check": "bun run tools/packs.ts --check",
-    "art:seasonal": "python3 tools/art/cut-seasonal.py"
+    "art:seasonal": "python3 tools/art/cut-seasonal.py",
+    "art:town-anim": "python3 tools/art/cut-town-anim.py"
   },
   "dependencies": {
     "@tjakoen/grain": "^0.1.49",

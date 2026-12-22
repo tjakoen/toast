@@ -18,6 +18,10 @@ Decision record: `design/decisions/0024-seasonal-defaults-and-sheets.md`.
   props into the generated town scene.
 - Updated docs (`docs/seasons.md`, `docs/art-prompts.md`, `docs/HANDOFF.md`, `CLAUDE.md`),
   tests, and the screen tour now captures all four seasonal towns (44 screens).
+- Added animated town props: three-frame swing seat on its A-frame, three-frame swimming
+  ducks, two-frame pond ripples, the town hall clock face with live-rotating hands, two-frame
+  market scales, and a four-frame fountain replacing the static fountain and CSS droplets.
+  Cut with `tools/art/cut-town-anim.py` (`bun run art:town-anim`).
 
 ## Gates
 
@@ -27,6 +31,7 @@ Decision record: `design/decisions/0024-seasonal-defaults-and-sheets.md`.
 - `bun run a11y`: all 10 audited screens pass
 - `bun run screens`: 44 screens, 0 findings (Valentine, Easter, Halloween and Christmas towns)
 - `bun run e2e:trivia`, `e2e:estimate`, `e2e:town`, `e2e:game`: passed (run in sequence)
+- `bun run e2e:town`: passed again after the animated town prop update
 
 ## Notes
 

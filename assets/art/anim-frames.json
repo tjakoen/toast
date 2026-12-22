@@ -73,5 +73,30 @@
   "w": 300.0,
   "h": 328,
   "frames": 3
+ },
+ "swing-seat-strip": {
+  "w": 300.0,
+  "h": 285,
+  "frames": 3
+ },
+ "duck-strip": {
+  "w": 170.0,
+  "h": 123,
+  "frames": 3
+ },
+ "ripple-strip": {
+  "w": 240.0,
+  "h": 143,
+  "frames": 2
+ },
+ "scales-strip": {
+  "w": 200.0,
+  "h": 199,
+  "frames": 2
+ },
+ "fountain-strip": {
+  "w": 300.0,
+  "h": 323,
+  "frames": 4
  }
 }

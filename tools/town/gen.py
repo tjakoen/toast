@@ -30,6 +30,20 @@ def sheet(name, w, style='', delay=0.0, cls=''):
             f'background-size:{frames * 100}% 100%;animation:frames 1.4s steps({frames},jump-none) infinite;'
             f'animation-delay:{-delay:.2f}s;{style}"></i>')
 
+def anim_prop(name, x, y, w, cls='', delay=0.0, lift=0):
+    """A standing animated strip sprite anchored at ground point (x, y)."""
+    f = ANIM[name]; h = w * f['h'] / f['w']
+    return (f'<div class="bb {cls}" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px;--lift:{lift}px">'
+            + sheet(name, w, 'left:0;top:0;', delay) + '</div>')
+
+
+def flat_anim(name, x, y, w, delay=0.0):
+    """An animated strip lying flat on the ground plane."""
+    f = ANIM[name]; h = w * f['h'] / f['w']
+    return (f'<div class="flat flat-anim" style="left:{x}px;top:{y}px;width:{w}px;height:{h:.0f}px">'
+            + sheet(name, w, 'left:0;top:0;', delay) + '</div>')
+
+
 def stand(name, x, y, w, delay=0.0):
     """An animated strip standing on the ground at (x, y)."""
     f = ANIM[name]; h = w * f['h'] / f['w']
@@ -64,6 +78,10 @@ def building(n, x, y, w, label):
     if n in PLQ:
         cx, cy, pw = PLQ[n]; fs = max(19 if n == 'toastie-hall' else 13, pw * w / (len(label) * 0.5 + 1.2))
         inner = f'<span class="sign" style="left:{cx*100}%;top:{cy*100}%;width:{pw*100}%;font-size:{min(fs, 30):.0f}px">{label}</span>'
+    if n == 'townhall':
+        inner += (f'<div class="townclock" aria-hidden="true"><img class="cf" src="{U("town-clock-face")}" alt="">'
+                  f'<img class="ch hour" src="{U("town-clock-hour")}" alt="">'
+                  f'<img class="ch minute" src="{U("town-clock-minute")}" alt=""></div>')
     return bb(n, x, y, w, inner=inner + flag_for(n), cls='bld')
 
 def fountain_water():
@@ -242,22 +260,22 @@ for x in (420, 900, 1290, 1680):
 B += building('oven', 470, 770, 330, 'The Oven')
 B += bb('sack-pile', 660, 790, 80) + bb('barrel', 280, 790, 44)
 B += building('cafe', 790, 790, 250, 'Gossip Café')
-B += bb('fountain', 1100, 880, 270, cls='fountain', inner=fountain_water())
+B += anim_prop('fountain-strip', 1100, 880, 240, cls='fountain') + flat_anim('ripple-strip', 1930, 815, 250)
 for (x, y, n, fl) in BENCHES:
     B += bb(n, x, y, {'bench-wood': 110, 'bench-iron': 100, 'bench-wood-back': 124}[n], cls='bench' + (' flipx' if fl else ''))
 for (x, y) in [(900, 760), (1300, 760), (1010, 1030), (1190, 1030)]:
     B += bb('lamp', x, y, 34)
 B += bb('planter-a', 860, 870, 110) + bb('planter-b', 1340, 870, 110)
-B += building('stall', 1430, 790, 220, 'Market Scales')
+B += building('stall', 1430, 790, 220, 'Market Scales') + anim_prop('scales-strip', 1430, 850, 64)
 B += building('bandstand', 1700, 780, 240, 'Bandstand')
 B += bb('dock-ramp', 1830, 935, 120)
-B += ''.join(f'<div class="duckw" style="animation-delay:{d}s">' + bb(f'duck{i}', x, y, 54) + '</div>' for i, (x, y, d) in zip((1, 2, 3), [(1900, 790, 0), (1990, 840, .6), (1950, 900, 1.2)]))
+B += ''.join(f'<div class="duckw" style="animation-delay:{d}s">' + anim_prop('duck-strip', x, y, 56) + '</div>' for (x, y, d) in [(1900, 790, 0), (1990, 840, .6), (1950, 900, 1.2)])
 B += bb('grass2', 2160, 760, 50) + bb('grass2', 1810, 860, 44)
 # bottom row
 B += bb('goal', 255, 1230, 120) + f'<div class="bb" style="left:700px;top:1230px;width:120px;height:120px;--lift:0px;transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) scaleX(-1)"><img src="{U("goal")}" alt=""></div>'
 B += building('crumbclub', 880, 1250, 270, 'Crumb Club')
 B += building('cellar', 1100, 1320, 170, 'Cellar Door')
-B += bb('swing', 1300, 1230, 170)
+B += bb('swing-frame', 1300, 1230, 175) + anim_prop('swing-seat-strip', 1300, 1230, 170)
 B += building('toastie-hall', 1540, 1270, 270, 'Toastie Hall')
 B += bb('silo', 1850, 1200, 250)
 B += bb('sacks', 1990, 1215, 70) + bb('barrel', 1390, 1260, 44)
@@ -377,6 +395,12 @@ CSS = f'''
 .mv>.nt{{transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(-112px);transform-origin:50% 100%;top:0;left:0}}
 .nt{{white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:2px solid #3E2414;box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:8px;padding:2px 9px;font:400 15px/1.2 {SERIF};color:#FBEFD2}}
 .nt.gold{{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414;box-shadow:inset 0 0 0 1.5px #FFF3C4}}
+.flat-anim .frm{{position:absolute;left:0;top:0}}
+.townclock{{position:absolute;left:50%;top:19.4%;width:18.5%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}}
+.townclock .cf{{position:absolute;inset:0;width:100%;height:100%;display:block}}
+.townclock .ch{{position:absolute;left:50%;bottom:50%;width:auto;display:block;transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg)}}
+.townclock .ch.hour{{height:26%}}
+.townclock .ch.minute{{height:38%}}
 .ballmv,.duckw{{position:absolute;left:0;top:0;transform-style:preserve-3d}}
 .ballmv .ballb{{animation:ball 2.4s ease-in-out infinite}}
 @keyframes ball{{0%,8%{{left:390px}}50%,58%{{left:570px}}100%{{left:390px}}}}

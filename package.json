@@ -32,8 +32,7 @@
     "e2e:trivia": "bun run tools/e2e-trivia.ts",
     "e2e:estimate": "bun run tools/e2e-estimate.ts",
     "packs:build": "bun run tools/packs.ts",
-    "packs:check": "bun run tools/packs.ts --check",
-    "art:rooms": "python3 tools/art/make-rooms.py"
+    "packs:check": "bun run tools/packs.ts --check"
   },
   "dependencies": {
     "@tjakoen/grain": "^0.1.49",

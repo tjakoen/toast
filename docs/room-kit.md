@@ -53,7 +53,7 @@ The live game runs on the assembler. The host and the phones both build one scen
 
 The server reads the same manifests through `src/rooms.ts`: a game starts with its room id in state, the arena fragment carries `data-room`, and the client swaps the scene when the game changes rooms. The server checks platforms, stations and item spots from that manifest, so adding a room needs only a folder and a manifest. Three rooms ship: the bakery for Hot Takes, the library for Trivia, and the windmill for Estimate It. The banner on the host and phone pages reads the active room from the state fragment instead of being hard-coded.
 
-`tools/art/make-rooms.py` builds the library and windmill backdrops and props from shared bakery fixtures and painted drawings in the same palette. `tools/art/room-pack.py` uses NumPy and SciPy when present and falls back to pure Pillow otherwise, so `bun run art:room bakery --check` runs on a bare laptop.
+The library, windmill and bakery backdrops are painted day, Halloween and Christmas images in `assets/art/rooms/<room>/`, declared in each room's `pack.json` and cut into `public/rooms/<room>/bg-*.webp`. The library keeps only its interactive reading desk and lamp/bell stations in front of the painted shelves; the windmill keeps overlays for the painted hearth and mill bell. `tools/art/room-pack.py` uses NumPy and SciPy when present and falls back to pure Pillow otherwise, so `bun run art:room bakery --check` runs on a bare laptop.
 
 ## Cutting a new room
 

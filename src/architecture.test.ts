@@ -165,7 +165,7 @@ describe('rooms are active on the server and client', () => {
     expect(triv.roomId).toBe('library');
     const html = arenaState(triv, 'ana', 5);
     expect(html).toContain('data-room="library"');
-    expect(html).toContain('data-t="bell" data-x="612"');
+    expect(html).toContain('data-t="bell" data-x="652"');
     const est = startEstimate(room('Ana', 'Ben'), HOST, { rounds: 3 });
     expect(est.roomId).toBe('windmill');
     expect(arenaState(est, null, 5)).toContain('data-room="windmill"');

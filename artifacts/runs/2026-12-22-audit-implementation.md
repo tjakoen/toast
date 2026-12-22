@@ -28,6 +28,9 @@ modularization path. Decision record: `design/decisions/0023-audit-implementatio
 - **Content packs.** MILL Markdown packs in `content/packs/` build to `src/packs.generated.ts`
   (`bun run packs:build`, `bun run packs:check`). Hot Takes, Trivia and Estimate It each have
   Team classics and Spicy decks, selectable in the lobby. Format docs: `docs/content-packs.md`.
+- **Painted rooms.** Bakery, library and windmill use the painted day, Halloween and Christmas
+  backdrops with one composition (blank centre wall, clear floor) and matching `pack.json` files;
+  library and windmill foreground props were reduced to the interactive reading desk and stations.
 - **Graphics/tooling.** Arena name tags fade when toasts cluster; ring labels have per-ring
   `labelDx`/`labelDy` offsets in `src/town-map.json` and the generated town scene; room-pack.py
   falls back to pure Pillow when NumPy/SciPy are absent; `art:room bakery --check` passes with
@@ -56,8 +59,8 @@ modularization path. Decision record: `design/decisions/0023-audit-implementatio
 
 ## Not done / follow-ups
 
-- The library and windmill interiors are procedural room-kit art. They are functional and
-  match the palette and layout, but are flatter than the painted bakery sheets; painted
-  backdrops/props can replace them in the same manifests later.
+- Library, windmill and bakery now share one painted backdrop family across day, Halloween and
+  Christmas. Foreground props were reduced to interactive stations and the reading desk so
+  painted furniture is not doubled.
 - Unplaced games still have no building or ring (Stack Trace, Commit Message Roulette, Coding
   Race, Two Truths).

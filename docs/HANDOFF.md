@@ -49,8 +49,8 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
   screens. Content packs are checked by `bun run packs:check`.
 - Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
   Truths); arena items are painted jam and butter sprites.
-- The library and windmill interiors are procedurally drawn room-kit sets; they can be replaced
-  with painted sheets in the same manifests if higher-fidelity room art is generated.
+- The library, windmill and bakery backdrops are painted day, Halloween and Christmas sets
+  with the same composition and room-kit fixtures; the interactive stations sit over them.
 
 ## Tools that exist
 
@@ -61,7 +61,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - tools/art/cut-toasts.py: cuts a sheet of toasts into walkable body and legs.
 - Python needs Pillow; room-pack uses NumPy and SciPy when installed and falls back to pure Pillow.
 - tools/packs.ts: turns `content/packs/*.md` into `src/packs.generated.ts` (`bun run packs:build` / `packs:check`).
-- tools/art/make-rooms.py: builds the library and windmill room backdrops and props.
+- tools/art/room-pack.py: cuts room art sheets and backdrops into public/rooms/<id>/.
 
 ## Next steps, in order
 

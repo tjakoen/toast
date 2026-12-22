@@ -32,8 +32,8 @@
     }
   },
   "board": {
-    "width": 0.56,
-    "top": 0.04,
+    "width": 0.46,
+    "top": 0.035,
     "hang": [
       0.206,
       0.79
@@ -49,27 +49,10 @@
   "floorY": 0.06,
   "wall": [
     {
-      "kind": "sway",
-      "src": "lantern.webp",
-      "x": 0.095,
-      "y": 0.16,
-      "w": 0.034,
-      "glow": true
-    },
-    {
-      "kind": "sway",
-      "src": "lantern.webp",
-      "x": 0.87,
-      "y": 0.09,
-      "w": 0.03,
-      "glow": true,
-      "delay": -3
-    },
-    {
       "kind": "beam",
-      "x": 0.57,
-      "y": 0.24,
-      "w": 0.36,
+      "x": 0.55,
+      "y": 0.22,
+      "w": 0.34,
       "h": 0.62,
       "from": "right"
     },
@@ -83,14 +66,14 @@
   "stations": [
     {
       "id": "bell",
-      "x": 612,
-      "reach": 90,
+      "x": 652,
+      "reach": 85,
       "label": "ring the desk bell",
       "kind": "bell"
     },
     {
       "id": "oven",
-      "x": 170,
+      "x": 145,
       "reach": 85,
       "label": "switch on the reading lamp",
       "kind": "glow"
@@ -98,62 +81,10 @@
   ],
   "floor": [
     {
-      "id": "bookcase-left",
-      "x": 0,
-      "w": 145,
-      "base": true,
-      "parts": [
-        {
-          "kind": "img",
-          "src": "bookshelf.webp",
-          "x": 0,
-          "y": 0,
-          "w": 100
-        }
-      ]
-    },
-    {
-      "id": "bookcase-right",
-      "x": 855,
-      "w": 145,
-      "base": true,
-      "parts": [
-        {
-          "kind": "img",
-          "src": "bookshelf.webp",
-          "x": 0,
-          "y": 0,
-          "w": 100
-        }
-      ]
-    },
-    {
-      "id": "lamp",
-      "x": 130,
-      "w": 95,
-      "base": true,
-      "parts": [
-        {
-          "kind": "img",
-          "src": "lamp.webp",
-          "x": 0,
-          "y": 0,
-          "w": 100
-        },
-        {
-          "kind": "glow",
-          "station": "oven",
-          "x": 8,
-          "y": 6,
-          "w": 84
-        }
-      ]
-    },
-    {
       "id": "desk",
-      "x": 250,
-      "w": 490,
-      "h": 210,
+      "x": 420,
+      "w": 310,
+      "h": 133,
       "base": true,
       "parts": [
         {
@@ -168,9 +99,9 @@
           "station": "bell",
           "src": "bell.webp",
           "ring": "bell-ring.webp",
-          "x": 72,
-          "y": -30,
-          "w": 5.2
+          "x": 64,
+          "y": 2,
+          "w": 7.5
         }
       ],
       "platforms": [
@@ -178,22 +109,23 @@
           "x": 2,
           "w": 96,
           "y": 30,
-          "top": 112
+          "top": 96
         }
       ]
     },
     {
-      "id": "globe",
-      "x": 790,
-      "w": 90,
-      "base": true,
+      "id": "lamp-glow",
+      "x": 70,
+      "w": 150,
+      "h": 230,
+      "base": false,
       "parts": [
         {
-          "kind": "img",
-          "src": "globe.webp",
-          "x": 0,
-          "y": 0,
-          "w": 100
+          "kind": "glow",
+          "station": "oven",
+          "x": 22,
+          "y": 14,
+          "w": 56
         }
       ]
     }
@@ -205,28 +137,28 @@
   "items": [
     {
       "id": "a",
-      "x": 170,
+      "x": 150,
       "y": 0
     },
     {
       "id": "b",
-      "x": 450,
-      "y": 118
+      "x": 330,
+      "y": 0
     },
     {
       "id": "c",
-      "x": 640,
-      "y": 118
+      "x": 560,
+      "y": 96
     },
     {
       "id": "d",
-      "x": 285,
-      "y": 84
+      "x": 760,
+      "y": 0
     },
     {
       "id": "e",
-      "x": 885,
-      "y": 84
+      "x": 900,
+      "y": 0
     }
   ]
 }

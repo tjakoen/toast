@@ -46,6 +46,11 @@ const watch = (page: Page, label: string) => {
 };
 const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
 const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 60_000 });
+const closeHelp = (p: Page) => p.evaluate(() => {
+  const root = document.getElementById('town')?.shadowRoot;
+  const help = root?.querySelector('.sheet.help') as HTMLElement | null;
+  if (help && !help.hidden) (help.querySelector('.card .x') as HTMLElement | null)?.click();
+});
 
 let browser;
 try {
@@ -60,10 +65,26 @@ try {
   watch(landing, 'landing');
   await landing.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
   await snap(landing, '01-landing');
+  const landingLook = landing.locator('.toast-appearance select');
+  await landingLook.waitFor();
+  await landingLook.selectOption('dark');
+  await snap(landing, '01b-landing-dark');
+  await landingLook.selectOption('light');
+  await snap(landing, '01c-landing-light');
+  await landingLook.selectOption('system');
+
   const avatar = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
   watch(avatar, 'avatar');
   await avatar.goto(`${BASE}/avatar.html`, { waitUntil: 'domcontentloaded' });
   await snap(avatar, '02-avatar-builder');
+  // The builder must save the pick and hand off to the phone join page.
+  await avatar.locator('#grid button[aria-label="Strawberry jam"]').click();
+  await avatar.locator('.go').click();
+  await avatar.waitForURL(/\/play(?:\.html)?(?:$|[?#])/, { timeout: 15_000 }).catch(() => {});
+  const savedAvatar = await avatar.evaluate(() => localStorage.getItem('toast:avatar'));
+  if (!new URL(avatar.url()).pathname.startsWith('/play') || savedAvatar !== 'toast-strawberry.chef') {
+    findings.push({ screen: 'avatar builder', problem: `Looks good did not save/navigate (url ${avatar.url()}, avatar ${savedAvatar})` });
+  }
 
   await host.goto(`${BASE}/host.html`, { waitUntil: 'domcontentloaded' });
   await snap(host, '03-host-start');
@@ -91,6 +112,19 @@ try {
   await snap(host, '05-host-town', 'Walk the town');
   await snap(phones[0]!, '06-phone-town');
   await snap(phones[1]!, '07-phone-town-small');
+  // A phone turned sideways keeps the town controls on screen.
+  await closeHelp(phones[2]!);
+  await phones[2]!.setViewportSize({ width: 844, height: 390 });
+  await phones[2]!.waitForTimeout(1200);
+  await snap(phones[2]!, '07b-phone-town-landscape');
+  await phones[2]!.setViewportSize({ width: 414, height: 896 });
+  // My toast opens the shared modal on a seated phone and Cancel puts it away.
+  await closeHelp(phones[1]!);
+  await phones[1]!.evaluate(() => (document.getElementById('town')!.shadowRoot!.querySelector('button.me') as HTMLElement).click());
+  await phones[1]!.locator('#join-form').waitFor({ state: 'visible' });
+  await snap(phones[1]!, '07c-phone-toast-editor');
+  await phones[1]!.locator('#look-cancel').click();
+  await phones[1]!.waitForFunction(() => !document.body.classList.contains('customizing'));
 
   for (const theme of ['valentines', 'easter', 'halloween', 'christmas']) {
     await host.getByLabel('Room theme').selectOption(theme);
@@ -119,12 +153,18 @@ try {
   await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await snap(host, '12-host-game-lobby', 'Lobby');
   await snap(phones[0]!, '13-phone-game-lobby');
+  await host.locator('.toast-appearance select').selectOption('dark');
+  await snap(host, '12b-host-game-lobby-dark');
+  await host.locator('.toast-appearance select').selectOption('system');
   await hostClick(host, 'Start round 1');
   await waitText(host, 'The take');
   await snap(host, '14-host-game-prompt', 'The take');
   await hostClick(host, 'Open voting');
   await Promise.all(phones.map((p) => p.locator('button.vote.agree').waitFor()));
   await snap(phones[0]!, '15-phone-vote');
+  await phones[0]!.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; });
+  await snap(phones[0]!, '15b-phone-vote-dark');
+  await phones[0]!.evaluate(() => { delete document.documentElement.dataset.colorScheme; });
   await snap(host, '16-host-voting');
   await phones[0]!.locator('button.vote.agree').click();
   await phones[1]!.locator('button.vote.agree').click();

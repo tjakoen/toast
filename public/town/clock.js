@@ -22,8 +22,11 @@
     const stage = document.getElementById('stage');
     const ends = Number(stage?.dataset.phaseEnds || 0);
     if (!ends) { badge.hidden = true; return; }
-    const left = Math.max(0, Math.ceil((ends - (Date.now() + offset)) / 1000));
+    const remaining = Math.max(0, ends - (Date.now() + offset));
+    const left = Math.ceil(remaining / 1000);
+    const total = Number(stage?.dataset.phaseTotal || 0);
     badge.hidden = false;
+    badge.style.setProperty('--turn-pct', total ? Math.min(1, Math.max(0, remaining / (total * 1000))).toFixed(4) : '0');
     const text = left > 0 ? `Auto-advance in ${left}s` : 'Advancing…';
     if (badge.textContent !== text) badge.textContent = text;
   };

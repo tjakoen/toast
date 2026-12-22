@@ -34,3 +34,17 @@ so each game keeps its building's color on every screen.
 - No shared components: Vote bar, Timer, Player chip and Room code belong in the GRAIN catalog.
 - Missing states: waiting for others, reconnecting, host left, empty room.
 - Motion tokens: name the bounce and the fade so every screen moves the same way.
+
+## Status (23 Dec 2026)
+
+The Fix first list is implemented: host text scales with the board, hero blocks fill the host
+boards, Trivia answers carry A to D letters, jam has named semantic tokens, the bakery button
+component is shared, and the timer is a shrinking ring around the live phase badge.
+
+Still open from the bigger bets:
+
+- Move the Appearance control onto an in-world town object (tracked in M9).
+- Upstream the vote bar, timer, player chip and room code into shared GRAIN components.
+- Name the bounce and fade motion tokens and use them across screens.
+- Check the remaining waiting/reconnecting edge states visually across every screen; host-away
+  and host-election logic are tested, but those dialogs are not part of the screenshot tour.

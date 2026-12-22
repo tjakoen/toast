@@ -60,3 +60,28 @@ body.customizing #join-form .nohat { margin: 0; font-size: 14px; color: #7E5232;
 /* The first seat has nothing to go back to, so no close button; the host chip stays out from behind any modal. */
 body.first-join #look-x, body.first-join #look-cancel { display: none !important; }
 body.customizing #host-away { display: none; }
+
+/* Modals own their palette inside the storybook pages: the generic .oven button skin is more
+   specific than the plain modal classes, so restate the modal row and action buttons here. */
+.tm button.tm-row {
+  background: #FFF6DE; color: #3B2414; font: 400 18px Redaction, Georgia, serif; font-weight: 400;
+  border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px; box-shadow: none;
+  padding: 11px 14px; transform: none;
+}
+.tm button.tm-row:hover { background: #FFFBEF; transform: none; }
+.tm button.tm-row.picked { background: #CFE8B8; }
+.tm button.tm-row small { color: #7E5232; font-size: 14px; }
+.tm button.tm-primary {
+  background: var(--toast-matcha, #5BAA4A); color: var(--toast-wood-edge, #3E2414);
+  font: 400 17px Redaction, Georgia, serif; font-weight: 400;
+  border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px;
+  box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); transform: none;
+}
+.tm button.tm-primary:hover { background: #9AD27A; transform: none; }
+.tm button.tm-secondary {
+  background: var(--toast-trim, #D9B25C); color: #3B2414;
+  font: 400 17px Redaction, Georgia, serif; font-weight: 400;
+  border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px;
+  box-shadow: none; transform: none;
+}
+.tm button.tm-secondary:hover { background: #E5C777; transform: none; }

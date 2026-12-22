@@ -92,15 +92,18 @@ try {
         const el = document.getElementById('turn-clock');
         return !!el && !(el as HTMLElement).hidden && /Auto-advance in \d+s/.test(el.textContent ?? '');
       }, null, { timeout: 10_000 });
-      const secs = await host.evaluate(() => new Promise<number[]>((resolve) => {
-        const out: number[] = [];
+      const samples = await host.evaluate(() => new Promise<Array<{ s: number; pct: number }>>((resolve) => {
+        const out: Array<{ s: number; pct: number }> = [];
         const id = setInterval(() => {
-          const m = /(\d+)s/.exec(document.getElementById('turn-clock')?.textContent ?? '');
-          if (m) out.push(Number(m[1]));
+          const el = document.getElementById('turn-clock');
+          const m = /(\d+)s/.exec(el?.textContent ?? '');
+          if (m) out.push({ s: Number(m[1]), pct: Number(el?.style.getPropertyValue('--turn-pct') || 0) });
           if (out.length >= 5) { clearInterval(id); resolve(out); }
         }, 400);
       }));
+      const secs = samples.map((v) => v.s), pcts = samples.map((v) => v.pct);
       check(secs.every((v, i) => i === 0 || v <= secs[i - 1]!), 'the phase clock counts down without oscillating');
+      check(pcts.every((v, i) => i === 0 || v <= pcts[i - 1]!) && pcts[0]! > pcts[pcts.length - 1]!, 'the phase clock ring drains with the countdown');
     }
     await hostClick(host, 'Open answers');
     for (const phone of phones) {

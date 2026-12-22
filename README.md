@@ -18,9 +18,11 @@ what's next.
 
 ## Status
 
-Early. The town is drawn and moves (open public/town/host.html), the room rules are written and
-tested, and the Worker and room are wired. The games themselves land milestone by milestone: see
-[PLAN.md](PLAN.md) and the plans folder.
+Three games are playable end to end in one room: **Hot Takes** (including Split Decision),
+**Trivia** and **Estimate It**, each in its own painted room. Between games, Toast Town has five
+seasonal looks, eleven toast bases and eight pickable hats, and all three games run locally with the host screen and
+phones passing the browser e2e suites. The remaining thirteen games and release work are tracked
+in [PLAN.md](PLAN.md) and the plans folder.
 
 ## The games
 

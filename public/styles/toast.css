@@ -176,12 +176,23 @@ body.leaving-town .join-bar { display: none !important; }
 
 /* The live phase countdown, drawn by public/town/clock.js outside the swapped board. */
 #turn-clock {
+  --turn-pct: 1;
   position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 35;
   padding: 4px 12px; border-radius: 10px; pointer-events: none;
   background: var(--paper, #F7E7C4); color: var(--toast-wood-edge, #3E2414);
   border: 2px solid var(--toast-trim, #D9B25C);
   box-shadow: 0 2px 0 var(--toast-wood-edge, #3E2414);
   font: 700 13px/1.2 Redaction, Georgia, serif; white-space: nowrap;
+}
+/* The ring drains with the server deadline: conic-gradient in a masked border box. */
+#turn-clock::before {
+  content: ""; position: absolute; inset: -4px; border-radius: 13px; padding: 2px;
+  background: conic-gradient(var(--toast-glow, #FFE39A) calc(var(--turn-pct) * 1turn), rgb(0 0 0 / .18) 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
 }
 #turn-clock[hidden] { display: none; }
 

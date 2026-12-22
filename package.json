@@ -31,6 +31,7 @@
     "a11y": "bun run tools/a11y.ts",
     "e2e:trivia": "bun run tools/e2e-trivia.ts",
     "e2e:estimate": "bun run tools/e2e-estimate.ts",
+    "e2e:handover": "bun run tools/e2e-handover.ts",
     "packs:build": "bun run tools/packs.ts",
     "packs:check": "bun run tools/packs.ts --check",
     "art:seasonal": "python3 tools/art/cut-seasonal.py",

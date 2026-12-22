@@ -8,7 +8,7 @@ import { arenaOpen, bodyOf, stunned } from './arena.ts';
 import { CATALOG, PLAYABLE_CATALOG, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
 import { roomInfoForState, sceneForState } from './rooms.ts';
-import { PLAYABLE, RINGS, THEMES, THEME_LABELS, electionTally, leader, playerOf, tally, type Player, type RoomState } from './room-state.ts';
+import { PHASE_SECONDS, PLAYABLE, RINGS, THEMES, THEME_LABELS, electionTally, leader, playerOf, tally, type Player, type RoomState } from './room-state.ts';
 import { VIEWS } from './views/index.ts';
 import {
   advanceForm, autoForm, chalkSetup, esc, fmtPoints, seatList, seatMascot, sessionPodium, winnerLine,
@@ -102,9 +102,14 @@ export function townState(state: RoomState, pid: string | null, now: number): st
   return `<div ${head}>${people}${circles}</div>`;
 }
 
+function phaseTotal(state: RoomState): number | '' {
+  if (!state.phaseEndsAt) return '';
+  return PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS] ?? '';
+}
+
 function stageOpen(state: RoomState): string {
   const info = roomInfoForState(state);
-  return `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}">`;
+  return `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}" data-phase-total="${phaseTotal(state)}">`;
 }
 
 function startButtons(state: RoomState): { buttons: string; notes: string } {
@@ -173,7 +178,7 @@ export function hostStage(state: RoomState): string {
 export function playerStage(state: RoomState, pid: string | null): string {
   const me = pid ? playerOf(state, pid) : undefined;
   const info = roomInfoForState(state);
-  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}"${me ? ' data-joined="true"' : ''}>`;
+  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}" data-phase-total="${phaseTotal(state)}"${me ? ' data-joined="true"' : ''}>`;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }

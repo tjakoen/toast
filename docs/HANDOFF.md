@@ -41,20 +41,24 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 - `bun run plans` (proof check) passes with 15 plans and 0 problems; `pantry serve` still needs
   the local PANTRY hub running.
-- The town prototype still hardcodes colors instead of reading public/styles/toast.css tokens.
-- The Fix first list in docs/design-audit.md is not done.
-- The canvas avatar mockup still shows the old flat SVG avatars; public/avatar.html is the real one.
+- Three games are playable: Hot Takes (with Split Decision), Trivia and Estimate It. The rest of
+  the catalogue and the four unplaced games' buildings are tracked in PLAN.md and plans/.
+- The Fix first list in docs/design-audit.md is implemented (including the timer ring); the
+  remaining bigger bets are listed in that file.
 - Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`, `e2e:estimate`;
-  accessibility is checked by `bun run a11y` (axe-core) over the main pages, town and Trivia
-  screens. Content packs are checked by `bun run packs:check`.
+  accessibility is checked by `bun run a11y` (axe-core) over the main pages, town, Trivia and
+  additional light/dark/reduced-motion states. Content packs are checked by `bun run packs:check`
+  and art by `bun run art:check`.
 - Four games are still unplaced (Stack Trace, Commit Message Roulette, Coding Race and Two
   Truths); arena items are painted jam and butter sprites.
-- The library, windmill and bakery backdrops are painted across all five themes (day,
+- The bakery, library and windmill backdrops are painted across all five themes (day,
   Valentines, Easter, Halloween, Christmas) with the same composition and room-kit fixtures;
   the interactive stations sit over them.
 - Seasonal defaults are month-based: February valentines, April easter, October halloween,
   December christmas, other months oven (see docs/seasons.md). Seasonal flags and toast
-  accessories (heart headband, bunny ears) swap automatically with the season.
+  accessories (headband, bunny ears, Santa and witch hats) swap automatically with the season.
+- The old static town prototype pages (`?demo`) still carry a fixed seasonal loader; the live
+  pages redirect to the real host and phone screens.
 
 ## Tools that exist
 
@@ -63,7 +67,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 - tools/art/asset-check.py: grades new art against the reference sheets.
 - tools/art/cut-sheet.py: cuts a sprite sheet into pieces.
 - tools/art/cut-toasts.py: cuts a sheet of toasts into walkable body and legs.
-- Python needs Pillow; room-pack uses NumPy and SciPy when installed and falls back to pure Pillow.
+- The art tools need Pillow only; asset-check, room-pack and the town cutters no longer need NumPy or SciPy.
 - tools/packs.ts: turns `content/packs/*.md` into `src/packs.generated.ts` (`bun run packs:build` / `packs:check`).
 - tools/art/room-pack.py: cuts room art sheets and backdrops into public/rooms/<id>/.
 

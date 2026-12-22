@@ -529,8 +529,12 @@ test('the host lobby has an auto-advance switch that reflects the room state', (
   const timed = { ...t, phaseEndsAt: 123456 };
   expect(hostStage(timed)).toContain('data-phase-ends="123456"');
   expect(playerStage(timed, 'ana')).toContain('data-phase-ends="123456"');
+  const prompt = { ...t, phase: 'prompt' as const, phaseEndsAt: 123456 };
+  expect(hostStage(prompt)).toContain('data-phase-total="60"');
+  expect(playerStage(prompt, 'ana')).toContain('data-phase-total="60"');
   const noTimer = { ...t, phaseEndsAt: null };
   expect(hostStage(noTimer)).toContain('data-phase-ends=""');
+  expect(hostStage(noTimer)).toContain('data-phase-total=""');
 });
 
 test('the host lobby has an auto-reveal switch and it defaults off', () => {

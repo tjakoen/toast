@@ -47,6 +47,12 @@ try {
   const landing = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await landing.goto(`${BASE}/`, { waitUntil: 'load' });
   await audit(landing, 'landing');
+  await landing.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; });
+  await audit(landing, 'landing (dark)');
+  await landing.emulateMedia({ reducedMotion: 'reduce' });
+  await audit(landing, 'landing (reduced motion)');
+  await landing.emulateMedia({ reducedMotion: 'no-preference' });
+  await landing.evaluate(() => { delete document.documentElement.dataset.colorScheme; });
   const avatar = await (await browser.newContext({ viewport: { width: 1100, height: 800 } })).newPage();
   await avatar.goto(`${BASE}/avatar.html`, { waitUntil: 'load' });
   await audit(avatar, 'avatar builder');
@@ -88,6 +94,13 @@ try {
   await host.locator('#stage button', { hasText: 'Open answers' }).click();
   await phones[0]!.waitForFunction(() => document.querySelector('button.answer-choice') !== null);
   await audit(phones[0]!, 'phone Trivia answers');
+  // The same game screens in dark appearance.
+  await host.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; });
+  await phones[0]!.evaluate(() => { document.documentElement.dataset.colorScheme = 'dark'; });
+  await audit(host, 'host Trivia question (dark)');
+  await audit(phones[0]!, 'phone Trivia answers (dark)');
+  await host.evaluate(() => { delete document.documentElement.dataset.colorScheme; });
+  await phones[0]!.evaluate(() => { delete document.documentElement.dataset.colorScheme; });
 
   const total = results.reduce((n, r) => n + r.violations.length, 0);
   if (total) {

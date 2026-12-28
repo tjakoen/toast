@@ -29,7 +29,7 @@
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-danger-ink, #7A1F12); background: var(--paper); border: 2px solid var(--toast-danger-ink, #7A1F12); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
   #toast-error:empty { display: none; }
-  #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: var(--toast-wood-edge); color: var(--plaque-text); border: 2px solid #D9B25C; font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
+  #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: var(--toast-wood-edge); color: var(--plaque-text); border: 2px solid var(--brass); font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
   #host-away[hidden] { display: none; }
   /* The vote and the new-host prompt are modals: see styles/modal.css. */
   #host-vote[hidden], #host-promo[hidden] { display: none; }

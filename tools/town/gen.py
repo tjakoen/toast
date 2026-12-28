@@ -373,7 +373,7 @@ CSS = f'''
 @keyframes spin{{to{{transform:translate(-50%,-50%) rotate(360deg)}}}}
 .bb>img{{display:block;width:100%;height:100%;user-select:none;pointer-events:none}}
 .sign{{position:absolute;transform:translate(-50%,-50%);text-align:center;color:var(--plaque-text,#FBEFD2);font-family:{SERIF};line-height:1;white-space:nowrap;text-shadow:0 1px 0 var(--toast-wood-edge,#3E2414),0 0 6px rgba(62,36,20,.6);letter-spacing:.2px}}
-.ring{{position:absolute;border-radius:50%;border:5px dashed #FFF3C4;background:radial-gradient(ellipse,rgba(255,227,154,.25),rgba(255,227,154,.05) 70%);box-shadow:0 0 18px rgba(255,236,170,.6)}}
+.ring{{position:absolute;border-radius:50%;border:5px dashed var(--parchment-glow,#FFF3C4);background:radial-gradient(ellipse,rgba(255,227,154,.25),rgba(255,227,154,.05) 70%);box-shadow:0 0 18px rgba(255,236,170,.6)}}
 .ring.lead{{background:radial-gradient(ellipse,rgba(255,227,154,.55),rgba(255,227,154,.15) 70%);box-shadow:0 0 30px rgba(255,236,170,.95),inset 0 0 24px rgba(255,236,170,.8);animation:glow 1.6s ease-in-out infinite alternate}}
 .fsh{{position:absolute;border-radius:50%;background:radial-gradient(ellipse,rgba(40,60,20,.45),rgba(40,60,20,0) 70%)}}
 .tw{{position:relative}}
@@ -410,8 +410,8 @@ CSS = f'''
 .mv>.bb{{left:0;top:0}}
 .ch .nt,.mv .nt{{position:absolute;left:50%;top:-50px;transform:translateX(-50%)}}
 .mv>.nt{{transform:translate(-50%,-100%) rotateX(calc(var(--ang) * -1)) translateY(-112px);transform-origin:50% 100%;top:0;left:0}}
-.nt{{white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),#5E3A21);border:2px solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:8px;padding:2px 9px;font:400 15px/1.2 {SERIF};color:var(--plaque-text,#FBEFD2)}}
-.nt.gold{{background:linear-gradient(#F6D36B,#D9A83A);color:var(--wood-ink-deep,#3B2414);box-shadow:inset 0 0 0 1.5px #FFF3C4}}
+.nt{{white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),var(--crust-mid,#5E3A21));border:2px solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 1.5px var(--brass,#D9B25C);border-radius:8px;padding:2px 9px;font:400 15px/1.2 {SERIF};color:var(--plaque-text,#FBEFD2)}}
+.nt.gold{{background:linear-gradient(var(--gold,#F6D36B),var(--brass-deep,#D9A83A));color:var(--wood-ink-deep,#3B2414);box-shadow:inset 0 0 0 1.5px var(--parchment-glow,#FFF3C4)}}
 .flat-anim .frm{{position:absolute;left:0;top:0}}
 .townclock{{position:absolute;left:50%;top:19.4%;width:18.5%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}}
 .townclock .cf{{position:absolute;inset:0;width:100%;height:100%;display:block}}
@@ -431,9 +431,9 @@ CSS = f'''
 .rib span{{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);white-space:nowrap;font:400 19px {SERIF};color:var(--wood-ink-deep,#3B2414)}}
 .rib{{animation:ribbob 2.4s ease-in-out infinite}}
 @keyframes ribbob{{0%,100%{{margin-top:0}}50%{{margin-top:-8px}}}}
-.hint{{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),#5E3A21);border:2px solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 1.5px #D9B25C;border-radius:16px;padding:3px 12px 3px 4px;font:400 16px {SERIF};color:var(--plaque-text,#FBEFD2)}}
+.hint{{position:absolute;left:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),var(--crust-mid,#5E3A21));border:2px solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 1.5px var(--brass,#D9B25C);border-radius:16px;padding:3px 12px 3px 4px;font:400 16px {SERIF};color:var(--plaque-text,#FBEFD2)}}
 .hint b{{display:inline-flex;width:22px;height:22px;border-radius:11px;align-items:center;justify-content:center;font:400 14px {SERIF};color:#fff;border:1.5px solid rgba(255,255,255,.7)}}
-.kA{{background:#5BAA4A}}.kB{{background:#D9534F}}.kY{{background:#E8B93A;color:var(--wood-ink-deep,#3B2414) !important}}
+.kA{{background:var(--btn-green,#5BAA4A)}}.kB{{background:var(--btn-red,#D9534F)}}.kY{{background:var(--sun,#E8B93A);color:var(--wood-ink-deep,#3B2414) !important}}
 .hud{{position:absolute;z-index:5;color:var(--plaque-text,#FBEFD2);font-family:{SERIF}}}
 .plq{{border:22px solid transparent;border-image:url({U("plaque-brass")}) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}}
 .feed{{border:16px solid transparent;border-image:url({U("bar")}) 20 30 20 60 fill / 14px 18px 14px 36px stretch;padding:0 4px 0 18px;font-size:16px}}
@@ -444,12 +444,12 @@ CSS += SHEET_CSS
 
 HUD = RIB2 + f'''
 <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px">
-  <span style="font:400 30px {ACC};color:#F3D27A;text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)">TOAST</span>
-  <span style="font-size:24px">Toast Town</span><span style="font-size:18px;color:#F3DDB0">· Walk into a glowing circle to vote</span>
+  <span style="font:400 30px {ACC};color:var(--gold-soft,#F3D27A);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)">TOAST</span>
+  <span style="font-size:24px">Toast Town</span><span style="font-size:18px;color:var(--parchment-warm,#F3DDB0)">· Walk into a glowing circle to vote</span>
 </div>
 <div class="hud" style="right:14px;top:10px;display:flex;gap:10px">
-  <div class="plq" style="height:28px;font-size:19px">Next game in&nbsp;<span style="color:#F3D27A">0:18</span></div>
-  <div class="plq" style="height:28px;font-size:19px"><span style="color:#F3D27A">★</span>&nbsp;Host pick</div>
+  <div class="plq" style="height:28px;font-size:19px">Next game in&nbsp;<span style="color:var(--gold-soft,#F3D27A)">0:18</span></div>
+  <div class="plq" style="height:28px;font-size:19px"><span style="color:var(--gold-soft,#F3D27A)">★</span>&nbsp;Host pick</div>
 </div>
 <div class="hud" aria-live="polite" style="right:14px;bottom:12px;display:flex;flex-direction:column;gap:4px;width:250px">
   <div class="plq" style="height:22px;font-size:16px">Lea is riding a scooter</div>
@@ -477,23 +477,23 @@ PHONE_CSS = f'''
 '''
 PHONE_HUD = f'''
 <div class="ui in" style="left:12px;right:12px;top:44px;display:flex;gap:8px">
-  <div class="plq s" style="flex:1;height:46px;flex-direction:column;align-items:flex-start;justify-content:center"><div style="font-size:20px">Toast Town</div><div style="font-size:14px;color:#F3DDB0">Next game in <span style="color:#F3D27A">0:18</span></div></div>
-  <button aria-label="Open the full map" style="width:110px;height:70px;padding:0;cursor:pointer;border:3px solid var(--toast-wood-edge,#3E2414);border-radius:10px;box-shadow:inset 0 0 0 2px #D9B25C,0 3px 0 var(--toast-wood-edge,#3E2414);overflow:hidden;background:#8EB656"><img src="{U("minimap")}" alt="" style="width:104px;height:64px;object-fit:cover;display:block;margin:0"></button>
+  <div class="plq s" style="flex:1;height:46px;flex-direction:column;align-items:flex-start;justify-content:center"><div style="font-size:20px">Toast Town</div><div style="font-size:14px;color:var(--parchment-warm,#F3DDB0)">Next game in <span style="color:var(--gold-soft,#F3D27A)">0:18</span></div></div>
+  <button aria-label="Open the full map" style="width:110px;height:70px;padding:0;cursor:pointer;border:3px solid var(--toast-wood-edge,#3E2414);border-radius:10px;box-shadow:inset 0 0 0 2px var(--brass,#D9B25C),0 3px 0 var(--toast-wood-edge,#3E2414);overflow:hidden;background:var(--leaf,#8EB656)"><img src="{U("minimap")}" alt="" style="width:104px;height:64px;object-fit:cover;display:block;margin:0"></button>
 </div>
 <div class="ui in plq s" style="left:12px;right:12px;top:124px;height:40px;font-size:14.5px;gap:8px">
-  <span style="color:#F3D27A;font-size:20px">&#8592;</span><span><span style="color:#F3D27A">The Oven</span> leads, 5 of 12. Walk into its circle to join.</span>
+  <span style="color:var(--gold-soft,#F3D27A);font-size:20px">&#8592;</span><span><span style="color:var(--gold-soft,#F3D27A)">The Oven</span> leads, 5 of 12. Walk into its circle to join.</span>
 </div>
 <div class="ui in" style="left:0;right:0;bottom:0;height:270px;background:linear-gradient(180deg,rgba(62,36,20,0),rgba(62,36,20,.5) 40%);z-index:5"></div>
 <div class="ui in" role="application" aria-label="Joystick: drag to walk, or use the arrow keys" style="left:16px;bottom:92px;width:150px;height:150px">
   <img src="{U("badge")}" alt="" style="width:150px;height:150px;display:block">
   <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true" style="position:absolute;inset:0"><path d="M75 26 l-8 10 h16z M75 124 l-8 -10 h16z M26 75 l10 -8 v16z M124 75 l-10 -8 v16z" fill="#F3DDB0"/></svg>
-  <div style="position:absolute;left:52px;top:40px;width:56px;height:56px;border-radius:28px;background:radial-gradient(circle at 40% 35%,#FFE7A0,#D9B25C 70%);border:3px solid var(--toast-wood-edge,#3E2414);box-shadow:0 4px 0 var(--toast-wood-edge,#3E2414)"></div>
+  <div style="position:absolute;left:52px;top:40px;width:56px;height:56px;border-radius:28px;background:radial-gradient(circle at 40% 35%,var(--butter-light,#FFE7A0),var(--brass,#D9B25C) 70%);border:3px solid var(--toast-wood-edge,#3E2414);box-shadow:0 4px 0 var(--toast-wood-edge,#3E2414)"></div>
 </div>
 <div class="ui in plq s" style="right:20px;bottom:258px;height:20px;font-size:14px">By the fountain</div>
 <div class="ui in" style="right:20px;bottom:100px;width:178px;height:150px">
-  <button class="btn" style="position:absolute;right:0;top:20px;width:100px;height:100px;background:#5BAA4A"><b>A</b>Wish</button>
-  <button class="btn" style="position:absolute;left:0;top:0;width:64px;height:64px;background:#D9534F;font-size:12.5px"><b style="font-size:19px">B</b>Wave</button>
-  <button class="btn" style="position:absolute;left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:var(--wood-ink-deep,#3B2414);font-size:12.5px"><b style="font-size:19px">Y</b>Emote</button>
+  <button class="btn" style="position:absolute;right:0;top:20px;width:100px;height:100px;background:var(--btn-green,#5BAA4A)"><b>A</b>Wish</button>
+  <button class="btn" style="position:absolute;left:0;top:0;width:64px;height:64px;background:var(--btn-red,#D9534F);font-size:12.5px"><b style="font-size:19px">B</b>Wave</button>
+  <button class="btn" style="position:absolute;left:8px;bottom:0;width:64px;height:64px;background:var(--sun,#E8B93A);color:var(--wood-ink-deep,#3B2414);font-size:12.5px"><b style="font-size:19px">Y</b>Emote</button>
 </div>
 <div class="ui in" style="left:12px;right:12px;bottom:24px;display:flex;gap:8px">
   <button class="plq s" style="flex:1;height:30px;font:400 16px {SERIF};color:var(--plaque-text,#FBEFD2);background:none;justify-content:center;cursor:pointer">Jump to a building</button>
@@ -506,9 +506,9 @@ LOADER_CSS = f'''
 .loader.done{{animation:loaderout .45s ease-in forwards}}
 @keyframes loaderout{{to{{opacity:0;visibility:hidden}}}}
 .loader .bread{{width:92px;height:auto;animation:hop 1s ease-in-out infinite;filter:drop-shadow(0 10px 0 rgba(40,60,20,.25))}}
-.loader .word{{font:400 46px {ACC};color:#F3D27A;text-shadow:0 3px 0 var(--toast-wood-edge,#3E2414);letter-spacing:2px}}
+.loader .word{{font:400 46px {ACC};color:var(--gold-soft,#F3D27A);text-shadow:0 3px 0 var(--toast-wood-edge,#3E2414);letter-spacing:2px}}
 .loader .bar{{width:min(320px,70%);height:18px}}
-.loader .fill{{height:100%;width:0;border-radius:8px;background:linear-gradient(#F6D36B,#D9A83A);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);animation:fill 1.8s cubic-bezier(.3,.6,.3,1) forwards}}
+.loader .fill{{height:100%;width:0;border-radius:8px;background:linear-gradient(var(--gold,#F6D36B),var(--brass-deep,#D9A83A));box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);animation:fill 1.8s cubic-bezier(.3,.6,.3,1) forwards}}
 .js .loader .fill{{animation:none;transition:width .2s}}
 @keyframes fill{{to{{width:100%}}}}
 .loader .tip{{font-size:17px;color:var(--plaque-text,#FBEFD2);text-shadow:0 1px 0 var(--toast-wood-edge,#3E2414)}}

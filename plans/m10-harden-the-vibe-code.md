@@ -43,7 +43,7 @@ where the code and the written rules disagree, before more games are stacked on 
 2. **Collapse the per-game wrappers (wrappers moved 2026-12-29; per-game state fields still open).** Route start, configure, advance and answer through the module
    registry only, delete the ten-plus per-game exports from room-state.ts, and update the callers and
    tests. Done when adding a game touches src/modules, src/views, src/games.ts and a pack, and nothing else.
-3. **Enforce tokens (ratchet in place 2026-12-29; 403 literals remain, each file capped by src/tokens.test.ts).** Classify each hex colour as a token definition, a legitimate asset colour or a
+3. **Enforce tokens (done 2026-12-29: 275 literals remain, all painted art with a written reason in src/tokens.test.ts, each file capped).** Classify each hex colour as a token definition, a legitimate asset colour or a
    leak. Replace leaks with tokens, make tools/town/gen.py emit tokens instead of literals, and add a
    test that fails on a new literal outside the token files. Done when the count outside token files is
    zero or each remaining one has a written reason.

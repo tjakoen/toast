@@ -158,7 +158,7 @@ if (mount) {
 
   boot().catch((e) => {
     console.error('Toast Town failed to load', e);
-    root.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#8EB656;color:var(--plaque-text,#FBEFD2);font:400 20px/1.3 Redaction,Georgia,serif"><p>The town did not load.</p><button type="button" style="font:inherit;padding:10px 18px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#F3D27A;color:var(--wood-ink-deep,#3B2414);cursor:pointer">Try again</button></div>';
+    root.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:var(--leaf,#8EB656);color:var(--plaque-text,#FBEFD2);font:400 20px/1.3 Redaction,Georgia,serif"><p>The town did not load.</p><button type="button" style="font:inherit;padding:10px 18px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--gold-soft,#F3D27A);color:var(--wood-ink-deep,#3B2414);cursor:pointer">Try again</button></div>';
     const retry = root.querySelector('button');
     if (retry) retry.addEventListener('click', () => location.reload());
   });

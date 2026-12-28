@@ -131,7 +131,7 @@ function burst() {
   if (reducedMotion()) return;
   const box = root.querySelector('.burst');
   if (!box) return;
-  const colors = ['#F3D27A', '#5BAA4A', '#D9534F', '#6FB3E8', '#F2A3B3', '#fff'];
+  const colors = ['var(--gold-soft,#F3D27A)', 'var(--btn-green,#5BAA4A)', 'var(--btn-red,#D9534F)', '#6FB3E8', '#F2A3B3', '#fff'];
   box.replaceChildren();
   for (let i = 0; i < 46; i++) {
     const p = document.createElement('i');

@@ -63,6 +63,20 @@
   --room-night: #13201A;
   --crust-deep: #5A2410;
   --crust: #8A5A2B;
+  --gold: #F6D36B;
+  --gold-soft: #F3D27A;
+  --brass: #D9B25C;
+  --brass-deep: #D9A83A;
+  --parchment: #F7E7C4;
+  --parchment-glow: #FFF3C4;
+  --parchment-warm: #F3DDB0;
+  --btn-green: #5BAA4A;
+  --btn-red: #D9534F;
+  --sun: #E8B93A;
+  --butter-light: #FFE7A0;
+  --ash: #A99878;
+  --stone: #D6C9AB;
+  --crust-mid: #5E3A21;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="toast"]:not([data-color-scheme="light"]) {

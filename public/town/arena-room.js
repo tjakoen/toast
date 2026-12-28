@@ -40,7 +40,7 @@ export function loadRoom(id) {
     const msg = document.createElement('p');
     msg.setAttribute('role', 'alert');
     msg.textContent = `The ${id} room did not load. Reload to try again.`;
-    msg.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;margin:0;padding:6px 12px;border-radius:10px;background:#F7E7C4;color:var(--wood-ink-deep,#3B2414);border:2px solid var(--toast-wood-edge,#3E2414);font:400 15px Redaction,Georgia,serif';
+    msg.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:45;margin:0;padding:6px 12px;border-radius:10px;background:var(--parchment,#F7E7C4);color:var(--wood-ink-deep,#3B2414);border:2px solid var(--toast-wood-edge,#3E2414);font:400 15px Redaction,Georgia,serif';
     document.body.appendChild(msg);
   });
 }

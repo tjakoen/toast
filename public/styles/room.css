@@ -86,7 +86,7 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
 .chalk-setup dt { color: var(--chalk-dim, #C4CDB8); }
 .chalk-setup dd { margin: 0; }
 .chalk-lineup { font-weight: 700; }
-.chalk-lineup.warn { color: #F6D36B; }
+.chalk-lineup.warn { color: var(--gold); }
 
 @keyframes room-in {
   from { opacity: 0; transform: translateY(18px) scale(0.97) rotate(-0.35deg); filter: brightness(1.6); }

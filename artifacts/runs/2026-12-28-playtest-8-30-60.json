@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-28",
+  "seconds": 48,
+  "results": [
+    {
+      "size": 8,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 0.3,
+        "calmFramesPerSec": 9.5,
+        "calmKBPerSec": 11.2,
+        "spamFramesPerSec": 9.6,
+        "spamKBPerSec": 12.2,
+        "gameFramesPerSec": 7,
+        "gameKBPerSec": 13.3,
+        "maxFrameKB": 3.6,
+        "echoP50ms": 151,
+        "echoP95ms": 181,
+        "convergenceP50ms": 119,
+        "convergenceP95ms": 153,
+        "convergenceMaxMs": 188,
+        "harnessLagP95ms": 9,
+        "errorFragments": 20,
+        "online": 8,
+        "drops": 0
+      }
+    },
+    {
+      "size": 30,
+      "ok": false,
+      "problems": [
+        "the host had no advance button to press"
+      ],
+      "metrics": {
+        "joinSeconds": 0.7,
+        "calmFramesPerSec": 9.2,
+        "calmKBPerSec": 31.8,
+        "spamFramesPerSec": 9.8,
+        "spamKBPerSec": 37.3,
+        "gameFramesPerSec": null,
+        "gameKBPerSec": null,
+        "maxFrameKB": 7.8,
+        "echoP50ms": 138,
+        "echoP95ms": 154,
+        "convergenceP50ms": 68,
+        "convergenceP95ms": 100,
+        "convergenceMaxMs": 104,
+        "harnessLagP95ms": 9,
+        "errorFragments": 22,
+        "online": 30,
+        "drops": 0
+      }
+    },
+    {
+      "size": 60,
+      "ok": true,
+      "problems": [],
+      "metrics": {
+        "joinSeconds": 0.7,
+        "calmFramesPerSec": 4.6,
+        "calmKBPerSec": 15.7,
+        "spamFramesPerSec": 6,
+        "spamKBPerSec": 22,
+        "gameFramesPerSec": 6.1,
+        "gameKBPerSec": 22.4,
+        "maxFrameKB": 9.8,
+        "echoP50ms": 204,
+        "echoP95ms": 227,
+        "convergenceP50ms": 86,
+        "convergenceP95ms": 137,
+        "convergenceMaxMs": 176,
+        "harnessLagP95ms": 10,
+        "errorFragments": 126,
+        "online": 60,
+        "drops": 0
+      }
+    }
+  ]
+}

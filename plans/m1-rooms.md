@@ -22,7 +22,7 @@ Lobby, join, reconnect, host controls, scoring and the phase machine, proven on 
 
 ## Steps
 
-- [ ] First deploy with wrangler deploy (moved from M0; waits on Tjakoen's yes).
+- [x] First deploy with wrangler deploy, 2026-12-29, at https://toast.tjakoen-s.workers.dev (Tjakoen asked for it). The team session this milestone's gate needs has not been played.
 - [x] Phase machine: lobby, prompt, answer, reveal, score.
 - [x] Reconnect restores a player by id.
 - [x] Hot Takes and Split Decision with scoring.

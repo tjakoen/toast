@@ -44,7 +44,7 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 | Games | Five are playable: Hot Takes (with Split Decision), Category Clash, Trivia, Estimate It and Name That Stack Trace. The rest of the catalogue is not built. | PLAN.md, plans/ |
 | Unplaced games | Commit Message Roulette, Coding Race and Two Truths have no building or ring yet. Post office and cellar interiors are still to come. | plans/m9-town-interiors.md |
 | Town Hall | It reuses the library interior art until it gets its own. | plans/m9-town-interiors.md |
-| Live play | Nothing has been deployed or played with a real team. Deploy is owner gated (bunx wrangler deploy). | plans/m1-rooms.md |
+| Live play | Deployed on 2026-12-29 to https://toast.tjakoen-s.workers.dev. A scripted session of 8, 30 and 60 players passed on it, with one flaky 30-player failure. Nothing has been played with the real team yet. | plans/m1-rooms.md, artifacts/runs/2026-12-29-deploy-and-live-session.md |
 | Content | MILL Markdown packs drive all five games (docs/content-packs.md). Check them with bun run packs:check and art with bun run art:check. | docs/content-packs.md |
 | Browser tests | bun run e2e:counter, e2e:game, e2e:town, e2e:trivia, e2e:estimate, e2e:handover and e2e:answer-games. Accessibility is bun run a11y (axe-core). | docs/testing.md |
 | Seasons | Month-based defaults (February valentines, April easter, October halloween, December christmas, otherwise oven). Hats and flags swap with the season. | docs/seasons.md |

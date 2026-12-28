@@ -39,28 +39,22 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 ## Known gaps
 
-- `bun run plans` (proof check) passes with 15 plans and 0 problems; `pantry serve` still needs
-  the local PANTRY hub running.
-- Five games are playable: Hot Takes (with Split Decision), Category Clash, Trivia, Estimate It
-  and Name That Stack Trace. The rest of the catalogue and the unplaced games' buildings are
-  tracked in PLAN.md and plans/.
-- The Fix first list in docs/design-audit.md is implemented (including the timer ring); the
-  remaining bigger bets are listed in that file.
-- Browser e2e: `bun run e2e:counter`, `e2e:game`, `e2e:town`, `e2e:trivia`, `e2e:estimate`,
-  `e2e:handover` and `e2e:answer-games`; accessibility is checked by `bun run a11y` (axe-core)
-  over the main pages, town, all game screens and additional light/dark/reduced-motion states.
-  Content packs are checked by `bun run packs:check` and art by `bun run art:check`.
-- Three games are still unplaced (Commit Message Roulette, Coding Race and Two Truths); arena
-  items are painted jam and butter sprites.
-- The town settings live on the HUD Settings plaque (Appearance and Sound, saved per device); host and phone HUDs share one sheet kit for help, map and settings.
-- The bakery, library and windmill backdrops are painted across all five themes (day,
-  Valentines, Easter, Halloween, Christmas) with the same composition and room-kit fixtures;
-  the interactive stations sit over them.
-- Seasonal defaults are month-based: February valentines, April easter, October halloween,
-  December christmas, other months oven (see docs/seasons.md). Seasonal flags and toast
-  accessories (headband, bunny ears, Santa and witch hats) swap automatically with the season.
-- The old static town prototype pages (`?demo`) still carry a fixed seasonal loader; the live
-  pages redirect to the real host and phone screens.
+| Area | State | Where it is tracked |
+|---|---|---|
+| Games | Five are playable: Hot Takes (with Split Decision), Category Clash, Trivia, Estimate It and Name That Stack Trace. The rest of the catalogue is not built. | PLAN.md, plans/ |
+| Unplaced games | Commit Message Roulette, Coding Race and Two Truths have no building or ring yet. Post office and cellar interiors are still to come. | plans/m9-town-interiors.md |
+| Town Hall | It reuses the library interior art until it gets its own. | plans/m9-town-interiors.md |
+| Live play | Nothing has been deployed or played with a real team. Deploy is owner gated (bunx wrangler deploy). | plans/m1-rooms.md |
+| Content | MILL Markdown packs drive all five games (docs/content-packs.md). Check them with bun run packs:check and art with bun run art:check. | docs/content-packs.md |
+| Browser tests | bun run e2e:counter, e2e:game, e2e:town, e2e:trivia, e2e:estimate, e2e:handover and e2e:answer-games. Accessibility is bun run a11y (axe-core). | docs/testing.md |
+| Seasons | Month-based defaults (February valentines, April easter, October halloween, December christmas, otherwise oven). Hats and flags swap with the season. | docs/seasons.md |
+| Settings | Appearance and Sound live on the HUD Settings plaque, saved per device. Host and phone HUDs share one sheet kit for help, map and settings. | docs/town.md |
+| Room art | Bakery, library and windmill backdrops exist for all five themes. | docs/room-kit.md |
+| Old prototype | The static town pages under ?demo still carry a fixed seasonal loader. The live pages redirect to the real host and phone screens. | plans/m7-toast-town.md |
+| Plans | bun run plans passes. pantry serve needs the local PANTRY hub running. | PLAN.md |
+
+The Fix first list in docs/design-audit.md is implemented, including the timer ring. The remaining
+bigger bets are listed in that file.
 
 ## Tools that exist
 

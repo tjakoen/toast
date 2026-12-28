@@ -30,8 +30,8 @@ where the code and the written rules disagree, before more games are stacked on 
 | Tokens only is not true | about 1,000 hard-coded hex colours in each generated town page, 44 in modal.css, 33 in room.css, 33 in arena.js, 33 in town.js; toast.css holds 81 token definitions but 87 hex values | The re-skin promise (override tokens) fails for the town, which is the whole product |
 | The town client is a monolith | public/town/town.js is 1,116 lines with 75 DOM queries and 49 listeners; arena.js adds 531 | CLAUDE.md says script is allowed for the town, but one file cannot be tested or reviewed |
 | The tests prove rules, not the product | 371 passing tests, but no live session with real people yet; deploy is still owner gated | HANDOFF and PLAN.md both say realtime bugs only show up with 15 people |
-| The docs drift | PLAN.md still lists M1 as doing while HANDOFF says five games are playable; three chat-2026-12-19 files sit in plans/; AGENTS.md is not a symlink to CLAUDE.md; HANDOFF Known gaps is one run-on list | A fresh session reads stale status first |
-| The repo is heavy | the git directory is 1 GiB of loose objects with no pack (3,590 objects), assets is 78 MB, art sheets are up to 3.7 MB PNGs | Clone time, and a public release cannot carry this as is |
+| The docs were hard to scan | HANDOFF Known gaps was one run-on list and AGENTS.md was not a symlink to CLAUDE.md | A fresh session reads that first. The chat-* plans and the M1 and M7 statuses were checked and are correct: they are done records and unplayed live gates |
+| The repo is heavy | the git history is about 1 GiB even after git gc (packed 2026-12-29, 1,015 MiB), so the weight is in the art, not in loose objects, assets is 78 MB, art sheets are up to 3.7 MB PNGs | Clone time, and a public release cannot carry this as is, and shrinking it means rewriting history or moving art out of git |
 | Open release blockers | ADR 0004 (art terms) and ADR 0003 are still proposed; MIT or AGPL is undecided | M8 cannot start with these open |
 
 ## Steps, in order
@@ -52,10 +52,8 @@ where the code and the written rules disagree, before more games are stacked on 
    Done when no client file is over about 400 lines and e2e:town still passes.
 5. **Run it with people.** Deploy, play one live session with the team, and record what broke in
    artifacts/runs/. Fix only what that session shows. This step is Tjakoen's call because deploy is owner gated.
-6. **Clean the docs and the repo.** Move the chat-* files out of plans/, set M1 and M7 statuses to what
-   is true, rewrite HANDOFF Known gaps as a short table, create the AGENTS.md symlink, and run git gc
-   (and decide whether the PNG sheets belong in git or in release assets). Done when proof check and
-   pantry doctor are clean.
+6. **Clean the docs and the repo.** Done on 2026-12-29: HANDOFF Known gaps is a table and AGENTS.md is
+   a symlink to CLAUDE.md. Still open: decide whether the PNG sheets belong in git or in release assets.
 7. **Close the release decisions.** Decide MIT or AGPL, settle ADR 0004, and write both as decision
    records.
 

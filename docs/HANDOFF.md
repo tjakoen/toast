@@ -32,7 +32,6 @@ docs/mockup-screens/ instead. The two town screens also exist as plain pages in 
 
 ## Open questions (need Tjakoen)
 
-- Whether Gemini's image terms allow the art in a public repo (design/decisions/0004, status proposed). The code licence is decided: MIT (design/decisions/0032).
 - Which buildings host Commit Message Roulette, Coding Race and Two Truths and a Lie. They have
   no circle in src/town-map.json yet. Stack Trace now plays in the Library without its own ring.
 

@@ -149,4 +149,15 @@ after load live on S in town-state.js, because a module cannot assign another mo
 | town-walk.js | A phone's own walking and the frame loop |
 | town-hud.js | The clock, plaques and the help, map and settings sheets |
 
-arena.js (about 530 lines) is still one script and is the next file to split.
+The arena strip under every game follows the same shape, with its own state object in arena-state.js:
+
+| File | Job |
+|---|---|
+| arena.js | Entry: builds the strip, loads the room, wires the keyboard, the pad, full screen and the room fragment |
+| arena-core.js | Constants and the shared handles (mount, role, the people map, your own toast) |
+| arena-state.js | The arena's shared mutable state object S |
+| arena-room.js | Loads a room scene, reads the room fragment and applies it |
+| arena-fx.js | Particles, shake, flash and station and emote effects |
+| arena-play.js | Your own toast: ground, sending your place, the frame loop |
+| arena-input.js | Punch and use-item actions |
+| arena-fit.js | Shrinks the host board text to fit the slate |

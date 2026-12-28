@@ -26,7 +26,6 @@ below), e2e:game, e2e:trivia, e2e:estimate, e2e:handover, e2e:answer-games and a
 - The first e2e:town run after the split failed at a check in tools/e2e-town.ts and I did not capture
   which one. Four later runs passed. It may be a flaky test or a race the split made worse; run it a
   few more times before relying on it.
-- arena.js is still 532 lines. Its start-up order is interleaved (style injection, listeners and a
-  load call between function definitions), so it needs a careful split of its own.
+- arena.js is covered in artifacts/runs/2026-12-29-m10-step4b-arena.md.
 - No screenshots were taken. This change should not alter pixels, and the e2e runs show no page
   errors, which is not the same as a visual comparison.

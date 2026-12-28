@@ -7,8 +7,6 @@ import { resolve } from 'node:path';
 
 const DIR = resolve(import.meta.dir, '../public/town');
 const CAP = 400;
-// Still to split. A ceiling here may only go down, and the entry goes when the file is under the cap.
-const KNOWN_LONG: Record<string, number> = { 'arena.js': 532 };
 
 describe('town client files', () => {
   const files = readdirSync(DIR).filter((f) => f.endsWith('.js'));
@@ -16,7 +14,7 @@ describe('town client files', () => {
   test('no town script is longer than the cap', () => {
     const long = files
       .map((f) => ({ f, lines: readFileSync(resolve(DIR, f), 'utf8').split('\n').length }))
-      .filter((x) => x.lines > (KNOWN_LONG[x.f] ?? CAP));
+      .filter((x) => x.lines > CAP);
     expect(long).toEqual([]);
   });
 

@@ -1,13 +1,12 @@
 // Name That Stack Trace view: the host board and phone answer panel for error snippets.
 
 import { gameStateOf } from '../game-state.ts';
-import { ownValue, type Player, type RoomState, type StackTraceGame } from '../room-state.ts';
+import { type Player, type RoomState, type StackTraceGame } from '../state-types.ts';
+import { ownValue } from '../helpers.ts';
 import type { StackQuestion } from '../stack-trace.ts';
 import {
   ANSWER_LETTERS, advanceForm, chalkSetup, esc, fmtPoints, progress, scoreboard, seatList,
-  spectatorStage, watchForm, winnerLine,
-} from './shared.ts';
-import type { GameView } from './index.ts';
+  spectatorStage, watchForm, winnerLine, type GameView } from './shared.ts';
 
 function gameOf(state: RoomState): StackTraceGame {
   return gameStateOf<StackTraceGame>(state, 'stack-trace')!;

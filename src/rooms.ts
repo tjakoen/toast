@@ -7,7 +7,7 @@ import LIBRARY from '../public/rooms/library/room.json';
 import WINDMILL from '../public/rooms/windmill/room.json';
 import TOWNHALL from '../public/rooms/townhall/room.json';
 import type { Scene, Station } from './scene.ts';
-import type { GameId } from './room-state.ts';
+import type { GameId } from './state-types.ts';
 
 export const ROOMS: Record<string, Scene> = {
   bakery: BAKERY as unknown as Scene,

@@ -4,7 +4,9 @@
 import { activeGameState } from '../game-state.ts';
 import { CATALOG, lineup, specOf } from '../games.ts';
 import { packChoices } from '../packs.ts';
-import { PLAYABLE, ownValue, playerOf, type GameId, type Player, type RoomState } from '../room-state.ts';
+import { type GameId, type Player, type RoomState } from '../state-types.ts';
+import { ownValue, playerOf } from '../helpers.ts';
+import { PLAYABLE } from '../modules/index.ts';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -207,4 +209,10 @@ export function sessionPodium(state: RoomState, role: 'host' | 'player', me?: Pl
     <p class="eyebrow">Games played</p>
     <ol class="leaderboard session-log">${log || '<li class="muted">No games have finished yet.</li>'}</ol>
     <div class="actions podium-actions">${controls}</div>`;
+}
+
+export interface GameView {
+  /** Inner content of the stage panel, starting with the supplied opening div. */
+  host(state: RoomState, open: string): string;
+  player(state: RoomState, me: Player, open: string): string;
 }

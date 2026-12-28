@@ -3,7 +3,7 @@
 // plus one pure function, lineup(), so the rules are tested and docs/games.md is generated from it
 // (bun run games:doc). The playable rules themselves still live in room-state.ts.
 
-import { GAMES, MAX_PLAYERS, type GameId } from './room-state.ts';
+import { GAMES, MAX_PLAYERS, type GameId } from './state-types.ts';
 
 /** What a game does once the room is bigger than it was built for. */
 export type Beyond =

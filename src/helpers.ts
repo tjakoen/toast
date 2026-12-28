@@ -2,7 +2,7 @@
 
 import { RoomError } from './errors.ts';
 import { clearGames } from './game-state.ts';
-import type { HostActor, Player, RoomState, SessionGame } from './room-state.ts';
+import type { HostActor, Player, RoomState, SessionGame } from './state-types.ts';
 
 export const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 

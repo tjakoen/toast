@@ -5,7 +5,7 @@
 // callers. They are written whenever the matching module's state changes and read only by tests
 // and hydration; the engine itself always reads gameStates.
 
-import type { GameId, RoomState } from './room-state.ts';
+import type { GameId, RoomState } from './state-types.ts';
 
 const MIRROR: Record<string, keyof RoomState> = {
   'hot-takes': 'hotTakes',

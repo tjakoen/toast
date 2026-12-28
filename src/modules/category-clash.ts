@@ -5,7 +5,7 @@
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import { addScores, finishToTown, markGameStart, ownValue, playerOf, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
-import type { CategoryClashAnswer, CategoryClashClueState, CategoryClashGame, CategoryClashResult, Player, RoomState } from '../room-state.ts';
+import type { CategoryClashAnswer, CategoryClashClueState, CategoryClashGame, CategoryClashResult, Player, RoomState } from '../state-types.ts';
 import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
 import {
   CATEGORY_CLASH_PACK_LIST, categoryClashPackById, categoryClashPackByTitle, clashAnswerMatches, clashClueOrder,

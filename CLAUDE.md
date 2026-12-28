@@ -11,8 +11,10 @@ TOAST is a free, open source party game platform for remote teams, deployed on C
 host shares a screen, players use phones, there is no player cap. Between games everyone walks
 around Toast Town and votes by standing in a building's circle.
 
-Dependency direction runs one way: room-state.ts (pure rules) is imported by fragments.ts (HTML)
-and room.ts (the Durable Object); worker.ts only routes. Nothing imports upward. The look is
+Dependency direction runs one way: state-types.ts (ids, constants and state shapes, a leaf) is
+imported by helpers.ts, the game modules and the views; room-state.ts (pure rules) is imported by
+fragments.ts (HTML) and room.ts (the Durable Object); worker.ts only routes. Nothing imports
+upward, and src/imports.test.ts fails on any import cycle. The look is
 GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.
 
 ## Reading order

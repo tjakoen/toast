@@ -1,7 +1,7 @@
 // The list of content packs a host can pick for each playable game. The actual questions come
 // from MILL Markdown in content/packs; this only exposes their ids and titles to the UI.
 
-import type { GameId } from './room-state.ts';
+import type { GameId } from './state-types.ts';
 import { HOT_TAKES_PACK_LIST } from './hot-takes.ts';
 import { TRIVIA_PACK_LIST } from './trivia.ts';
 import { ESTIMATE_PACK_LIST } from './estimate.ts';

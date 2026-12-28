@@ -1,12 +1,11 @@
 // Hot Takes view: the host board and the phone panel. Knows only this game's state shape.
 
 import { gameStateOf } from '../game-state.ts';
-import { ownValue, playerOf, type HotTakesGame, type Player, type RoomState } from '../room-state.ts';
+import { type HotTakesGame, type Player, type RoomState } from '../state-types.ts';
+import { ownValue, playerOf } from '../helpers.ts';
 import {
   advanceForm, chalkSetup, esc, fmtPoints, modeLabel, progress, scoreboard, seatList,
-  spectatorStage, takeBlock, watchForm, winnerLine,
-} from './shared.ts';
-import type { GameView } from './index.ts';
+  spectatorStage, takeBlock, watchForm, winnerLine, type GameView } from './shared.ts';
 
 function gameOf(state: RoomState): HotTakesGame {
   return gameStateOf<HotTakesGame>(state, 'hot-takes')!;

@@ -1,4 +1,4 @@
-import type { GameId, HostActor, Phase, RoomState } from './room-state.ts';
+import type { GameId, HostActor, Phase, RoomState } from './state-types.ts';
 
 export interface AdvanceExpect {
   phase: Phase;

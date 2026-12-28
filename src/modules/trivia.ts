@@ -6,7 +6,7 @@ import { setGameState, gameStateOf } from '../game-state.ts';
 import {
   addScores, finishToTown, markGameStart, requireHost, requirePlaying, withDeadline, playerOf, ownValue,
 } from '../helpers.ts';
-import type { Player, RoomState, TriviaGame, TriviaResult } from '../room-state.ts';
+import type { Player, RoomState, TriviaGame, TriviaResult } from '../state-types.ts';
 import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
 import { TRIVIA_PACK_LIST, triviaPackById, triviaPackByTitle, type TriviaQuestion } from '../trivia.ts';
 

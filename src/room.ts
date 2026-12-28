@@ -4,10 +4,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
-import {
-  EMOTES, GAMES, HOST_GRACE_MS, RINGS, RoomError, THEMES, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk,
-  type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme,
-} from './room-state.ts';
+import { EMOTES, GAMES, RINGS, THEMES, type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme } from './state-types.ts';
+import { HOST_GRACE_MS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk } from './room-state.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
 export interface Env {

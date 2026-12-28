@@ -1,13 +1,12 @@
 // Trivia view: the host board and the phone answer panel.
 
 import { gameStateOf } from '../game-state.ts';
-import { ownValue, type Player, type RoomState, type TriviaGame } from '../room-state.ts';
+import { type Player, type RoomState, type TriviaGame } from '../state-types.ts';
+import { ownValue } from '../helpers.ts';
 import type { TriviaQuestion } from '../trivia.ts';
 import {
   ANSWER_LETTERS, advanceForm, chalkSetup, esc, fmtPoints, progress, scoreboard, seatList,
-  spectatorStage, watchForm, winnerLine,
-} from './shared.ts';
-import type { GameView } from './index.ts';
+  spectatorStage, watchForm, winnerLine, type GameView } from './shared.ts';
 
 function gameOf(state: RoomState): TriviaGame {
   return gameStateOf<TriviaGame>(state, 'trivia')!;

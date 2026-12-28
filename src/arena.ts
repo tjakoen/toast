@@ -7,7 +7,8 @@
 
 import { surfacesOf } from './scene.ts';
 import { DEFAULT_ITEM_SPOTS, sceneForRoom, sceneForState } from './rooms.ts';
-import { RoomError, type ArenaBody, type Player, type RoomState } from './room-state.ts';
+import { type ArenaBody, type Player, type RoomState } from './state-types.ts';
+import { RoomError } from './room-state.ts';
 
 export const ARENA = {
   /** The floor is this wide, in arena units. */

@@ -4,7 +4,7 @@
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import { addScores, finishToTown, markGameStart, ownValue, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
-import type { EstimateGame, EstimateResult, Player, RoomState } from '../room-state.ts';
+import type { EstimateGame, EstimateResult, Player, RoomState } from '../state-types.ts';
 import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
 import { ESTIMATE_PACK_LIST, estimatePackById, type EstimateQuestion } from '../estimate.ts';
 

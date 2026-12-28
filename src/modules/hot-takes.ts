@@ -7,7 +7,7 @@ import {
   PHASE_SECONDS, addScores, finishToTown, markGameStart, nextOnlineFrom, ownValue, playerOf,
   playerOrder, requireHost, requirePlaying, withDeadline,
 } from '../helpers.ts';
-import type { HotTakesGame, HotTakesMode, HotTakesResult, HotTakesTake, Player, RoomState, RoomTheme, Vote } from '../room-state.ts';
+import type { HotTakesGame, HotTakesMode, HotTakesResult, HotTakesTake, Player, RoomState, RoomTheme, Vote } from '../state-types.ts';
 import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
 import { HOT_TAKES, CHRISTMAS_TAKES, HALLOWEEN_TAKES, hotTakesPackById, hotTakesPackByTitle, HOT_TAKES_PACK_LIST } from '../hot-takes.ts';
 

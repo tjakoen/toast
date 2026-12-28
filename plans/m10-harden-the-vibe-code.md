@@ -25,7 +25,7 @@ where the code and the written rules disagree, before more games are stacked on 
 
 | Finding | Evidence | Why it matters |
 |---|---|---|
-| The dependency direction in CLAUDE.md is false | room-state.ts imports src/modules, and every module and view imports room-state.ts back; views take values (ownValue, playerOf, PLAYABLE), not only types | Import cycles work until load order changes, and the stated rule is the one thing a new session trusts |
+| The dependency direction in CLAUDE.md was not enforced | 15 type-only import cycles ran between room-state.ts, helpers.ts, rooms.ts, the modules and the views; there were no runtime (value) cycles | Fixed on 2026-12-29 with src/state-types.ts and src/imports.test.ts. The first audit overstated this as value cycles |
 | Per-game wrappers duplicate the module registry | room-state.ts exports start, configure, advance and answer functions for each of five games (lines 660 to 830) next to the generic startGame, configureGame and advanceGame | Game six means editing the 869-line rules file again, which is what the module design was meant to prevent |
 | Tokens only is not true | about 1,000 hard-coded hex colours in each generated town page, 44 in modal.css, 33 in room.css, 33 in arena.js, 33 in town.js; toast.css holds 81 token definitions but 87 hex values | The re-skin promise (override tokens) fails for the town, which is the whole product |
 | The town client is a monolith | public/town/town.js is 1,116 lines with 75 DOM queries and 49 listeners; arena.js adds 531 | CLAUDE.md says script is allowed for the town, but one file cannot be tested or reviewed |
@@ -36,7 +36,7 @@ where the code and the written rules disagree, before more games are stacked on 
 
 ## Steps, in order
 
-1. **Make the architecture rule true and enforced.** Move shared types and the small helpers (ownValue,
+1. **Make the architecture rule true and enforced (done 2026-12-29).** Move shared types and the small helpers (ownValue,
    playerOf, PLAYABLE) out of room-state.ts into a leaf file that imports nothing from the game code.
    Add an architecture test that builds the import graph from src and fails on any cycle or any
    upward import. Done when that test passes and CLAUDE.md states the real direction.

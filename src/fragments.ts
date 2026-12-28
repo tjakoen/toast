@@ -8,7 +8,9 @@ import { arenaOpen, bodyOf, stunned } from './arena.ts';
 import { CATALOG, PLAYABLE_CATALOG, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
 import { roomInfoForState, sceneForState } from './rooms.ts';
-import { PHASE_SECONDS, PLAYABLE, RINGS, THEMES, THEME_LABELS, electionTally, leader, playerOf, tally, type Player, type RoomState } from './room-state.ts';
+import { RINGS, THEMES, THEME_LABELS, type Player, type RoomState } from './state-types.ts';
+import { PHASE_SECONDS, playerOf } from './helpers.ts';
+import { PLAYABLE, electionTally, leader, tally } from './room-state.ts';
 import { VIEWS } from './views/index.ts';
 import {
   advanceForm, autoForm, chalkSetup, esc, fmtPoints, seatList, seatMascot, sessionPodium, winnerLine,

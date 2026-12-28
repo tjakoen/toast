@@ -1,7 +1,7 @@
 // The game module registry. Adding a playable game means adding one module here, one view, one
 // catalog entry and one room manifest; the engine and the socket no longer grow a branch per game.
 
-import type { GameId, RoomState } from '../room-state.ts';
+import type { GameId, RoomState } from '../state-types.ts';
 import type { GameModule } from '../game-module.ts';
 import { hotTakesModule } from './hot-takes.ts';
 import { triviaModule } from './trivia.ts';

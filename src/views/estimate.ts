@@ -1,12 +1,11 @@
 // Estimate It view: the host board and the phone numeric-estimate panel.
 
 import { gameStateOf } from '../game-state.ts';
-import { ownValue, playerOf, type EstimateGame, type EstimateResult, type Player, type RoomState } from '../room-state.ts';
+import { type EstimateGame, type EstimateResult, type Player, type RoomState } from '../state-types.ts';
+import { ownValue, playerOf } from '../helpers.ts';
 import {
   advanceForm, chalkSetup, esc, fmtPoints, progress, scoreboard, seatList, spectatorStage,
-  watchForm, winnerLine,
-} from './shared.ts';
-import type { GameView } from './index.ts';
+  watchForm, winnerLine, type GameView } from './shared.ts';
 
 function gameOf(state: RoomState): EstimateGame {
   return gameStateOf<EstimateGame>(state, 'estimate-it')!;

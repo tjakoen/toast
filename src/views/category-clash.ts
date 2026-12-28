@@ -2,11 +2,10 @@
 
 import { gameStateOf } from '../game-state.ts';
 import { categoryClashPackById, clashClueOrder, type CategoryClashPack } from '../category-clash.ts';
-import { ownValue, playerOf, type CategoryClashGame, type CategoryClashResult, type Player, type RoomState } from '../room-state.ts';
+import { type CategoryClashGame, type CategoryClashResult, type Player, type RoomState } from '../state-types.ts';
+import { ownValue, playerOf } from '../helpers.ts';
 import {
-  advanceForm, chalkSetup, esc, fmtPoints, progress, scoreboard, seatList, spectatorStage, watchForm, winnerLine,
-} from './shared.ts';
-import type { GameView } from './index.ts';
+  advanceForm, chalkSetup, esc, fmtPoints, progress, scoreboard, seatList, spectatorStage, watchForm, winnerLine, type GameView } from './shared.ts';
 
 function gameOf(state: RoomState): CategoryClashGame {
   return gameStateOf<CategoryClashGame>(state, 'category-clash')!;

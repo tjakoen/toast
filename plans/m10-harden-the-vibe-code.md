@@ -54,8 +54,8 @@ where the code and the written rules disagree, before more games are stacked on 
    artifacts/runs/. Fix only what that session shows. This step is Tjakoen's call because deploy is owner gated.
 6. **Clean the docs and the repo.** Done on 2026-12-29: HANDOFF Known gaps is a table and AGENTS.md is
    a symlink to CLAUDE.md. Still open: decide whether the PNG sheets belong in git or in release assets.
-7. **Close the release decisions.** Decide MIT or AGPL, settle ADR 0004, and write both as decision
-   records.
+7. **Close the release decisions.** MIT chosen on 2026-12-29 (design/decisions/0032). Still open: settle
+   ADR 0004, the art terms.
 
 ## Order and risk
 

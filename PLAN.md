@@ -15,5 +15,6 @@ with the team actually playing it: realtime bugs only show up when 15 people joi
 | [M7 Toast Town](plans/m7-toast-town.md) | doing | A 16-person session picks a game by walking, and nobody needs it explained |
 | [M9 Town interiors](plans/m9-town-interiors.md) | doing | A 30-person session plays a game inside its building, with no panel that does not belong in the world |
 | [M8 Public release](plans/m8-public-release.md) | todo | A stranger self-hosts it in under 10 minutes |
+| [M10 Harden the vibe code](plans/m10-harden-the-vibe-code.md) | todo | Import cycles gone, tokens enforced, one live session played with the team |
 
 Update a status here and in its plan file in the same change that moves it.

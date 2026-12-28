@@ -70,4 +70,9 @@ describe('import direction', () => {
       .filter((f) => (GRAPH.get(f) ?? []).includes('room-state.ts'));
     expect(offenders).toEqual([]);
   });
+
+  test('nothing in production imports the test helpers', () => {
+    const offenders = FILES.filter((f) => f !== 'test-games.ts' && (GRAPH.get(f) ?? []).includes('test-games.ts'));
+    expect(offenders).toEqual([]);
+  });
 });

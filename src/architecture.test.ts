@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { CATALOG, specOf } from './games.ts';
-import { PLAYABLE, RINGS, autoReveal, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium, setRoomTheme, configureHotTakes } from './room-state.ts';
+import { PLAYABLE, RINGS, autoReveal, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium, setRoomTheme } from './room-state.ts';
+import { configureHotTakes } from './test-games.ts';
 import { hostStage, playerStage, arenaState, townState } from './fragments.ts';
 import { VIEWS } from './views/index.ts';
 import { MODULES, moduleFor } from './modules/index.ts';
@@ -12,7 +13,7 @@ import { ESTIMATE_PACK_LIST } from './estimate.ts';
 import { CATEGORY_CLASH_PACK_LIST, clashClueOrder } from './category-clash.ts';
 import { STACK_TRACE_PACK_LIST } from './stack-trace.ts';
 import { packChoices } from './packs.ts';
-import { advanceHotTakes, advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate, startCategoryClash, advanceCategoryClash, answerCategoryClash, startStackTrace, advanceStackTrace, answerStackTrace } from './room-state.ts';
+import { advanceHotTakes, advanceTrivia, answerTrivia, startTrivia, startEstimate, startHotTakes, configureTrivia, configureEstimate, submitEstimate, advanceEstimate, startCategoryClash, advanceCategoryClash, answerCategoryClash, startStackTrace, advanceStackTrace, answerStackTrace } from './test-games.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };

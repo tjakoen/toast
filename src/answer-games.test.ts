@@ -3,11 +3,8 @@ import { CATEGORY_CLASH_PACK_LIST, clashAnswerMatches, clashClueOrder, normalize
 import { STACK_TRACE_PACK_LIST } from './stack-trace.ts';
 import { gameStateOf } from './game-state.ts';
 import { hostStage, playerStage } from './fragments.ts';
-import {
-  RoomError, advanceCategoryClash, advanceStackTrace, answerCategoryClash, answerStackTrace, configureCategoryClash,
-  configureStackTrace, createRoom, join, startCategoryClash, startStackTrace,
-  type CategoryClashGame, type RoomState, type StackTraceGame,
-} from './room-state.ts';
+import { RoomError, createRoom, join, type CategoryClashGame, type RoomState, type StackTraceGame } from './room-state.ts';
+import { advanceCategoryClash, advanceStackTrace, answerCategoryClash, answerStackTrace, configureCategoryClash, configureStackTrace, startCategoryClash, startStackTrace } from './test-games.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };

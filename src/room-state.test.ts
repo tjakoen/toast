@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import { RINGS, RoomError, advanceHotTakes, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, scoreHotTakes, startHotTakes, startNextGame, submitTake, tally, voteHotTakes } from './room-state.ts';
-import { ELECTION_SECONDS, ESTIMATE_ROUND_RANGE, PHASE_SECONDS, ROUND_RANGE, THEMES, TRIVIA_ROUND_RANGE, advanceEstimate, defaultThemeForDate, advanceTrivia, answerTrivia, autoAdvance, autoReveal, closeElection, configureEstimate, configureHotTakes, configureTrivia, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, scoreEstimate, scoreTrivia, setAutoAdvance, setAutoReveal, setRoomTheme, startEstimate, startTrivia, submitEstimate, voteHost } from './room-state.ts';
+import { RINGS, RoomError, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
+import { advanceHotTakes, scoreHotTakes, startHotTakes, submitTake, voteHotTakes } from './test-games.ts';
+import { ELECTION_SECONDS, PHASE_SECONDS, THEMES, defaultThemeForDate, autoAdvance, autoReveal, closeElection, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, voteHost } from './room-state.ts';
+import { ESTIMATE_ROUND_RANGE, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceEstimate, advanceTrivia, answerTrivia, configureEstimate, configureHotTakes, configureTrivia, scoreEstimate, scoreTrivia, startEstimate, startTrivia, submitEstimate } from './test-games.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';

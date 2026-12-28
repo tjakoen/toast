@@ -75,7 +75,8 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 });
 
 // Hot Takes host and phone fragments.
-import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, disconnect, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './room-state.ts';
+import { disconnect } from './room-state.ts';
+import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './test-games.ts';
 import { seatMascot } from './views/shared.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };

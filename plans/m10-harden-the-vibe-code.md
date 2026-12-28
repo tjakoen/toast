@@ -40,7 +40,7 @@ where the code and the written rules disagree, before more games are stacked on 
    playerOf, PLAYABLE) out of room-state.ts into a leaf file that imports nothing from the game code.
    Add an architecture test that builds the import graph from src and fails on any cycle or any
    upward import. Done when that test passes and CLAUDE.md states the real direction.
-2. **Collapse the per-game wrappers.** Route start, configure, advance and answer through the module
+2. **Collapse the per-game wrappers (wrappers moved 2026-12-29; per-game state fields still open).** Route start, configure, advance and answer through the module
    registry only, delete the ten-plus per-game exports from room-state.ts, and update the callers and
    tests. Done when adding a game touches src/modules, src/views, src/games.ts and a pack, and nothing else.
 3. **Enforce tokens.** Classify each hex colour as a token definition, a legitimate asset colour or a
@@ -67,3 +67,11 @@ in artifacts/runs/.
 ## Not in scope
 
 New games, new art and the unplaced buildings. They wait until steps 1 and 2 are done.
+
+## Step 2 follow-up
+
+The 35 per-game exports are out of room-state.ts (869 lines down to 449 across steps 1 and 2) and live
+in src/test-games.ts, which only tests import. Nothing in production called them. RoomState still carries
+named fields for Hot Takes, Trivia and Estimate next to the generic gameStates record, so a sixth game
+may still touch state-types.ts. Check that by adding a game, and move those three fields into
+gameStates if it does.

@@ -7,11 +7,8 @@
 import { describe, expect, test } from 'bun:test';
 import { ARENA, SURFACES, arenaMove, arenaPunch, arenaUse, reachableY } from './arena.ts';
 import { hostUpdate, playerUpdate, townState, arenaState } from './fragments.ts';
-import {
-  GAMES, MAX_PLAYERS, RoomError, WORLD, advanceHotTakes, claimHost, closeTown, createRoom, disconnect, emote,
-  hydrate, join, jumpTo, leave, openTown, setRoomTheme, skipTown, startHotTakes, submitTake, voteHotTakes, walk,
-  type HostActor, type RoomState,
-} from './room-state.ts';
+import { GAMES, MAX_PLAYERS, RoomError, WORLD, claimHost, closeTown, createRoom, disconnect, emote, hydrate, join, jumpTo, leave, openTown, setRoomTheme, skipTown, walk, type HostActor, type RoomState } from './room-state.ts';
+import { advanceHotTakes, startHotTakes, submitTake, voteHotTakes } from './test-games.ts';
 
 const HOST_KEY = 'host-key-0123456789abcdef';
 const HOSTILE = ['<script>alert(1)</script>', '"><img src=x onerror=1>', '😀😀😀', 'a'.repeat(80), '  ', 'Ana', 'Ben', "O'Neil", '&amp;', '日本語'];

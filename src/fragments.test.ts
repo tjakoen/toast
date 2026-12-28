@@ -1,3 +1,4 @@
+import { CATALOG } from './games.ts';
 import { describe, expect, test } from 'bun:test';
 import { counterUpdate, esc, leaderBanner, playerList, roomUpdate } from './fragments.ts';
 import { RINGS, bump, createRoom, join, move } from './room-state.ts';
@@ -466,7 +467,7 @@ describe('Trivia screens', () => {
     const town = hostStage(hotTakesRoom('Ana', 'Ben'));
     expect(town).toContain('name="id" value="trivia"');
     expect(town).toContain('Start Trivia');
-    expect(town).toContain('The Oven, The Town Hall, The Library or The Windmill');
+    for (const g of CATALOG.filter((x) => x.status === 'playable' && x.building)) expect(town).toContain(g.building!);
     let s = startTrivia(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, { rounds: 5 });
     const lobby = hostStage(s);
     expect(lobby).toContain('Trivia · Round 1 of 5');

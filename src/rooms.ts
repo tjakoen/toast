@@ -16,14 +16,11 @@ export const ROOMS: Record<string, Scene> = {
   townhall: TOWNHALL as unknown as Scene,
 };
 
-/** Which room each playable game plays in. Games without an entry fall back to the bakery. */
-export const ROOM_FOR_GAME: Partial<Record<GameId, string>> = {
-  'hot-takes': 'bakery',
-  'category-clash': 'townhall',
-  trivia: 'library',
-  'estimate-it': 'windmill',
-  'stack-trace': 'library',
-};
+/** Which room each game plays in, read from the room manifests (each room.json lists its games), so
+ * the table cannot drift from the rooms. A game no manifest lists falls back to the bakery. */
+export const ROOM_FOR_GAME: Partial<Record<GameId, string>> = Object.fromEntries(
+  Object.entries(ROOMS).flatMap(([roomId, scene]) => (scene.games ?? []).map((game) => [game, roomId] as const)),
+);
 
 export const ROOM_INFO: Record<string, { title: string; icon: string }> = {
   bakery: { title: 'The Oven', icon: '/art/oven.webp' },

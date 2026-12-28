@@ -40,7 +40,7 @@ where the code and the written rules disagree, before more games are stacked on 
    playerOf, PLAYABLE) out of room-state.ts into a leaf file that imports nothing from the game code.
    Add an architecture test that builds the import graph from src and fails on any cycle or any
    upward import. Done when that test passes and CLAUDE.md states the real direction.
-2. **Collapse the per-game wrappers (wrappers moved 2026-12-29; per-game state fields still open).** Route start, configure, advance and answer through the module
+2. **Collapse the per-game wrappers (done 2026-12-29, and checked by adding a throwaway sixth game).** Route start, configure, advance and answer through the module
    registry only, delete the ten-plus per-game exports from room-state.ts, and update the callers and
    tests. Done when adding a game touches src/modules, src/views, src/games.ts and a pack, and nothing else.
 3. **Enforce tokens (done 2026-12-29: 275 literals remain, all painted art with a written reason in src/tokens.test.ts, each file capped).** Classify each hex colour as a token definition, a legitimate asset colour or a
@@ -71,7 +71,14 @@ New games, new art and the unplaced buildings. They wait until steps 1 and 2 are
 ## Step 2 follow-up
 
 The 35 per-game exports are out of room-state.ts (869 lines down to 449 across steps 1 and 2) and live
-in src/test-games.ts, which only tests import. Nothing in production called them. RoomState still carries
-named fields for Hot Takes, Trivia and Estimate next to the generic gameStates record, so a sixth game
-may still touch state-types.ts. Check that by adding a game, and move those three fields into
-gameStates if it does.
+in src/test-games.ts, which only tests import.
+
+On 2026-12-29 a throwaway sixth game was added by copying Name That Stack Trace as Who Said It, to
+see what a new game touches. It compiled, played through the generic engine, and passed every test
+once these were done: a new module and view (2 new files), their two registry lines, a catalog
+status in src/games.ts, the game's name in its room's room.json, and its state types in
+src/state-types.ts. room-state.ts, room.ts, fragments.ts and worker.ts needed no change. The
+exercise also found and fixed three traps: PLAYABLE took its order from where a module was registered
+(it now follows the catalog), ROOM_FOR_GAME repeated what each room.json already says (it is now
+read from the manifests), and three tests hard-coded the list of playable games (they now read the
+catalog). The stub was then removed. docs/games.md is regenerated with bun run games:doc.

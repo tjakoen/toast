@@ -3,6 +3,7 @@
 
 import type { GameId, RoomState } from '../state-types.ts';
 import type { GameModule } from '../game-module.ts';
+import { CATALOG } from '../games.ts';
 import { hotTakesModule } from './hot-takes.ts';
 import { triviaModule } from './trivia.ts';
 import { estimateModule } from './estimate.ts';
@@ -17,8 +18,9 @@ export const MODULES: Record<string, GameModule> = {
   'stack-trace': stackTraceModule as GameModule,
 };
 
-/** Playable games in registration order. The town only counts votes for these. */
-export const PLAYABLE: readonly GameId[] = Object.keys(MODULES) as GameId[];
+/** Playable games in catalog order, so the order never depends on where a module is registered.
+ * The town only counts votes for these. */
+export const PLAYABLE: readonly GameId[] = CATALOG.filter((g) => g.id in MODULES).map((g) => g.id);
 
 export function moduleFor(id: string | null | undefined): GameModule | null {
   if (!id) return null;

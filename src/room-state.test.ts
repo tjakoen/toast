@@ -1,3 +1,4 @@
+import { CATALOG } from './games.ts';
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
 import { advanceHotTakes, scoreHotTakes, startHotTakes, submitTake, voteHotTakes } from './test-games.ts';
@@ -570,9 +571,10 @@ describe('the town vote', () => {
   });
 
   test('a circle for a game the room cannot run yet counts for nothing', () => {
-    expect(PLAYABLE).toEqual(['hot-takes', 'category-clash', 'trivia', 'estimate-it', 'stack-trace']);
+    const notReady = CATALOG.find((g) => g.status === 'planned')!.id;
+    expect(PLAYABLE).not.toContain(notReady);
     let s = room('Ana', 'Ben', 'Carla');
-    s = jumpTo(s, 'ana', 'on-the-scale');
+    s = jumpTo(s, 'ana', notReady);
     expect(tally(s, PLAYABLE).size).toBe(0);
     expect(closeTown(openTown(s, HOST, 0, 10), 10_000).game).toBe('hot-takes');
   });

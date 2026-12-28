@@ -47,7 +47,7 @@ where the code and the written rules disagree, before more games are stacked on 
    leak. Replace leaks with tokens, make tools/town/gen.py emit tokens instead of literals, and add a
    test that fails on a new literal outside the token files. Done when the count outside token files is
    zero or each remaining one has a written reason.
-4. **Split the town client.** Cut town.js into modules by job (camera, people, input, scene data,
+4. **Split the town client (town.js done 2026-12-29; arena.js, 532 lines, still open).** Cut town.js into modules by job (camera, people, input, scene data,
    settings) with the same behaviour, and pull the pure maths into files the unit tests can import.
    Done when no client file is over about 400 lines and e2e:town still passes.
 5. **Run it with people.** Deploy, play one live session with the team, and record what broke in

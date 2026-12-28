@@ -34,7 +34,7 @@ that is fully there.
 The prototype pages (public/town/host.html and phone.html) are still generated, but the game
 itself uses a second build of the same scene. bun run town writes public/town/town-scene.html, the
 scene with no people in it and a JSON block of metadata (world size, circles, footprints, sprite
-URL templates). public/town/town.js loads it into a shadow root on the host and phone pages, so the
+URL templates). public/town/town.js (the entry of the town modules listed below) loads it into a shadow root on the host and phone pages, so the
 scene's styles never touch the page and the file caches like any other asset.
 
 The room sends the people. Every state change carries a small hidden fragment, townState in
@@ -130,3 +130,23 @@ Benches are listed in tools/town/gen.py and sent to the client in the scene meta
 A walking step is one full cycle of the legs and the body that starts and ends at rest. A toast that stops finishes its current step before it goes idle, so the legs never snap. A toast that stands behind scenery gets a flat x-ray copy in an overlay above the town; because it is a flat overlay it keeps its size, and it works for any sprite at least 70 world units wide, not only buildings.
 
 The painted forest (public/art/forest-top and forest-patch) surrounds the town: two rows to the north, one to the south and faded patches down both sides. The edges are faded in the sprite itself, not with CSS masks, because a mask costs a compositing layer each and the first attempt dropped the ground on a busy machine. Flags, windsocks and the other animated props are four-frame strips played by CSS steps(); tools/art/cut-town-props.py and tools/art/cut-seasonal.py cut them from the painted sheets. Three-frame painted sets are ordered A,B,C,B and keep their pole or bracket anchored on the left edge so they sway instead of jumping.
+
+## The client modules
+
+The town client is a set of ES modules in public/town/, loaded by one module script tag on the host
+and phone pages. Each file is under 400 lines (src/town-files.test.ts keeps it so). Values that change
+after load live on S in town-state.js, because a module cannot assign another module's variable.
+
+| File | Job |
+|---|---|
+| town.js | Entry: the cached snapshot, boot, and listening for the room |
+| town-core.js | Constants, the shadow root and the shared HUD stylesheet |
+| town-state.js | The shared mutable state object S |
+| town-avatars.js | Draws a toast from the scene metadata |
+| town-people.js | The toasts in town and the vote circles |
+| town-sync.js | Reads the room fragment and applies it, plus the door fade and confetti |
+| town-view.js | The camera: fit, follow and apply |
+| town-walk.js | A phone's own walking and the frame loop |
+| town-hud.js | The clock, plaques and the help, map and settings sheets |
+
+arena.js (about 530 lines) is still one script and is the next file to split.

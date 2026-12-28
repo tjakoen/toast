@@ -135,7 +135,7 @@ describe('seasonal layers stay in their own theme', () => {
     expect(scene).not.toContain('class="forest-alt xmas"');
     expect(scene).toContain('.hat:not(.sh):not(.live-hat){display:none}');
     expect(scene).toContain('.sh-val,.stage[data-season="easter"] .sh-east{display:block}');
-    expect(readFileSync(join(PUBLIC, 'town', 'town.js'), 'utf8')).toContain('class="hat live-hat"');
+    expect(readFileSync(join(PUBLIC, 'town', 'town-avatars.js'), 'utf8')).toContain('class="hat live-hat"');
   });
 
   test('each season group carries only its own props', () => {

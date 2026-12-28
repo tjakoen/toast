@@ -40,11 +40,11 @@
   #code-form button { justify-self: start; }
   #room[hidden], #code-form[hidden] { display: none; }
   /* The painted town is the host screen while the room is in town; the panels become a corner tray. */
-  #town { position: fixed; inset: 0; z-index: 0; background: #8EB656; }
+  #town { position: fixed; inset: 0; z-index: 0; background: var(--leaf); }
   #town[hidden] { display: none; }
-  #town[data-dark] { background: #526B3B; }
+  #town[data-dark] { background: var(--leaf-deep); }
   #town-state, #arena-state { display: none; }
-  body.in-town { overflow: hidden; background: #8EB656; }
+  body.in-town { overflow: hidden; background: var(--leaf); }
   body.in-town main { position: fixed; inset: 0; width: auto; padding: 0; display: block; z-index: 2; pointer-events: none; }
   body.in-town .oven-banner, body.in-town #start { display: none; }
   body.in-town #room { position: absolute; inset: 0; display: block; }

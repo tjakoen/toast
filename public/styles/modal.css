@@ -9,32 +9,32 @@
 .tm[hidden] { display: none; }
 .tm-card, body.customizing #join-form {
   position: relative; box-sizing: border-box; width: min(400px, 100%); max-height: 84vh; max-height: calc(100dvh - 32px); overflow: auto; margin: 0;
-  padding: 18px 18px 16px; background: #F7E7C4; color: #3B2414; text-align: left;
+  padding: 18px 18px 16px; background: #F7E7C4; color: var(--wood-ink-deep); text-align: left;
   border: 4px solid var(--toast-wood-edge, #3E2414); border-radius: 20px;
   box-shadow: inset 0 0 0 3px var(--toast-trim, #D9B25C), 0 10px 30px rgb(0 0 0 / 0.45);
   font-family: Redaction, Georgia, serif; animation: tm-rise 0.25s ease-out;
 }
-.tm-card h2, body.customizing #join-form h2 { margin: 0 40px 10px 0; font: 400 24px 'Redaction 70', Redaction, Georgia, serif; color: #3B2414; }
-.tm-card h3, body.customizing #join-form h3 { margin: 12px 0 6px; font: 400 17px Redaction, Georgia, serif; color: #7E5232; }
-.tm-card p, body.customizing #join-form label { margin: 0 0 10px; font-size: 15px; color: #7E5232; }
+.tm-card h2, body.customizing #join-form h2 { margin: 0 40px 10px 0; font: 400 24px 'Redaction 70', Redaction, Georgia, serif; color: var(--wood-ink-deep); }
+.tm-card h3, body.customizing #join-form h3 { margin: 12px 0 6px; font: 400 17px Redaction, Georgia, serif; color: var(--wood-mid); }
+.tm-card p, body.customizing #join-form label { margin: 0 0 10px; font-size: 15px; color: var(--wood-mid); }
 .tm-x, body.customizing #look-x {
   position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; padding: 0; border-radius: 50%;
-  border: 2px solid var(--toast-wood-edge, #3E2414); background: var(--toast-trim, #D9B25C); color: #3B2414;
+  border: 2px solid var(--toast-wood-edge, #3E2414); background: var(--toast-trim, #D9B25C); color: var(--wood-ink-deep);
   font: 400 22px/1 Redaction, Georgia, serif; cursor: pointer;
 }
 #look-x { display: none; }
 body.customizing #look-x { display: block; }
 .tm-row {
   display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; padding: 11px 14px;
-  border-radius: 12px; border: 2px solid var(--toast-wood-edge, #3E2414); background: #FFF6DE; color: #3B2414;
+  border-radius: 12px; border: 2px solid var(--toast-wood-edge, #3E2414); background: var(--plaque-paper); color: var(--wood-ink-deep);
   font: 400 18px Redaction, Georgia, serif; text-align: left; cursor: pointer;
 }
-.tm-row small { color: #7E5232; font-size: 14px; }
-.tm-row.picked { background: #CFE8B8; }
+.tm-row small { color: var(--wood-mid); font-size: 14px; }
+.tm-row.picked { background: var(--leaf-pale); }
 .tm-actions { display: flex; gap: 10px; margin-top: 14px; }
 .tm-primary, body.customizing #join-form button[type="submit"], .tm-secondary, body.customizing #look-cancel {
   flex: 1; padding: 11px 12px; border-radius: 12px; border: 2px solid var(--toast-wood-edge, #3E2414);
-  font: 400 17px Redaction, Georgia, serif; cursor: pointer; color: #3B2414;
+  font: 400 17px Redaction, Georgia, serif; cursor: pointer; color: var(--wood-ink-deep);
 }
 .tm-primary, body.customizing #join-form button[type="submit"] { background: var(--toast-matcha, #5BAA4A); color: var(--toast-wood-edge, #3E2414); box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); }
 .tm-secondary, body.customizing #look-cancel { background: var(--toast-trim, #D9B25C); }
@@ -45,17 +45,17 @@ body.in-town.customizing #joins { max-height: none; overflow: visible; margin: 0
 body.in-town.customizing #join-form { max-height: calc(100dvh - 32px); }
 body.customizing #join-form .picker { margin: 4px 0 10px; }
 body.customizing #join-form .bases button, body.customizing #join-form .hats button { width: auto; min-width: 0; height: auto; flex: none; }
-body.customizing #join-form #player-name { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--toast-wood-edge, #3E2414); background: #FFF6DE; color: #3B2414; font: inherit; }
+body.customizing #join-form #player-name { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 2px solid var(--toast-wood-edge, #3E2414); background: var(--plaque-paper); color: var(--wood-ink-deep); font: inherit; }
 body.customizing #join-form .bases, body.customizing #join-form .hats { display: flex; flex-wrap: wrap; gap: 6px; }
 body.customizing #join-form .bases button, body.customizing #join-form .hats button {
-  padding: 4px; border-radius: 10px; border: 2px solid transparent; background: #FFF6DE; color: #3B2414; cursor: pointer; font: 400 14px Redaction, Georgia, serif;
+  padding: 4px; border-radius: 10px; border: 2px solid transparent; background: var(--plaque-paper); color: var(--wood-ink-deep); cursor: pointer; font: 400 14px Redaction, Georgia, serif;
 }
-body.customizing #join-form [aria-checked="true"] { border-color: var(--toast-wood-edge, #3E2414); background: #CFE8B8; }
+body.customizing #join-form [aria-checked="true"] { border-color: var(--toast-wood-edge, #3E2414); background: var(--leaf-pale); }
 @keyframes tm-in { from { opacity: 0; } }
 @keyframes tm-rise { from { transform: translateY(20px) scale(0.97); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tm, .tm-card, body.customizing #join-form { animation: none; } }
 body.customizing #join-form [hidden] { display: none !important; }
-body.customizing #join-form .nohat { margin: 0; font-size: 14px; color: #7E5232; }
+body.customizing #join-form .nohat { margin: 0; font-size: 14px; color: var(--wood-mid); }
 
 /* The first seat has nothing to go back to, so no close button; the host chip stays out from behind any modal. */
 body.first-join #look-x, body.first-join #look-cancel { display: none !important; }
@@ -64,13 +64,13 @@ body.customizing #host-away { display: none; }
 /* Modals own their palette inside the storybook pages: the generic .oven button skin is more
    specific than the plain modal classes, so restate the modal row and action buttons here. */
 .tm button.tm-row {
-  background: #FFF6DE; color: #3B2414; font: 400 18px Redaction, Georgia, serif; font-weight: 400;
+  background: var(--plaque-paper); color: var(--wood-ink-deep); font: 400 18px Redaction, Georgia, serif; font-weight: 400;
   border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px; box-shadow: none;
   padding: 11px 14px; transform: none;
 }
 .tm button.tm-row:hover { background: #FFFBEF; transform: none; }
-.tm button.tm-row.picked { background: #CFE8B8; }
-.tm button.tm-row small { color: #7E5232; font-size: 14px; }
+.tm button.tm-row.picked { background: var(--leaf-pale); }
+.tm button.tm-row small { color: var(--wood-mid); font-size: 14px; }
 .tm button.tm-primary {
   background: var(--toast-matcha, #5BAA4A); color: var(--toast-wood-edge, #3E2414);
   font: 400 17px Redaction, Georgia, serif; font-weight: 400;
@@ -79,7 +79,7 @@ body.customizing #host-away { display: none; }
 }
 .tm button.tm-primary:hover { background: #9AD27A; transform: none; }
 .tm button.tm-secondary {
-  background: var(--toast-trim, #D9B25C); color: #3B2414;
+  background: var(--toast-trim, #D9B25C); color: var(--wood-ink-deep);
   font: 400 17px Redaction, Georgia, serif; font-weight: 400;
   border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px;
   box-shadow: none; transform: none;

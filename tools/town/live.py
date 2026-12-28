@@ -36,7 +36,7 @@ LIVE_CSS = """
 .pm.walk .ch .fl{animation:none}
 .pm.hopping .ch .fl{animation:hop .55s ease-out 2}
 .pm .nt{font-size:14px;padding:1px 8px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-.pm.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414;box-shadow:inset 0 0 0 1.5px #FFF3C4}
+.pm.me .nt{background:linear-gradient(#F6D36B,#D9A83A);color:var(--wood-ink-deep,#3B2414);box-shadow:inset 0 0 0 1.5px #FFF3C4}
 .pm .yr{position:absolute;left:-34px;top:-14px;width:68px;height:28px;border-radius:50%;border:3px solid #FFE08A;box-shadow:0 0 14px rgba(255,224,138,.9);animation:youpulse 1.4s ease-in-out infinite alternate}
 @keyframes youpulse{from{transform:scale(.85);opacity:.55}to{transform:scale(1.12);opacity:1}}
 .emo{position:absolute;left:50%;top:-92px;font-size:38px;line-height:1;pointer-events:none;animation:emo 2.2s ease-out forwards;filter:drop-shadow(0 3px 0 rgba(62,36,20,.35))}
@@ -50,15 +50,15 @@ LIVE_CSS = """
 .ring.on{transform:scale(1.03)}
 .ring.lead{animation:glow 1.1s ease-in-out infinite alternate;border-style:solid}
 .rl{pointer-events:none}
-.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#7E5232,#5E3A21);border:calc(2px / var(--zoom,.6)) solid #3E2414;box-shadow:inset 0 0 0 calc(1.5px / var(--zoom,.6)) #D9B25C;border-radius:calc(10px / var(--zoom,.6));padding:calc(2.5px / var(--zoom,.6)) calc(9px / var(--zoom,.6));font:400 calc(13px / var(--zoom,.6))/1.15 SERIFVAR;color:#FBEFD2;display:flex;gap:calc(5px / var(--zoom,.6));align-items:center;justify-content:center;line-height:1;transition:transform .25s}
-.rl .rn{display:none;min-width:calc(19px / var(--zoom,.6));height:calc(19px / var(--zoom,.6));border-radius:calc(10px / var(--zoom,.6));background:#F3D27A;color:#3B2414;align-items:center;justify-content:center;font:400 calc(12px / var(--zoom,.6))/1 SERIFVAR;padding:0 calc(4px / var(--zoom,.6))}
+.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),#5E3A21);border:calc(2px / var(--zoom,.6)) solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 calc(1.5px / var(--zoom,.6)) #D9B25C;border-radius:calc(10px / var(--zoom,.6));padding:calc(2.5px / var(--zoom,.6)) calc(9px / var(--zoom,.6));font:400 calc(13px / var(--zoom,.6))/1.15 SERIFVAR;color:var(--plaque-text,#FBEFD2);display:flex;gap:calc(5px / var(--zoom,.6));align-items:center;justify-content:center;line-height:1;transition:transform .25s}
+.rl .rn{display:none;min-width:calc(19px / var(--zoom,.6));height:calc(19px / var(--zoom,.6));border-radius:calc(10px / var(--zoom,.6));background:#F3D27A;color:var(--wood-ink-deep,#3B2414);align-items:center;justify-content:center;font:400 calc(12px / var(--zoom,.6))/1 SERIFVAR;padding:0 calc(4px / var(--zoom,.6))}
 .rl.on .rn{display:inline-flex}
-.rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(#F6D36B,#D9A83A);color:#3B2414}
+.rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(#F6D36B,#D9A83A);color:var(--wood-ink-deep,#3B2414)}
 .rl.pop .rn{animation:rnpop .4s ease-out}
 @keyframes rnpop{40%{transform:scale(1.6)}}
 .rl.soon .rt{opacity:.85}
 .rl .sn{display:none}
-.rl.lead .sn{color:#3B2414}
+.rl.lead .sn{color:var(--wood-ink-deep,#3B2414)}
 
 
 /* the oven's chimney smoke, the fountain's water */

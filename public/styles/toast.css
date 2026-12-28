@@ -52,6 +52,17 @@
   --chalk-frame-b: #6B4325;
   --chalk-trim: #D9B25C;
   --chalk-edge: #3E2414;
+  /* Fixed palette: the same in every theme, for wood plaques, the chalkboard and the arena. */
+  --wood-ink-deep: #3B2414;
+  --wood-mid: #7E5232;
+  --plaque-text: #FBEFD2;
+  --plaque-paper: #FFF6DE;
+  --leaf-pale: #CFE8B8;
+  --leaf: #8EB656;
+  --leaf-deep: #526B3B;
+  --room-night: #13201A;
+  --crust-deep: #5A2410;
+  --crust: #8A5A2B;
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="toast"]:not([data-color-scheme="light"]) {

@@ -15,9 +15,9 @@
 }
 
 /* Light mode carves into a warmer, lighter wood so the dark ink stays readable. */
-:root[data-theme="toast"][data-color-scheme="light"] { --bakery-inset: color-mix(in srgb, var(--panel) 88%, #8a5a2b); }
+:root[data-theme="toast"][data-color-scheme="light"] { --bakery-inset: color-mix(in srgb, var(--panel) 88%, var(--crust)); }
 @media (prefers-color-scheme: light) {
-  :root[data-theme="toast"]:not([data-color-scheme]) { --bakery-inset: color-mix(in srgb, var(--panel) 88%, #8a5a2b); }
+  :root[data-theme="toast"]:not([data-color-scheme]) { --bakery-inset: color-mix(in srgb, var(--panel) 88%, var(--crust)); }
 }
 
 /* The plaque: a dark outer edge, a gold crust ring, a soft top highlight and a floor shadow. */

@@ -29,7 +29,7 @@
   .you { color: var(--color-accent); }
   #toast-error { color: var(--toast-danger-ink, #7A1F12); background: var(--paper); border: 2px solid var(--toast-danger-ink, #7A1F12); border-radius: 10px; padding: 6px 12px; font-weight: 700; }
   #toast-error:empty { display: none; }
-  #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: #3E2414; color: #FBEFD2; border: 2px solid #D9B25C; font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
+  #host-away { position: fixed; left: 50%; top: 152px; transform: translateX(-50%); z-index: 30; max-width: 92vw; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; background: var(--toast-wood-edge); color: var(--plaque-text); border: 2px solid #D9B25C; font: 400 14px/1.25 Redaction, Georgia, serif; text-align: center; box-shadow: 0 3px 0 #1d1008; pointer-events: none; }
   #host-away[hidden] { display: none; }
   /* The vote and the new-host prompt are modals: see styles/modal.css. */
   #host-vote[hidden], #host-promo[hidden] { display: none; }
@@ -50,11 +50,11 @@
   .picker .hats button[aria-checked="true"] { color: var(--ink); }
   .picker h3 { margin: 0; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent); }
   /* The painted town is the phone screen while the room is in town. */
-  #town { position: fixed; inset: 0; z-index: 0; background: #8EB656; }
+  #town { position: fixed; inset: 0; z-index: 0; background: var(--leaf); }
   #town[hidden] { display: none; }
-  #town[data-dark] { background: #526B3B; }
+  #town[data-dark] { background: var(--leaf-deep); }
   #town-state, #arena-state { display: none; }
-  body.in-town { overflow: hidden; overscroll-behavior: none; background: #8EB656; }
+  body.in-town { overflow: hidden; overscroll-behavior: none; background: var(--leaf); }
   body.in-town main { position: fixed; inset: 0; width: auto; margin: 0; display: grid; align-content: end; justify-items: center; z-index: 2; pointer-events: none; padding-bottom: env(safe-area-inset-bottom); }
   body.in-town .oven-banner, body.in-town #code-form { display: none; }
   body.in-town #room { width: min(94vw, 440px); }

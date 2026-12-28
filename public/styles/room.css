@@ -26,7 +26,7 @@ body.has-arena[data-theme="christmas"]::after { background-image: url(../rooms/b
    toasts, the panelling is what they stand against, and the board hangs on the wall above them. */
 body.has-arena #arena { background: transparent; border-top: 0; box-shadow: none; }
 body.has-arena #arena .wall { display: none; }
-body.has-arena #arena .hint { color: #FBEFD2; text-shadow: 0 1px 0 #3E2414; }
+body.has-arena #arena .hint { color: var(--plaque-text); text-shadow: 0 1px 0 var(--toast-wood-edge); }
 body.has-arena main { position: relative; z-index: 1; }
 
 /* The chalkboard: slate in a wooden frame, hung above the counter. It is the same .stage the room
@@ -48,7 +48,7 @@ body.has-arena .stage {
     inset 0 0 0 3px rgb(0 0 0 / 0.35),
     inset 0 0 60px rgb(0 0 0 / 0.35),
     0 18px 28px -10px rgb(0 0 0 / 0.55),
-    0 0 0 3px #3E2414;
+    0 0 0 3px var(--toast-wood-edge);
   animation: room-in 0.7s var(--toast-ease-bounce, ease-out) both;
 }
 body.has-arena .stage h1, body.has-arena .stage h2, body.has-arena .stage h3 {
@@ -346,7 +346,7 @@ body.has-arena[data-role="host"] .stage .eyebrow { font-size: 1.15rem; }
 body.has-arena[data-role="host"] .stage button:not(.vote) { font-size: 1.4rem; }
 body.has-arena[data-role="host"] .stage .leaderboard li { font-size: 1.6rem; }
 body.has-arena[data-role="host"] .stage .bars { gap: 0.35rem; }
-body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; font-weight: 800; text-shadow: 0 0 2px #13201a, 0 0 5px #13201a, 0 0 9px #13201a, 0 1px 0 #13201a; }
+body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; font-weight: 800; text-shadow: 0 0 2px var(--room-night), 0 0 5px var(--room-night), 0 0 9px var(--room-night), 0 1px 0 var(--room-night); }
 body.has-arena[data-role="host"] .stage .bar, body.has-arena[data-role="host"] .stage .bar * { font-size: 1.45rem; color: #FFFFFF; }
 /* The hatching fills the bar behind its words, never over them. */
 body.has-arena .stage .bar { position: relative; isolation: isolate; }
@@ -357,7 +357,7 @@ body.has-arena[data-role="host"] .stage:has(.bars) .take { font-size: 2.3rem; }
 /* Full screen board: the slate grows to fill the screen inside a wooden frame, chalk scaled to match. */
 body.has-arena[data-role="host"] .fsbtn {
   position: fixed; right: 14px; top: 112px; z-index: 70; cursor: pointer; pointer-events: auto;
-  font: 400 1.05rem Redaction, Georgia, serif; color: #FBEFD2; padding: 5px 13px; border-radius: 8px;
+  font: 400 1.05rem Redaction, Georgia, serif; color: var(--plaque-text); padding: 5px 13px; border-radius: 8px;
   background: linear-gradient(var(--chalk-frame-a), var(--chalk-frame-b));
   border: 2px solid var(--chalk-edge);
   box-shadow: 0 2px 0 var(--chalk-edge), inset 0 0 0 1px var(--chalk-trim);

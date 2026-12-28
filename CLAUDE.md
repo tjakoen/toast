@@ -61,8 +61,9 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 - **The browser holds no game state.** The room pushes HTML fragments with hx-swap-oob. Script on
   the client only for the town (camera, people, input), the arena under a game, Sketchy and Coding Race. A phone walks its
   own toast ahead of the room and the room corrects it.
-- **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. The town
-  prototype still hardcodes colors and is tracked in plans/m7-toast-town.md.
+- **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. Colour literals
+  outside token files are counted per file by src/tokens.test.ts, whose ceilings may only go down;
+  new colours get a token in public/styles/toast.css.
 - **Contracts fail loudly.** A bad request throws RoomError with words a player can read.
 - **Definition of done** = code + tests + docs synced + check and test green + a decision record
   in design/decisions when a decision was made. All of them.

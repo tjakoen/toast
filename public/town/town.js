@@ -21,7 +21,7 @@
   const EMOJI = { wave: '👋', hop: '🦘', cheer: '🎉', sit: '😌' };
 
   const HUD_CSS = `
-    .hud,.ui{position:absolute;z-index:6;color:#FBEFD2;font-family:Redaction,'Times New Roman',Georgia,serif}
+    .hud,.ui{position:absolute;z-index:6;color:var(--plaque-text,#FBEFD2);font-family:Redaction,'Times New Roman',Georgia,serif}
     .plq{border:22px solid transparent;border-image:url(/art/plaque-brass.webp) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}
     .plq.s{border-width:12px;border-image-width:12px 14px;padding:0 6px}
     .hud .tit{font:400 30px 'Redaction 70',Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)}
@@ -51,31 +51,31 @@
     .btn b{font:400 24px/1 Redaction,serif}
     .btn.a{right:0;top:20px;width:100px;height:100px;background:var(--toast-matcha,#5BAA4A);font-size:15px}
     .btn.b{left:0;top:0;width:64px;height:64px;background:var(--toast-jam,#D9534F)}
-    .btn.y{left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:#3B2414}
+    .btn.y{left:8px;bottom:0;width:64px;height:64px;background:#E8B93A;color:var(--wood-ink-deep,#3B2414)}
     .btn.b b,.btn.y b{font-size:19px}
-    .me,.gear{background-color:transparent;width:64px;height:70px;flex:none;flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font:400 14px/1.05 Redaction,serif;color:#FBEFD2;cursor:pointer;text-align:center}
+    .me,.gear{background-color:transparent;width:64px;height:70px;flex:none;flex-direction:column;justify-content:center;gap:2px;padding:0 4px;font:400 14px/1.05 Redaction,serif;color:var(--plaque-text,#FBEFD2);cursor:pointer;text-align:center}
     .me .gold,.gear .gold{font-size:20px}
     .gear{width:48px;font-size:12px}
-    .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:6px 8px 6px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;color:#3B2414;font:400 18px Redaction,serif}
-    .setrow select{font:inherit;padding:7px 9px;border-radius:10px;border:2px solid var(--toast-wood-edge,#3E2414);background:#F7E7C4;color:#3B2414;cursor:pointer}
+    .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:6px 8px 6px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;color:var(--wood-ink-deep,#3B2414);font:400 18px Redaction,serif}
+    .setrow select{font:inherit;padding:7px 9px;border-radius:10px;border:2px solid var(--toast-wood-edge,#3E2414);background:#F7E7C4;color:var(--wood-ink-deep,#3B2414);cursor:pointer}
     /* The modal: the same cream card, wood border, gold ring and round close button as every other panel (public/styles/modal.css). */
     .sheet{position:absolute;inset:0;z-index:20;background:rgba(40,24,12,.6);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadein .2s}
     .sheet[hidden]{display:none}
-    .sheet .card{position:relative;width:min(400px,100%);max-height:84%;overflow:auto;background:#F7E7C4;color:#3B2414;border:4px solid var(--toast-wood-edge,#3E2414);border-radius:20px;box-shadow:inset 0 0 0 3px var(--toast-trim,#D9B25C),0 10px 30px rgba(0,0,0,.45);padding:18px 18px 16px;font-family:Redaction,serif;animation:rise .25s ease-out}
-    .card .x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--toast-trim,#D9B25C);color:#3B2414;font:400 22px/1 Redaction,serif;cursor:pointer;padding:0}
-    .card .sub{margin:-6px 0 10px;font-size:14px;color:#7E5232}
+    .sheet .card{position:relative;width:min(400px,100%);max-height:84%;overflow:auto;background:#F7E7C4;color:var(--wood-ink-deep,#3B2414);border:4px solid var(--toast-wood-edge,#3E2414);border-radius:20px;box-shadow:inset 0 0 0 3px var(--toast-trim,#D9B25C),0 10px 30px rgba(0,0,0,.45);padding:18px 18px 16px;font-family:Redaction,serif;animation:rise .25s ease-out}
+    .card .x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--toast-trim,#D9B25C);color:var(--wood-ink-deep,#3B2414);font:400 22px/1 Redaction,serif;cursor:pointer;padding:0}
+    .card .sub{margin:-6px 0 10px;font-size:14px;color:var(--wood-mid,#7E5232)}
     .how{list-style:none;margin:0 0 6px;padding:0;font-size:16px;line-height:1.3}
     .how li{margin:7px 0}
-    .how b{display:block;font:400 17px 'Redaction 70',Redaction,serif;color:#7E5232}
+    .how b{display:block;font:400 17px 'Redaction 70',Redaction,serif;color:var(--wood-mid,#7E5232)}
     .card h3{margin:0 40px 10px 0;font:400 24px 'Redaction 70',Redaction,serif}
-    .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;font:400 18px Redaction,serif;color:#3B2414;cursor:pointer;text-align:left}
+    .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#FFF6DE;font:400 18px Redaction,serif;color:var(--wood-ink-deep,#3B2414);cursor:pointer;text-align:left}
     .card .row[disabled]{opacity:.5;cursor:default}
-    .card .row small{color:#7E5232;font-size:13px}
+    .card .row small{color:var(--wood-mid,#7E5232);font-size:13px}
     @keyframes fadein{from{opacity:0}}
     @keyframes rise{from{transform:translateY(20px) scale(.97);opacity:0}}
     .banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;pointer-events:none;animation:bannerin 1.7s ease-out forwards}
     .banner .big{font:400 54px 'Redaction 70',Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 4px 0 var(--toast-wood-edge,#3E2414),0 0 24px rgba(0,0,0,.4);white-space:nowrap}
-    .banner .sub{font:400 22px Redaction,serif;color:#FBEFD2;text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414);margin-top:4px}
+    .banner .sub{font:400 22px Redaction,serif;color:var(--plaque-text,#FBEFD2);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414);margin-top:4px}
     @keyframes bannerin{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.1);opacity:1}28%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
     .stage.dim .cam{filter:saturate(.9) brightness(.92)}
     @media (min-width:700px){.ui.strip{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
@@ -779,7 +779,7 @@
     } else {
       hud.innerHTML = `
         <div class="ui top">
-          <button class="plq s title" type="button" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:clamp(14px,4vw,17px);white-space:nowrap;color:#FBEFD2">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
+          <button class="plq s title" type="button" style="flex:1;min-width:0;height:46px;flex-direction:column;align-items:flex-start;justify-content:center;overflow:hidden;background-color:transparent;text-align:left;cursor:pointer"><div style="font-size:clamp(14px,4vw,17px);white-space:nowrap;color:var(--plaque-text,#FBEFD2)">Toast Town <span class="gold" style="font-size:15px">?</span></div><div style="font-size:13px;color:#F3DDB0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%"><span class="clock-label"></span> <span class="t gold"></span></div></button>
           <button class="me plq s" aria-label="My toast: change your name, toast or hat" type="button"><span class="gold">&#9998;</span><span>My toast</span></button>
           <button class="gear plq s setbtn" aria-label="Settings" aria-haspopup="dialog" type="button"><span class="gold">&#9881;</span></button>
           <button class="mini" aria-label="Open the town map" type="button"><img src="/art/minimap.webp" alt=""><i hidden></i></button>
@@ -1109,7 +1109,7 @@
 
   boot().catch((e) => {
     console.error('Toast Town failed to load', e);
-    root.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#8EB656;color:#FBEFD2;font:400 20px/1.3 Redaction,Georgia,serif"><p>The town did not load.</p><button type="button" style="font:inherit;padding:10px 18px;border-radius:12px;border:2px solid #3E2414;background:#F3D27A;color:#3B2414;cursor:pointer">Try again</button></div>';
+    root.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-content:center;gap:14px;padding:24px;text-align:center;background:#8EB656;color:var(--plaque-text,#FBEFD2);font:400 20px/1.3 Redaction,Georgia,serif"><p>The town did not load.</p><button type="button" style="font:inherit;padding:10px 18px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:#F3D27A;color:var(--wood-ink-deep,#3B2414);cursor:pointer">Try again</button></div>';
     const retry = root.querySelector('button');
     if (retry) retry.addEventListener('click', () => location.reload());
   });

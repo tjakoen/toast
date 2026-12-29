@@ -8,7 +8,12 @@ import { actionA, send } from './town-walk.js';
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`;
 export const titleOf = (game) => S.meta.rings.find((r) => r.game === game)?.title || game;
-const buildingOf = (game) => S.meta.rings.find((r) => r.game === game)?.building || game;
+// A building that hosts two games is named by the game.
+const buildingOf = (game) => {
+  const ring = S.meta.rings.find((r) => r.game === game);
+  if (!ring) return game;
+  return S.meta.rings.filter((r) => r.building === ring.building).length > 1 ? ring.title : ring.building;
+};
 
 function remaining() {
   if (!S.lastSync || !S.lastSync.ends) return null;

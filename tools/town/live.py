@@ -46,7 +46,7 @@ LIVE_CSS = """
 
 /* vote circles */
 .ring{transition:box-shadow .3s,background .3s,transform .3s,opacity .3s}
-.ring.soon{border-color:rgba(255,243,196,.55);background:none;box-shadow:none;opacity:.7}
+.ring.soon{display:none}
 .ring.on{transform:scale(1.03)}
 .ring.lead{animation:glow 1.1s ease-in-out infinite alternate;border-style:solid}
 .rl{pointer-events:none}
@@ -56,7 +56,7 @@ LIVE_CSS = """
 .rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(var(--gold,#F6D36B),var(--brass-deep,#D9A83A));color:var(--wood-ink-deep,#3B2414)}
 .rl.pop .rn{animation:rnpop .4s ease-out}
 @keyframes rnpop{40%{transform:scale(1.6)}}
-.rl.soon .rt{opacity:.85}
+.rl.soon .rt{opacity:.6;filter:grayscale(1)}
 .rl .sn{display:none}
 .rl.lead .sn{color:var(--wood-ink-deep,#3B2414)}
 

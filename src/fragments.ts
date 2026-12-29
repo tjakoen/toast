@@ -27,10 +27,13 @@ export function playerList(state: RoomState): string {
 }
 
 export function leaderBanner(state: RoomState): string {
-  const lead = leader(state);
+  const lead = leader(state, PLAYABLE);
   if (!lead) return '<div id="leader" hx-swap-oob="true" class="ribbon" hidden></div>';
-  const building = RINGS.find((r) => r.game === lead.game)!.building;
-  return `<div id="leader" hx-swap-oob="true" class="ribbon" role="status">${esc(building)} is leading, ${lead.count} of ${lead.total}</div>`;
+  const ring = RINGS.find((r) => r.game === lead.game)!;
+  // A building that hosts two games is named by the game, or the ribbon would not say which one leads.
+  const shared = RINGS.filter((r) => r.building === ring.building).length > 1;
+  const name = shared ? PLAYABLE_CATALOG.find((g) => g.id === lead.game)!.title : ring.building;
+  return `<div id="leader" hx-swap-oob="true" class="ribbon" role="status">${esc(name)} is leading, ${lead.count} of ${lead.total}</div>`;
 }
 
 export function townUpdate(state: RoomState): string {
@@ -145,8 +148,8 @@ export function hostStage(state: RoomState): string {
     return watching ? html.replace(/<\/div>$/, `<p class="status audience">${watching} watching</p></div>`) : html;
   }
   const online = Object.values(state.players).filter((p) => p.online && !p.watching).length;
-  const places = [...new Set(PLAYABLE_CATALOG.map((g) => g.building).filter((b): b is string => !!b).map((b) => b.startsWith('The ') ? b : `The ${b}`))];
-  const placeText = places.length > 1 ? `${places.slice(0, -1).join(', ')} or ${places[places.length - 1]}` : (places[0] ?? 'the town');
+  const titles = PLAYABLE_CATALOG.map((g) => g.title);
+  const gameText = `${titles.slice(0, -1).join(', ')} or ${titles[titles.length - 1]}`;
   const vote = state.townEndsAt === null
     ? `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_open"><label>Vote length <select name="seconds"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="45" selected>45 seconds</option><option value="90">90 seconds</option></select></label><button type="submit" class="primary"${online === 0 ? ' disabled' : ''}>Start the vote</button></form>`
     : `<form ws-send class="vote-open"><input type="hidden" name="t" value="town_skip"><button type="submit" class="primary">Start the winning game now</button></form>`;
@@ -158,7 +161,7 @@ export function hostStage(state: RoomState): string {
   return `${open}
     <p class="eyebrow">Host controls</p>
     <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
-    <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote for ${esc(placeText)}, or pick a game below.${watching ? ` ${watching} watching.` : ''}`}</p>
+    <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote for ${esc(gameText)}, or pick a game below.${watching ? ` ${watching} watching.` : ''}`}</p>
     ${vote}
     ${podium}
     ${seatList(state)}

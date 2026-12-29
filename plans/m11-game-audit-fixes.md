@@ -60,10 +60,11 @@ Small fixes to things players see as broken come first. The two scoring steps wa
 1. **Name the right winner (B) (done 2026-12-29, not yet seen in a browser).** The end of a game names that game's winner from the score it added,
    then shows tonight's totals. Tied players share a medal and the sentence says it is a tie. Done when
    tests cover a carried-over score and a three-way tie.
-2. **Close the unbuilt buildings (C).** Planned games get no vote ring and read as opening soon. Name That
-   Stack Trace gets a way to be voted for, sharing the Library. The host sentence names games, not only
-   buildings. Done when every circle a player can stand in starts that game. Town label work was in
-   progress in the main checkout while this was written, so start from whatever it lands.
+2. **Close the unbuilt buildings (C) (done 2026-12-29).** Planned games have no vote circle and a greyed
+   label, and the host sentence names games. Name That Stack Trace has its own circle. It stands in the
+   meadow left of The Oven, not at the Library: every spot in front of the Library is hidden behind The
+   Oven or the café on the host screen. A visible "soon" tag widened the labels into each other, so the
+   grey label and the missing circle carry it, and the map panel still says Soon.
 3. **Stop the repeats (A, E).** The room stores a seed, decks and answer options are shuffled from it,
    and the walk through each deck carries on across games. It stays in pure rules so a test can fix the
    seed. Grow each pack to cover an evening. Done when two games in one room share no item while the deck

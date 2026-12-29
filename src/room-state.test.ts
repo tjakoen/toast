@@ -1248,3 +1248,13 @@ describe('seasonal defaults by month', () => {
     }
   });
 });
+
+test('a planned building cannot be voted for, and Stack Trace has a circle of its own', () => {
+  const stand = (s: ReturnType<typeof room>, game: string) => {
+    const ring = RINGS.find((r) => r.game === game)!;
+    return { ...s, players: Object.fromEntries(Object.values(s.players).map((p) => [p.id, { ...p, x: ring.x, y: ring.y }])) };
+  };
+  expect(leader(stand(room('Ana', 'Ben'), 'sketchy'), PLAYABLE)).toBeNull();
+  expect(startNextGame(stand(room('Ana', 'Ben'), 'sketchy'), 'trivia').game).toBe('trivia');
+  expect(startNextGame(stand(room('Ana', 'Ben'), 'stack-trace'), 'trivia').game).toBe('stack-trace');
+});

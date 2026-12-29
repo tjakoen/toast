@@ -46,7 +46,7 @@ const CEILING: Record<string, number> = {
   'public/town/arena-fit.js': 0,
   'tools/town/gen.py': 43,
   'tools/town/season.py': 116,
-  'tools/town/live.py': 11,
+  'tools/town/live.py': 10,
 };
 
 const COLOUR = /(?<![&\w])(?:#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b)|rgba?\([^)]*\)/g;

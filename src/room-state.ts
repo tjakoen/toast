@@ -209,7 +209,7 @@ export function leader(state: RoomState, only?: readonly GameId[]): { game: Game
 }
 
 export function startNextGame(state: RoomState, hostPick: GameId): RoomState {
-  const lead = leader(state);
+  const lead = leader(state, PLAYABLE);
   return { ...state, phase: 'lobby', game: lead?.game ?? hostPick };
 }
 

@@ -46,6 +46,17 @@
       "labelDy": 8
     },
     {
+      "game": "stack-trace",
+      "building": "Library",
+      "x": 170,
+      "y": 900,
+      "rx": 110,
+      "ry": 60,
+      "title": "Stack Trace",
+      "labelDx": 0,
+      "labelDy": 8
+    },
+    {
       "game": "clue-grid",
       "building": "Post Office",
       "x": 1500,

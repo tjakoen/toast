@@ -174,6 +174,9 @@ async function playRoom(size: number): Promise<Result> {
     voting = false;
     const flaky = bots.filter((b) => b.role === 'flaky');
     const clicks = async (expectNext: string) => {
+      // The host is its own socket: its lobby screen can land a moment after every bot's has, so wait for it.
+      const until = Date.now() + 3000;
+      while (!host.stage.includes('value="advance"') && Date.now() < until) await sleep(25);
       const frame = host.stage.includes('value="advance"') ? host.stage : undefined;
       const m = frame && /name="phase" value="(\w+)"><input type="hidden" name="round" value="(\d+)"><input type="hidden" name="game" value="(\d+)"/.exec(frame);
       if (!m) { problems.push('the host had no advance button to press'); return false; }

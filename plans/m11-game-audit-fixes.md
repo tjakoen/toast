@@ -85,7 +85,8 @@ Small fixes to things players see as broken come first. The two scoring steps wa
    phone still has a vote, guess, answer or bet to send, and returns once it is in. Narrow screens drop
    the keyboard hint.
 10. **Measure the town on a quiet machine and a real phone (M).** Optimise only if the median frame is over
-    16.7 ms there.
+    16.7 ms there. Mac done 2026-12-30: median 16.7 ms with 1 and 16 players, so nothing to optimise
+    there. The real phone is still to be measured (open a page with ?fps).
 
 ## Decisions for Tjakoen
 

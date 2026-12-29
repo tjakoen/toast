@@ -16,6 +16,7 @@
 <script src="vendor/htmx.min.js" defer></script>
 <script src="vendor/htmx-ws.js" defer></script>
 <script src="town/sfx.js" defer></script>
+<script src="town/fps.js" defer></script>
 <script src="town/camera.js" defer></script>
 <script type="module" src="town/town.js"></script>
 <script src="town/room.js" defer></script>
@@ -87,11 +88,13 @@
       room.setAttribute('ws-connect', '/room/' + code + '/ws?surface=play');
       room.hidden = false;
 
+      // randomUUID only exists on https and localhost; a phone testing over the local network has neither.
+      const newId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
       let pid = localStorage.getItem('toast:pid');
-      if (!pid) { pid = crypto.randomUUID(); localStorage.setItem('toast:pid', pid); }
+      if (!pid) { pid = newId(); localStorage.setItem('toast:pid', pid); }
       // The id is public to the room; the seat secret never leaves this device except to prove the seat is yours.
       let seat = localStorage.getItem('toast:seat');
-      if (!seat) { seat = crypto.randomUUID(); localStorage.setItem('toast:seat', seat); }
+      if (!seat) { seat = newId(); localStorage.setItem('toast:seat', seat); }
       let savedName = localStorage.getItem('toast:name') || '';
       let avatar = localStorage.getItem('toast:avatar') || 'toast-butter';
       const setAvatar = (a) => {

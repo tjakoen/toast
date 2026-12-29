@@ -26,6 +26,11 @@
     const left = Math.ceil(remaining / 1000);
     const total = Number(stage?.dataset.phaseTotal || 0);
     badge.hidden = false;
+    // In a game room the countdown sits on the board's top corner, not over the chains above it.
+    const box = document.body.classList.contains('has-arena') ? stage.getBoundingClientRect() : null;
+    badge.style.top = box ? `${Math.round(box.top + 10)}px` : '';
+    badge.style.left = box ? `${Math.round(box.right - 14)}px` : '';
+    badge.style.transform = box ? 'translateX(-100%)' : '';
     badge.style.setProperty('--turn-pct', total ? Math.min(1, Math.max(0, remaining / (total * 1000))).toFixed(4) : '0');
     const text = left > 0 ? `Auto-advance in ${left}s` : 'Advancing…';
     if (badge.textContent !== text) badge.textContent = text;

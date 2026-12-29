@@ -13,49 +13,21 @@
 <script src="styles/appearance.js"></script>
 <style>
   body { margin: 0; min-height: 100vh; color: var(--ink); }
-  .toast-appearance { margin-top: 4px; }
+  .toast-appearance { position: fixed; right: 12px; bottom: 12px; }
 </style>
 </head>
 <body class="oven">
 <main class="hub">
   <section class="hub-plaque hub-hero">
-    <img src="art/oven.webp" alt="" width="170">
-    <div>
-      <h1>TOAST</h1>
-      <p>Free, open source party games for remote teams. Everyone walks around a painted bakery town while they wait, and the next game is whichever building has the biggest crowd.</p>
+    <h1>TOAST</h1>
+    <p>Party games for remote teams. Share one screen on the call, play on your phones, and walk around the town to pick the next game.</p>
+    <div class="hub-links">
+      <a class="hub-go" href="host.html">Host a game</a>
+      <a class="hub-go alt" href="play.html">Join a game</a>
     </div>
+    <p class="hub-foot">Hot Takes, Category Clash, Trivia, Estimate It and Name That Stack Trace.</p>
+    <p class="hub-foot"><a href="avatar.html">Build your toast</a> · <a href="https://github.com/tjakoen/toast">Free and open source</a></p>
   </section>
-
-  <div class="hub-grid">
-    <section class="hub-plaque hub-tile">
-      <span class="hub-tag">Game night</span>
-      <h2>Five games to play</h2>
-      <p><strong>Hot Takes</strong> splits the room on spicy takes, <strong>Category Clash</strong> runs a board of clues, <strong>Trivia</strong> races through questions, <strong>Estimate It</strong> rewards the closest guess, and <strong>Name That Stack Trace</strong> turns error snippets into a quiz. Share the host screen on the call; everyone else plays on a phone.</p>
-      <div class="hub-links">
-        <a class="hub-go" href="host.html">Host screen</a>
-        <a class="hub-go alt" href="play.html">Join on phone</a>
-      </div>
-    </section>
-    <section class="hub-plaque hub-tile">
-      <span class="hub-tag">Between games</span>
-      <h2>Toast Town</h2>
-      <p>Walk to a building and stand in its circle to vote for the next game. Five seasonal looks dress the whole town, from snowy Christmas to Halloween night.</p>
-      <div class="hub-links">
-        <a class="hub-go" href="town/host.html">Host screen</a>
-        <a class="hub-go alt" href="town/phone.html">Phone view</a>
-      </div>
-    </section>
-    <section class="hub-plaque hub-tile">
-      <span class="hub-tag">Your seat</span>
-      <h2>Build your toast</h2>
-      <p>Pick a topping and a hat. It is how everyone in the room knows it is you.</p>
-      <div class="hub-links">
-        <a class="hub-go" href="avatar.html">Open the builder</a>
-      </div>
-    </section>
-  </div>
-
-  <p class="hub-foot">Free and open source on <a href="https://github.com/tjakoen/toast">GitHub</a> · play Hot Takes, Category Clash, Trivia, Estimate It and Name That Stack Trace in one room.</p>
 </main>
 </body>
 </html>

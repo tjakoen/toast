@@ -533,3 +533,6 @@ body.room-loading::after {
   content: "Opening the room..."; position: fixed; inset: 0; z-index: 44; display: grid; place-items: center;
   background: var(--toast-wood-edge); color: var(--toast-glow); font: 400 2rem Redaction, Georgia, serif;
 }
+
+/* The shared screen has no toast of its own to drive, so it shows no keys. */
+body.has-arena #arena[data-role="host"] .hint { display: none; }

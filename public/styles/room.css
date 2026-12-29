@@ -253,23 +253,23 @@ body.has-arena .stage .winner { font-family: var(--hand); font-weight: 700; font
 body.has-arena .stage button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Buttons: chalk outlines that fill in when pressed, never candy. */
-body.has-arena .stage button:not(.vote) {
+body.has-arena .stage button:not(.vote):not(.guess) {
   font-family: var(--hand); font-weight: 700; font-size: 1.1em;
   background: none; color: var(--chalk-gold);
   border: 2.5px solid var(--chalk-gold); border-radius: var(--wobble);
   box-shadow: none; padding: 5px 20px; transform: none; text-shadow: none;
   transition: background 0.15s;
 }
-body.has-arena .stage button:not(.vote):hover { background: rgb(246 217 138 / 0.14); transform: none; }
-body.has-arena .stage button:not(.vote):active { background: rgb(246 217 138 / 0.28); box-shadow: none; transform: none; }
-body.has-arena .stage .vote {
+body.has-arena .stage button:not(.vote):not(.guess):hover { background: rgb(246 217 138 / 0.14); transform: none; }
+body.has-arena .stage button:not(.vote):not(.guess):active { background: rgb(246 217 138 / 0.28); box-shadow: none; transform: none; }
+body.has-arena .stage .vote, body.has-arena .stage .guess {
   font-family: var(--hand); background: none; box-shadow: none; text-shadow: none; transform: none;
   border-radius: var(--wobble); border-width: 3px; color: var(--chalk);
 }
-body.has-arena .stage .vote.agree { border-color: var(--chalk-green); color: var(--chalk-green); }
-body.has-arena .stage .vote.disagree { border-color: var(--chalk-red); color: var(--chalk-red); }
-body.has-arena .stage .vote.agree.selected { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
-body.has-arena .stage .vote.disagree.selected { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
+body.has-arena .stage .vote.agree, body.has-arena .stage .guess.agree { border-color: var(--chalk-green); color: var(--chalk-green); }
+body.has-arena .stage .vote.disagree, body.has-arena .stage .guess.disagree { border-color: var(--chalk-red); color: var(--chalk-red); }
+body.has-arena .stage .vote.agree.selected, body.has-arena .stage .guess.agree.selected { background: repeating-linear-gradient(-45deg, rgb(181 224 143 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
+body.has-arena .stage .vote.disagree.selected, body.has-arena .stage .guess.disagree.selected { background: repeating-linear-gradient(-45deg, rgb(246 160 142 / 0.4) 0 3px, transparent 3px 9px); outline: 0; transform: none; }
 body.has-arena .stage .actions, body.has-arena .stage form { justify-content: center; }
 
 /* The setup box is a chalk-drawn rectangle too. */
@@ -343,7 +343,7 @@ body.has-arena[data-role="host"] .stage h2 { font-size: 2.3rem; }
 body.has-arena[data-role="host"] .stage .take { font-size: 2.5rem; line-height: 1.15; }
 body.has-arena[data-role="host"] .stage p:not(.take) { font-size: 1.3rem; }
 body.has-arena[data-role="host"] .stage .eyebrow { font-size: 1.15rem; }
-body.has-arena[data-role="host"] .stage button:not(.vote) { font-size: 1.4rem; }
+body.has-arena[data-role="host"] .stage button:not(.vote):not(.guess) { font-size: 1.4rem; }
 body.has-arena[data-role="host"] .stage .leaderboard li { font-size: 1.6rem; }
 body.has-arena[data-role="host"] .stage .bars { gap: 0.35rem; }
 body.has-arena[data-role="host"] .stage .bar { padding-block: 0.15rem; min-height: 0; line-height: 1.2; font-weight: 800; text-shadow: 0 0 2px var(--room-night), 0 0 5px var(--room-night), 0 0 9px var(--room-night), 0 1px 0 var(--room-night); }
@@ -469,7 +469,7 @@ body.has-arena[data-role="host"] .stage:has(.chalk-setup) .chalk-setup h3 { font
 body.has-arena[data-role="host"] .stage:has(.chalk-setup) .chalk-lineup { font-size: 0.95rem; }
 body.has-arena[data-role="host"] .stage:has(.chalk-setup) .seat-list li { font-size: 0.95rem; padding: 1px 4px; }
 body.has-arena[data-role="host"] .stage:has(.chalk-setup) .seat-list .seat-mascot { transform: scale(0.8); transform-origin: left center; }
-body.has-arena[data-role="host"] .stage:has(.chalk-setup) button:not(.vote) { font-size: 1.15rem; padding: 3px 18px; }
+body.has-arena[data-role="host"] .stage:has(.chalk-setup) button:not(.vote):not(.guess) { font-size: 1.15rem; padding: 3px 18px; }
 
 /* Session podium and audience controls. */
 .podium-list { list-style: none; padding: 0; }

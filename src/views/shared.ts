@@ -21,6 +21,14 @@ export function fmtPoints(n: number): string {
 }
 
 export function scoreboard(state: RoomState, highlightId: string | null = null): string {
+  // What this round added, read from the running game's result.
+  const result = (state.phase === 'score' ? activeGameState(state) : null) as
+    { result?: { points?: Record<string, number>; voterPoints?: Record<string, number>; authorId?: string | null; authorPoints?: number } | null } | null;
+  const gained = (id: string): number => {
+    const r = result?.result;
+    if (!r) return 0;
+    return (ownValue(r.points ?? r.voterPoints ?? {}, id) ?? 0) + (r.authorId === id ? r.authorPoints ?? 0 : 0);
+  };
   // Players who only watch are listed last and take no rank, so a spectator never sits at 9th place.
   let place = 0;
   const rows = Object.values(state.players)
@@ -30,7 +38,7 @@ export function scoreboard(state: RoomState, highlightId: string | null = null):
       const you = p.id === highlightId ? ' <span class="you">you</span>' : '';
       const offline = p.online ? '' : ' <span class="muted">offline</span>';
       const watching = p.watching ? ' <span class="muted">watching</span>' : '';
-      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${rank}</span> ${esc(p.name)}${you}${offline}${watching} <strong>${fmtPoints(p.score)}</strong></li>`;
+      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${rank}</span> ${esc(p.name)}${you}${offline}${watching} ${gained(p.id) ? `<span class="gain">${gained(p.id) > 0 ? '+' : ''}${fmtPoints(gained(p.id))}</span> ` : ''}<strong>${fmtPoints(p.score)}</strong></li>`;
     })
     .join('');
   return `<ol class="leaderboard">${rows}</ol>`;

@@ -115,10 +115,15 @@ export interface HotTakesGame {
   /** The author of the current take; classic takes have no player author. */
   authorId: string | null;
   votes: Record<string, Vote>;
+  /** What each player thinks most of the room will say. A right guess is what scores. */
+  guesses?: Record<string, Vote>;
   result: HotTakesResult | null;
 }
 
 export interface TriviaGame {
+  /** When answers opened and when each pick landed, for the speed bonus. */
+  openedAt?: number;
+  answeredAt?: Record<string, number>;
   serial: number;
   round: number;
   totalRounds: number;
@@ -200,6 +205,9 @@ export interface CategoryClashGame {
 }
 
 export interface StackTraceGame {
+  /** When answers opened and when each pick landed, for the speed bonus. */
+  openedAt?: number;
+  answeredAt?: Record<string, number>;
   serial: number;
   round: number;
   totalRounds: number;

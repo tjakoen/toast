@@ -73,7 +73,9 @@ class Bot {
     if (vf && t.includes('vote-form') && this.voted !== `${vf[1]}/${vf[2]}`) {
       const key = `${vf[1]}/${vf[2]}`;
       this.voted = key;
-      setTimeout(() => this.c.send({ t: 'act', action: 'vote', choice: Math.random() < 0.6 ? 'agree' : 'disagree', round: Number(vf[1]), game: Number(vf[2]) }), 100 + Math.random() * 1400);
+      setTimeout(() => {
+        for (const action of ['vote', 'guess']) this.c.send({ t: 'act', action, choice: Math.random() < 0.6 ? 'agree' : 'disagree', round: Number(vf[1]), game: Number(vf[2]) });
+      }, 100 + Math.random() * 1400);
     }
   }
   step(toward: { x: number; y: number }, len = 45) {

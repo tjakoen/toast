@@ -16,6 +16,11 @@ function voteForm(game: HotTakesGame, choice: 'agree' | 'disagree', current: str
   return `<form ws-send class="vote-form"><input type="hidden" name="t" value="act"><input type="hidden" name="action" value="vote"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="vote ${choice}${selected}" aria-pressed="${current === choice}"><span aria-hidden="true">${choice === 'agree' ? '✓' : '×'}</span>${label}</button></form>`;
 }
 
+function guessForm(game: HotTakesGame, choice: 'agree' | 'disagree', current: string | undefined, label: string): string {
+  const selected = current === choice ? ' selected' : '';
+  return `<form ws-send class="vote-form"><input type="hidden" name="t" value="act"><input type="hidden" name="action" value="guess"><input type="hidden" name="round" value="${game.round}"><input type="hidden" name="game" value="${game.serial}"><input type="hidden" name="choice" value="${choice}"><button type="submit" class="guess ${choice}${selected}" aria-pressed="${current === choice}">${label}</button></form>`;
+}
+
 function host(state: RoomState, open: string): string {
   const game = gameOf(state);
   const head = `<p class="eyebrow">${modeLabel(game.mode)} · ${progress(game)}</p>`;
@@ -64,7 +69,7 @@ function host(state: RoomState, open: string): string {
   if (state.phase === 'answer') {
     const online = Object.values(state.players).filter((p) => p.online && !p.watching && (game.mode !== 'split' || p.id !== game.authorId));
     const eligibleIds = new Set(online.map((p) => p.id));
-    const voted = Object.keys(game.votes).filter((id) => eligibleIds.has(id)).length;
+    const voted = Object.keys(game.votes).filter((id) => eligibleIds.has(id) && ownValue(game.guesses ?? {}, id) !== undefined).length;
     const eligible = online.length;
     return `${open}
       ${head}
@@ -97,7 +102,7 @@ function host(state: RoomState, open: string): string {
       </div>
       ${r.mode === 'split'
         ? `<p class="points">${esc(author!)} scores <strong>+${fmtPoints(r.authorPoints)}</strong> for this take${total === 0 ? ' (no votes)' : ''}.</p>`
-        : `<p class="points">${total === 0 ? 'No votes this round.' : r.majority === null ? 'A tie: every voter read the room.' : `The room leaned ${r.majority}; the minority gets the bravery bonus.`}</p>`}
+        : `<p class="points">${total === 0 ? 'No votes this round.' : r.majority === null ? 'A dead even room, so no guess scores.' : `The room leaned ${r.majority}. Everyone who called it gets 100.`}</p>`}
       ${roundPoints ? `<p class="round-points">${roundPoints}</p>` : ''}
       ${advanceForm(state, 'Show scores')}
     </div>`;
@@ -171,11 +176,14 @@ function player(state: RoomState, me: Player, open: string): string {
   if (state.phase === 'answer') {
     const isAuthor = game.mode === 'split' && me.id === game.authorId;
     const current = ownValue(game.votes, me.id);
+    const guess = ownValue(game.guesses ?? {}, me.id);
     const controls = isAuthor
       ? `<p class="muted">You wrote this take, so you sit this vote out. Sit tight.</p>`
       : `<div class="votes">${voteForm(game, 'agree', current, 'Agree')}${voteForm(game, 'disagree', current, 'Disagree')}</div>
-         <p class="vote-status">${current ? `You voted ${current === 'agree' ? 'Agree' : 'Disagree'}. You can change it until the host reveals.` : 'Pick agree or disagree. You can change your vote until the host reveals.'}</p>
-         <p class="muted">Agree with the room for +100, stand in the brave minority for +150.</p>`;
+         <p class="vote-status">${current ? `You voted ${current === 'agree' ? 'Agree' : 'Disagree'}.` : 'What do you think?'}</p>
+         <p>What will most of the room say?</p>
+         <div class="votes">${guessForm(game, 'agree', guess, 'Most agree')}${guessForm(game, 'disagree', guess, 'Most disagree')}</div>
+         <p class="muted">${current && guess ? 'Both are in.' : 'Pick both.'} A right guess scores 100. Your own vote scores nothing, so say what you think.</p>`;
     return `${open}
       ${head}
       <h2>The take</h2>
@@ -190,7 +198,7 @@ function player(state: RoomState, me: Player, open: string): string {
     let earned: string;
     if (mine != null) {
       const total = r.agree + r.disagree;
-      const why = r.majority === null ? 'a tie reads the room both ways' : ownValue(game.votes, me.id) === r.majority ? 'you read the room' : 'brave minority bonus';
+      const why = r.majority === null ? 'a dead even room' : mine > 0 ? 'you called the room' : 'the room went the other way';
       earned = `You earned <strong>+${fmtPoints(mine)}</strong> this round (${total === 0 ? 'no votes' : why}).`;
     } else if (r.mode === 'split' && me.id === r.authorId) {
       earned = `Your take scored <strong>+${fmtPoints(r.authorPoints)}</strong>${r.agree === r.disagree && r.votes > 0 ? ' for a DEAD EVEN split' : ''}.`;

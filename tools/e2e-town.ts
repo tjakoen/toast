@@ -231,6 +231,8 @@ try {
     for (const p of phones) {
       const agree = p.locator('#stage .vote.agree').first();
       if (await agree.count()) await agree.click({ timeout: 3000 }).catch(() => {});
+      const guess = p.locator('#stage .guess.agree').first();
+      if (await guess.count()) await guess.click({ timeout: 3000 }).catch(() => {});
     }
     await host.waitForTimeout(250);
   }

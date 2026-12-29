@@ -101,7 +101,7 @@ function launch(state: RoomState, mode: HotTakesMode, options: GameOptions): Roo
   }, {
     serial, mode, round: 1, totalRounds, take: null,
     authorId: mode === 'split' ? authorForRound(state, 1) : null,
-    votes: {}, result: null, pack,
+    votes: {}, guesses: {}, result: null, pack,
   });
   return next;
 }
@@ -114,15 +114,15 @@ function step(state: RoomState, now?: number): RoomState {
       if (game.mode === 'classic') {
         const drawn = drawTake(state, game.pack);
         return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
-          ...game, take: drawn.take, authorId: null, votes: {}, result: null,
+          ...game, take: drawn.take, authorId: null, votes: {}, guesses: {}, result: null,
         }), now);
       }
       return withDeadline(set({ ...state, phase: 'prompt' }, {
-        ...game, take: null, authorId: authorForRound(state, game.round), votes: {}, result: null,
+        ...game, take: null, authorId: authorForRound(state, game.round), votes: {}, guesses: {}, result: null,
       }), now);
     case 'prompt': {
       if (game.mode !== 'split') {
-        return withDeadline(set({ ...state, phase: 'answer' }, { ...game, votes: {}, result: null }), now);
+        return withDeadline(set({ ...state, phase: 'answer' }, { ...game, votes: {}, guesses: {}, result: null }), now);
       }
       const author = game.authorId ? playerOf(state, game.authorId) : undefined;
       const others = Object.values(state.players).filter((p) => p.online && !p.watching && p.id !== game.authorId);
@@ -135,7 +135,7 @@ function step(state: RoomState, now?: number): RoomState {
           : null;
         if (!authorId) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
         if (playerOf(state, authorId)?.watching) throw new RoomError('wrong-phase', 'Nobody is online to write the take.');
-        return withDeadline(set({ ...state, phase: 'prompt' }, { ...game, take: null, authorId, votes: {}, result: null }), now);
+        return withDeadline(set({ ...state, phase: 'prompt' }, { ...game, take: null, authorId, votes: {}, guesses: {}, result: null }), now);
       }
       // The host (or the prompt clock) skipped an author who is here but did not write.
       if (others.length === 0) throw new RoomError('wrong-phase', 'No other online player can take the round.');
@@ -149,12 +149,12 @@ function step(state: RoomState, now?: number): RoomState {
         if (id !== game.authorId && p?.online && !p.watching) { authorId = id; break; }
       }
       if (!authorId) throw new RoomError('wrong-phase', 'No other online player can take the round.');
-      return withDeadline(set({ ...state, phase: 'prompt' }, { ...game, take: null, authorId, votes: {}, result: null }), now);
+      return withDeadline(set({ ...state, phase: 'prompt' }, { ...game, take: null, authorId, votes: {}, guesses: {}, result: null }), now);
     }
     case 'answer': {
       const take = game.take;
       if (!take) throw new RoomError('wrong-phase', 'There is no take to reveal.');
-      const result = scoreHotTakes(game.mode, take, game.votes, state.players);
+      const result = scoreHotTakes(game.mode, take, game.votes, state.players, game.guesses);
       const scored = addScores(state, { ...result.voterPoints, ...(result.authorId && result.authorPoints > 0 ? { [result.authorId]: result.authorPoints } : {}) });
       return withDeadline(set({ ...scored, phase: 'reveal' }, { ...game, result }), now);
     }
@@ -163,7 +163,7 @@ function step(state: RoomState, now?: number): RoomState {
     case 'score': {
       if (game.round < game.totalRounds) {
         const round = game.round + 1;
-        const next = { ...game, round, take: null, authorId: null, votes: {}, result: null };
+        const next = { ...game, round, take: null, authorId: null, votes: {}, guesses: {}, result: null };
         if (game.mode === 'classic') {
           const drawn = drawTake(state, game.pack);
           return withDeadline(set({ ...drawn.state, phase: 'prompt' }, { ...next, take: drawn.take }), now);
@@ -183,14 +183,17 @@ export function scoreHotTakes(
   take: HotTakesTake,
   votes: Record<string, Vote>,
   players: Record<string, Player>,
+  guesses: Record<string, Vote> = {},
 ): HotTakesResult {
   const entries = Object.entries(votes).filter(([id]) => Object.hasOwn(players, id) && (mode !== 'split' || id !== take.authorId));
   const agree = entries.filter(([, v]) => v === 'agree').length;
   const disagree = entries.length - agree;
   const total = entries.length;
   const majority: Vote | null = total === 0 || agree === disagree ? null : agree > disagree ? 'agree' : 'disagree';
+  // The vote scores nothing, so there is no reason to vote against your own opinion. A dead even room
+  // has no majority and pays no guess.
   const voterPoints: Record<string, number> = Object.fromEntries(
-    entries.map(([id, vote]) => [id, majority === null ? 100 : vote === majority ? 100 : 150]),
+    entries.map(([id]) => [id, majority !== null && ownValue(guesses, id) === majority ? 100 : 0]),
   );
   const authorId = mode === 'split' ? take.authorId : null;
   const authorPoints = authorId && total > 0
@@ -249,17 +252,19 @@ function act(state: RoomState, id: string, action: PlayerAction, now: number | u
     return withDeadline(set({ ...state, phase: 'answer' }, {
       ...game,
       take: { id: `split-${game.round}-${id}`, text: clean, authorId: id },
-      votes: {}, result: null,
+      votes: {}, guesses: {}, result: null,
     }), now);
   }
-  if (action.action === 'vote') {
+  if (action.action === 'vote' || action.action === 'guess') {
     if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Voting is not open right now.');
     const choice = action.choice;
     if (choice !== 'agree' && choice !== 'disagree') throw new RoomError('bad-vote', 'Vote agree or disagree.');
     if (game.mode === 'split' && game.authorId === id) {
       throw new RoomError('author-cannot-vote', 'You wrote this take, so you sit this vote out.');
     }
-    return set(state, { ...game, votes: { ...game.votes, [id]: choice } });
+    return set(state, action.action === 'vote'
+      ? { ...game, votes: { ...game.votes, [id]: choice } }
+      : { ...game, guesses: { ...game.guesses, [id]: choice } });
   }
   throw new RoomError('wrong-phase', 'That is not an action in Hot Takes.');
 }
@@ -271,7 +276,7 @@ function allAnswered(state: RoomState): boolean {
   const online = Object.values(state.players).filter((p) => p.online && !p.watching);
   if (online.length === 0) return false;
   const eligible = game.mode === 'split' ? online.filter((p) => p.id !== game.authorId) : online;
-  return eligible.length > 0 && eligible.every((p) => ownValue(game.votes, p.id) !== undefined);
+  return eligible.length > 0 && eligible.every((p) => ownValue(game.votes, p.id) !== undefined && ownValue(game.guesses ?? {}, p.id) !== undefined);
 }
 
 export const hotTakesModule: GameModule<HotTakesGame> = {

@@ -250,6 +250,7 @@ try {
       await phone.locator('button.vote').first().waitFor({ timeout: 60_000 });
       const choice = classicVotes[i]![1];
       await phone.locator(`button.vote.${choice}`).click();
+      await phone.locator('button.guess.agree').click();
     }
     await waitText(host, 'Agree');
     await waitText(phones[2]!, 'You earned');
@@ -258,7 +259,7 @@ try {
     await waitText(host, 'Scores');
     if (round === 1) {
       const score = await phones[2]!.locator('.your-score').textContent();
-      check(score?.includes('150') ?? false, 'minority voter Carla has 150 after round 1');
+      check(score?.includes('100') ?? false, 'Carla voted against the room, called it, and has 100 after round 1');
     }
   }
   await hostClick(host, 'Back to town');
@@ -300,6 +301,7 @@ try {
     const voters = [0, 1, 2].filter((i) => i !== author);
     await phones[voters[0]!]!.locator('button.vote.agree').click();
     await phones[voters[1]!]!.locator('button.vote.disagree').click();
+    for (const i of voters) await phones[i]!.locator('button.guess.agree').click();
     await waitText(host, 'DEAD EVEN');
     await waitText(authorPhone, 'Your take scored +300');
     await hostClick(host, 'Show scores');
@@ -308,14 +310,14 @@ try {
       await phones[1]!.reload({ waitUntil: 'load' });
       await waitText(phones[1]!, 'Scores');
       const score = await phones[1]!.locator('.your-score').textContent();
-      check(score?.includes('1000') ?? false, 'Ben refreshed mid-game and kept his 1000 points');
+      check(score?.includes('800') ?? false, 'Ben refreshed mid-game and kept the score');
     }
   }
   await hostClick(host, 'Back to town');
   await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   const splitTotal = await phones[0]!.locator('.your-score').textContent();
-  check(splitTotal?.includes('1500') ?? false, 'Split Decision added 1000: author 300 twice, voter 100 four times');
+  check(splitTotal?.includes('1100') ?? false, 'Split Decision added 600: author 300 twice, and a dead even room pays no guess');
   check(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
   console.log(`E2E game passed: room ${code}`);
 } finally {

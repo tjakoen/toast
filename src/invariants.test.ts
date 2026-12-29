@@ -4,6 +4,7 @@
 // the map, scores whole and never shrinking, the arena inside its box, the state saving and loading
 // without change, and every screen rendering without leaking markup or "undefined".
 
+import { actGame } from './room-state.ts';
 import { describe, expect, test } from 'bun:test';
 import { ARENA, SURFACES, arenaMove, arenaPunch, arenaUse, reachableY } from './arena.ts';
 import { hostUpdate, playerUpdate, townState, arenaState } from './fragments.ts';
@@ -98,7 +99,7 @@ function run(seed: number, steps: number) {
       else if (op === 10) s = startHotTakes(s, rand() < 0.9 ? host : stranger, pick(['classic', 'split'] as const), { gameCount: pick([undefined, s.gameCount, 0, 99]) });
       else if (op === 11) s = advanceHotTakes(s, rand() < 0.9 ? host : stranger, rand() < 0.5 ? undefined : { phase: s.phase, round: s.hotTakes?.round ?? 0, serial: s.hotTakes?.serial });
       else if (op === 12) s = submitTake(s, id, pick(['A take.', '', '   ', '<b>x</b>', 'x'.repeat(400)]), rand() < 0.5 ? undefined : { round: s.hotTakes?.round ?? 0, serial: s.hotTakes?.serial });
-      else if (op <= 14) s = voteHotTakes(s, id, pick(['agree', 'disagree'] as const), rand() < 0.5 ? undefined : { round: s.hotTakes?.round ?? 0, serial: s.hotTakes?.serial });
+      else if (op <= 14) { s = voteHotTakes(s, id, pick(['agree', 'disagree'] as const), rand() < 0.5 ? undefined : { round: s.hotTakes?.round ?? 0, serial: s.hotTakes?.serial }); s = actGame(s, id, { action: 'guess', choice: pick(['agree', 'disagree'] as const) }, now)!; }
       else if (op === 15) s = setRoomTheme(s, host, pick(['oven', 'christmas', 'halloween'] as const));
       else if (op <= 17) s = arenaMove(s, id, wild(), wild(), pick([1, -1, 0, 5]), now);
       else if (op === 18) s = arenaPunch(s, id, now);

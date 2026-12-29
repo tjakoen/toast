@@ -79,12 +79,17 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 
 // Hot Takes host and phone fragments.
 import { disconnect } from './room-state.ts';
-import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './test-games.ts';
+import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes as castVote } from './test-games.ts';
+import { actGame } from './room-state.ts';
 import { scoreboard, seatMascot } from './views/shared.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
 import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
 import { emote, jumpTo, openTown } from './room-state.ts';
+
+/** A player's whole turn: the vote, and a guess that the room thinks the same. */
+const voteHotTakes: typeof castVote = (s, id, choice, expect) =>
+  actGame(castVote(s, id, choice, expect), id, { action: 'guess', choice, round: expect?.round, serial: expect?.serial }, undefined)!;
 
 function hotTakesRoom(...names: string[]) {
   let s = createRoom('PRDK', HOST_KEY);
@@ -143,9 +148,9 @@ test('the reveal shows points on host and phone, including the minority bonus', 
   const host = hostStage(s);
   expect(host).toContain('Agree</span> <strong>2</strong>');
   expect(host).toContain('Disagree</span> <strong>1</strong>');
-  expect(host).toContain('Carla +150');
+  expect(host).toContain('Ana +100');
   const carla = playerStage(s, 'carla');
-  expect(carla).toContain('You earned <strong>+150</strong>');
+  expect(carla).toContain('You earned <strong>+0</strong>');
   const ana = playerStage(s, 'ana');
   expect(ana).toContain('You earned <strong>+100</strong>');
 });
@@ -183,11 +188,12 @@ test('the score view sorts the session leaderboard and highlights you', async ()
   s = voteHotTakes(voteHotTakes(voteHotTakes(s, 'ana', 'agree'), 'ben', 'agree'), 'carla', 'disagree');
   s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   const host = hostStage(s);
-  expect(host.indexOf('Carla')).toBeLessThan(host.indexOf('Ana'));
+  expect(host.indexOf('Ana')).toBeLessThan(host.indexOf('Carla'));
+  expect(host).toContain('<span class="gain">+100</span>');
   expect(host).not.toContain('you</span>');
   const carla = playerStage(s, 'carla');
   expect(carla).toContain('you</span>');
-  expect(carla).toContain('Your score: <strong>150</strong>');
+  expect(carla).toContain('Your score: <strong>0</strong>');
 });
 
 test('an unjoined phone view asks for a name and never throws', () => {
@@ -261,7 +267,7 @@ test('a player named constructor does not look like they already voted', () => {
   let s = startHotTakes(hotTakesRoom('Ana', 'constructor', 'Ben'), HOST, 'classic', { rounds: 1 });
   s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
   const phone = playerStage(s, 'constructor');
-  expect(phone).toContain('Pick agree or disagree');
+  expect(phone).toContain('Pick both');
   expect(phone).not.toContain('You voted');
   expect(phone).not.toContain('&#39;constructor&#39;');
 });
@@ -431,8 +437,8 @@ describe('audit screens: final podium, live eligibility and offline seats', () =
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('score');
     expect(hostStage(s)).toContain('Back to town');
-    expect(hostStage(s)).toContain('wins with');
-    expect(playerStage(s, 'ana')).toContain('wins with');
+    expect(hostStage(s)).toContain('It’s a tie: Ana and Ben');
+    expect(playerStage(s, 'ana')).toContain('It’s a tie: Ana and Ben');
   });
   test('the answer counter ignores offline players so it can reach its total', () => {
     let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });

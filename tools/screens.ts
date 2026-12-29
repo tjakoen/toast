@@ -181,6 +181,7 @@ try {
   await phones[0]!.locator('button.vote.agree').click();
   await phones[1]!.locator('button.vote.agree').click();
   await phones[2]!.locator('button.vote.disagree').click();
+  for (const p of phones.slice(0, 3)) await p.locator('button.guess.agree').click();
   await waitText(host, '3 of 3 voted');
   await hostClick(host, 'Reveal result');
   await waitText(host, 'Agree');
@@ -205,6 +206,7 @@ try {
     await hostClick(host, 'Open voting');
     await Promise.all(phones.map((p) => p.locator('button.vote.agree').waitFor()));
     await Promise.all(phones.map((p) => p.locator('button.vote.agree').click()));
+    await Promise.all(phones.map((p) => p.locator('button.guess.agree').click()));
     await waitText(host, '3 of 3 voted');
     await hostClick(host, 'Reveal result');
     await waitText(host, 'Agree');

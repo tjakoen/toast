@@ -18,9 +18,9 @@
   .byline { color: var(--ink-muted); font-size: 14px; }
   .votes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .vote.form { margin: 0; }
-  .vote { width: 100%; font-size: 20px; padding: 20px 10px; background: var(--paper-2); color: var(--ink); }
-  .vote.agree.selected { background: var(--toast-matcha); color: var(--toast-wood-edge); border-color: var(--toast-wood-edge); }
-  .vote.disagree.selected { background: var(--toast-jam); color: var(--toast-wood-edge); }
+  .vote, .guess { width: 100%; font-size: 20px; padding: 20px 10px; background: var(--paper-2); color: var(--ink); }
+  .vote.agree.selected, .guess.agree.selected { background: var(--toast-matcha); color: var(--toast-wood-edge); border-color: var(--toast-wood-edge); }
+  .vote.disagree.selected, .guess.disagree.selected { background: var(--toast-jam); color: var(--toast-wood-edge); }
   .vote-status { font-weight: 600; }
   .points { font-size: 20px; color: var(--ink); }
   .your-score { color: var(--ink-muted); }

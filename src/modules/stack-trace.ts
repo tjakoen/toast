@@ -4,7 +4,7 @@
 import { drawIds, shuffleOptions } from '../deck.ts';
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
-import { addScores, finishToTown, markGameStart, ownValue, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
+import { addScores, finishToTown, markGameStart, ownValue, requireHost, requirePlaying, speedBonus, CHOICE_ANSWER_SECONDS, withDeadline } from '../helpers.ts';
 import type { Player, RoomState, StackTraceGame, StackTraceResult } from '../state-types.ts';
 import type { AdvanceExpect, ConfigureOptions, GameModule, GameOptions, PlayerAction } from '../game-module.ts';
 import { STACK_TRACE_PACK_LIST, stackTracePackById, stackTracePackByTitle, type StackQuestion } from '../stack-trace.ts';
@@ -70,6 +70,7 @@ export function scoreStackTrace(
   question: StackQuestion,
   answers: Record<string, number>,
   players: Record<string, Player>,
+  timing: { openedAt?: number; answeredAt?: Record<string, number> } = {},
 ): StackTraceResult {
   const counts = [0, 0, 0, 0];
   const correctIds: string[] = [];
@@ -79,7 +80,7 @@ export function scoreStackTrace(
     counts[choice] = counts[choice]! + 1;
     if (choice === question.answer) {
       correctIds.push(id);
-      points[id] = 100;
+      points[id] = 100 + speedBonus(timing.openedAt, ownValue(timing.answeredAt ?? {}, id), CHOICE_ANSWER_SECONDS['stack-trace']!);
     }
   }
   return { question, counts, correctIds, points };
@@ -96,11 +97,11 @@ function step(state: RoomState, now?: number): RoomState {
       }), now);
     }
     case 'prompt':
-      return withDeadline(set({ ...state, phase: 'answer' }, game), now);
+      return withDeadline(set({ ...state, phase: 'answer' }, { ...game, openedAt: now, answeredAt: {} }), now);
     case 'answer': {
       const question = game.question;
       if (!question) throw new RoomError('wrong-phase', 'There is no trace to score.');
-      const result = scoreStackTrace(question, game.answers, state.players);
+      const result = scoreStackTrace(question, game.answers, state.players, game);
       const scored = addScores(state, result.points);
       return withDeadline(set({ ...scored, phase: 'reveal' }, { ...game, result }), now);
     }
@@ -160,7 +161,14 @@ function act(state: RoomState, id: string, action: PlayerAction, _now: number | 
   if (!Number.isInteger(choice) || (choice as number) < 0 || (choice as number) > 3) {
     throw new RoomError('bad-vote', 'Pick one of the four answers.');
   }
-  return set(state, { ...game, answers: { ...game.answers, [id]: choice as number } });
+  // Repeating the same pick keeps the first time; changing it starts again from now.
+  const kept = ownValue(game.answers, id) === choice ? ownValue(game.answeredAt ?? {}, id) : undefined;
+  const at = kept ?? _now;
+  return set(state, {
+    ...game,
+    answers: { ...game.answers, [id]: choice as number },
+    answeredAt: at === undefined ? game.answeredAt : { ...game.answeredAt, [id]: at },
+  });
 }
 
 function allAnswered(state: RoomState): boolean {

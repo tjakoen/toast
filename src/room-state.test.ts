@@ -3,13 +3,18 @@ import { CHOICE_ANSWER_SECONDS } from './helpers.ts';
 import { CHRISTMAS_TAKES, HALLOWEEN_TAKES, HOT_TAKES } from './hot-takes.ts';
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
-import { advanceHotTakes, scoreHotTakes, startHotTakes, submitTake, voteHotTakes } from './test-games.ts';
+import { advanceHotTakes, scoreHotTakes, startHotTakes, submitTake, voteHotTakes as castVote } from './test-games.ts';
+import { actGame } from './room-state.ts';
 import { ELECTION_SECONDS, PHASE_SECONDS, THEMES, defaultThemeForDate, autoAdvance, autoReveal, closeElection, electionTally, electionWinner, handOver, kick, openElection, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, voteHost } from './room-state.ts';
 import { ESTIMATE_ROUND_RANGE, ROUND_RANGE, TRIVIA_ROUND_RANGE, advanceEstimate, advanceTrivia, answerTrivia, configureEstimate, configureHotTakes, configureTrivia, scoreEstimate, scoreTrivia, startEstimate, startTrivia, submitEstimate } from './test-games.ts';
 import { arenaState } from './fragments.ts';
 import type { RoomState } from './room-state.ts';
 import { ARENA, ITEM_SPOTS, ITEM_WAIT, JUMP_RISE, arenaMove, arenaOpen, arenaPunch, arenaUse, bodyOf, stunned } from './arena.ts';
 import { BLOCKS, MAX_STEP, PLAYABLE, TOWN_SECONDS, blocked, cleanAvatar, closeTown, emote, jumpTo, openTown, skipTown, walk } from './room-state.ts';
+
+/** A player's whole turn: the vote, and a guess that the room thinks the same. */
+const voteHotTakes: typeof castVote = (s, id, choice, expect) =>
+  actGame(castVote(s, id, choice, expect), id, { action: 'guess', choice, round: expect?.round, serial: expect?.serial }, undefined)!;
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -277,17 +282,19 @@ describe('Hot Takes scoring', () => {
   const take = { id: 't', text: 'x', authorId: 'ana' };
   const players = room('Ana', 'Ben', 'Carla', 'Dan').players;
 
-  test('majority voters get +100 and the brave minority gets +150', () => {
+  test('only a right guess about the room scores', () => {
     const r = scoreHotTakes('classic', take, { ana: 'agree', ben: 'agree', carla: 'agree', dan: 'disagree' }, players);
     expect([r.agree, r.disagree, r.votes]).toEqual([3, 1, 4]);
     expect(r.majority).toBe('agree');
-    expect(r.voterPoints).toEqual({ ana: 100, ben: 100, carla: 100, dan: 150 });
+    expect(r.voterPoints).toEqual({ ana: 0, ben: 0, carla: 0, dan: 0 });
+    const guessed = scoreHotTakes('classic', take, { ana: 'agree', ben: 'agree', carla: 'agree', dan: 'disagree' }, players, { ana: 'agree', ben: 'disagree', dan: 'agree' });
+    expect(guessed.voterPoints).toEqual({ ana: 100, ben: 0, carla: 0, dan: 100 });
     expect(r.authorPoints).toBe(0);
   });
-  test('a tie gives every voter +100', () => {
+  test('a dead even room pays no guess', () => {
     const r = scoreHotTakes('classic', take, { ana: 'agree', ben: 'agree', carla: 'disagree', dan: 'disagree' }, players);
     expect(r.majority).toBeNull();
-    expect(r.voterPoints).toEqual({ ana: 100, ben: 100, carla: 100, dan: 100 });
+    expect(r.voterPoints).toEqual({ ana: 0, ben: 0, carla: 0, dan: 0 });
   });
   test('no votes give nobody points', () => {
     const r = scoreHotTakes('classic', take, {}, players);
@@ -340,7 +347,7 @@ describe('Hot Takes scoring', () => {
     s = advanceHotTakes(s, HOST);
     expect(s.players.ana!.score).toBe(100);
     expect(s.players.ben!.score).toBe(100);
-    expect(s.players.carla!.score).toBe(150);
+    expect(s.players.carla!.score).toBe(0);
   });
 });
 
@@ -381,8 +388,8 @@ describe('Split Decision', () => {
     s = advanceHotTakes(s, HOST);
     expect(s.hotTakes!.result!.authorPoints).toBe(300);
     expect(s.players.ana!.score).toBe(300);
-    expect(s.players.ben!.score).toBe(100);
-    expect(s.players.carla!.score).toBe(100);
+    expect(s.players.ben!.score).toBe(0);
+    expect(s.players.carla!.score).toBe(0);
   });
   test('authors rotate round to round and take text is capped and escaped by the view', () => {
     let s = advanceHotTakes(splitRoom('Ana', 'Ben', 'Carla'), HOST);
@@ -1075,7 +1082,7 @@ describe('auto reveal when every eligible player has voted', () => {
     const revealed = autoReveal(s, 3000);
     expect(revealed.phase).toBe('reveal');
     expect(revealed.players.ana!.score).toBe(100);
-    expect(revealed.players.carla!.score).toBe(150);
+    expect(revealed.players.carla!.score).toBe(0);
     expect(revealed.phaseEndsAt).toBe(3000 + PHASE_SECONDS.reveal * 1000);
     const off = { ...s, autoReveal: false };
     expect(autoReveal(off, 3000)).toBe(off);

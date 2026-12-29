@@ -29,11 +29,11 @@
 }
 .oven-host .take { font-size: clamp(28px, 4vw, 50px); }
 .oven-host .stage { padding: clamp(18px, 3vw, 32px); gap: 14px; }
-.oven .vote { display: grid; gap: 6px; justify-items: center; min-height: 108px; }
-.oven .vote span { font-size: 1.6em; line-height: 1; }
-.oven .vote.agree { border: 3px solid var(--toast-matcha); }
-.oven .vote.disagree { border: 3px solid var(--toast-jam); }
-.oven .vote.selected { outline: 2px solid var(--ink); outline-offset: 2px; }
+.oven .vote, .oven .guess { display: grid; gap: 6px; justify-items: center; min-height: 108px; }
+.oven .vote span, .oven .guess span { font-size: 1.6em; line-height: 1; }
+.oven .vote.agree, .oven .guess.agree { border: 3px solid var(--toast-matcha); }
+.oven .vote.disagree, .oven .guess.disagree { border: 3px solid var(--toast-jam); }
+.oven .vote.selected, .oven .guess.selected { outline: 2px solid var(--ink); outline-offset: 2px; }
 .oven .leaderboard li { padding: .4em .65em; background: var(--panel); border-radius: 6px; }
 .oven .theme-form { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
 .oven .theme-form label { display: grid; gap: 4px; }

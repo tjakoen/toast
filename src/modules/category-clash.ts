@@ -104,6 +104,8 @@ function launch(state: RoomState, options: GameOptions): RoomState {
 }
 
 /** Score one clue. The fastest correct answer gets full value, other correct half; final wagers win or lose the wager. */
+const CLASH_FULL_VALUE_MS = 10_000;
+
 export function scoreCategoryClash(
   clue: CategoryClashClueState,
   answers: Record<string, CategoryClashAnswer>,
@@ -127,7 +129,9 @@ export function scoreCategoryClash(
   } else {
     for (const entry of entries) {
       if (!entry.correct) continue;
-      points[entry.id] = entry.id === fastestId ? clue.value : Math.ceil(clue.value / 2);
+      // Everyone right within ten seconds of the first right answer gets full value.
+      const first = entries.find((e) => e.id === fastestId)!.at;
+      points[entry.id] = entry.at - first <= CLASH_FULL_VALUE_MS ? clue.value : Math.ceil(clue.value / 2);
     }
   }
   return { clue, correctIds, fastestId, points, wagers, answers: { ...answers }, wagerRound };

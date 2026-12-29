@@ -324,8 +324,11 @@ describe('a whole game through the socket', () => {
       s = await stored();
       expect(s.phase).toBe('answer');
       await say(a, { t: 'act', action: 'vote', choice: 'agree', round: r, game: serial });
+      await say(a, { t: 'act', action: 'guess', choice: 'agree', round: r, game: serial });
       await say(b, { t: 'act', action: 'vote', choice: 'agree', round: r, game: serial });
+      await say(b, { t: 'act', action: 'guess', choice: 'agree', round: r, game: serial });
       await say(c, { t: 'act', action: 'vote', choice: 'disagree', round: r, game: serial });
+      await say(c, { t: 'act', action: 'guess', choice: 'disagree', round: r, game: serial });
       if (r === 1) {
         // The arena is open under the game: punches fly, and none of it touches the score.
         await say(a, { t: 'arena', x: 500, y: 300, f: 1 });
@@ -339,7 +342,7 @@ describe('a whole game through the socket', () => {
       expect(s.phase).toBe('reveal');
       if (r === 1) {
         expect(s.players.ana!.score).toBe(100);
-        expect(s.players.cy!.score).toBe(150);
+        expect(s.players.cy!.score).toBe(0);
       }
       await click();
       expect((await stored()).phase).toBe('score');
@@ -349,7 +352,7 @@ describe('a whole game through the socket', () => {
     expect(s.phase).toBe('town');
     expect(s.hotTakes).toBeNull();
     expect(s.players.ana!.score).toBe(500);
-    expect(s.players.cy!.score).toBe(750);
+    expect(s.players.cy!.score).toBe(0);
     expect(a.last('You are in as Ana')).toBeDefined();
   });
   test('a stale vote from an earlier game is refused', async () => {
@@ -392,6 +395,7 @@ describe('a burst of votes', () => {
     const watcher = h;
     const before = watcher.sent.length;
     for (const [i, p] of phones.entries()) await say(p, { t: 'act', action: 'vote', choice: i % 2 ? 'agree' : 'disagree', round: 1, game: serial });
+    for (const p of phones) await say(p, { t: 'act', action: 'guess', choice: 'agree', round: 1, game: serial });
     // Every vote is in the stored room straight away, and each voter already saw their own.
     expect(Object.keys((await stored()).hotTakes!.votes).length).toBe(12);
     expect(phones[3]!.last('You voted')).toBeDefined();
@@ -572,7 +576,7 @@ describe('a Trivia game through the socket', () => {
     await click();
     s = await stored();
     expect(s.phase).toBe('reveal');
-    expect(s.players.ana!.score).toBe(100);
+    expect(s.players.ana!.score).toBeGreaterThan(100); // right, and quick enough for a speed bonus;
     expect(s.players.ben!.score).toBe(0);
     expect(a.last('You got it!')).toBeDefined();
   });
@@ -647,6 +651,7 @@ describe('audit fixes in the room', () => {
     await room.webSocketClose(c as never);
     await say(h, { t: 'set_auto_reveal', on: true });
     await say(a, { t: 'act', action: 'vote', choice: 'agree', round: 1, game: serial });
+    await say(a, { t: 'act', action: 'guess', choice: 'agree', round: 1, game: serial });
     expect((await stored()).phase).toBe('answer');
     const before = a.sent.length;
     b.close(1000, 'bye');

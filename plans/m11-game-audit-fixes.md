@@ -70,7 +70,9 @@ Small fixes to things players see as broken come first. The two scoring steps wa
    least two default games; a room that plays more sees the oldest items again.
 4. **Keep the room moving (D) (done 2026-12-30).** Reveal when all voted is on by default and the answer
    clock is shorter for choice games (decision 0034).
-5. **Pay for playing well (F).** Needs the decision below. Also show the points gained this round.
+5. **Pay for playing well (F) (done 2026-12-30).** Hot Takes pays for guessing the room, the quizzes add a
+   speed bonus, Clash pays full value within ten seconds, and boards show the points gained (decision
+   0035).
 6. **Make the wager a gamble (G).** Needs the decision below.
 7. **Give the reveal a moment (H).** Host screen first: sounds for answers open, reveal, winner and the
    last five seconds, then a short build before the answer shows and score rows that move. Play the go and

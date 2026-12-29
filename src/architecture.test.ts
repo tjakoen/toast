@@ -241,7 +241,7 @@ describe('gameplay engine polish', () => {
     hot = advanceHotTakes(hot, HOST);
     for (let r = 1; r <= 3; r++) {
       hot = advanceHotTakes(hot, HOST);
-      for (const id of ['ana', 'ben', 'carla']) hot = actGame(hot, id, { action: 'vote', choice: 'agree', round: r, serial: hot.hotTakes!.serial }, 1000)!;
+      for (const id of ['ana', 'ben', 'carla']) for (const action of ['vote', 'guess']) hot = actGame(hot, id, { action, choice: 'agree', round: r, serial: hot.hotTakes!.serial }, 1000)!;
       hot = advanceHotTakes(hot, HOST);
       hot = advanceHotTakes(hot, HOST);
       hot = advanceHotTakes(hot, HOST);
@@ -324,6 +324,7 @@ describe('gameplay engine polish', () => {
       const players = id === 'hot-takes' ? ['ana', 'ben', 'carla']
         : id === 'category-clash' ? ['ana', 'ben', 'carla', 'dee'] : ['ana', 'ben'];
       for (const p of players) s = actGame(s, p, { ...action, round: 1, serial: activeSerial(s) }, 4000)!;
+      if (id === 'hot-takes') for (const p of players) s = actGame(s, p, { action: 'guess', choice: 'agree', round: 1, serial: activeSerial(s) }, 4000)!;
       const revealed = autoRevealForTest(s);
       expect(revealed.phase).toBe('reveal');
     }

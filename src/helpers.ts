@@ -11,6 +11,12 @@ export const PHASE_SECONDS = { prompt: 60, answer: 90, reveal: 30, score: 60 } a
 /** Picking one of a few options takes less time than typing an answer. A trace has to be read first. */
 export const CHOICE_ANSWER_SECONDS: Partial<Record<GameId, number>> = { 'hot-takes': 30, trivia: 30, 'stack-trace': 45 };
 
+/** Up to 50 points for a right answer, falling to nothing by the end of the answer clock. */
+export function speedBonus(openedAt: number | undefined, answeredAt: number | undefined, windowSeconds: number): number {
+  if (openedAt === undefined || answeredAt === undefined) return 0;
+  return Math.round(50 * Math.min(1, Math.max(0, 1 - (answeredAt - openedAt) / (windowSeconds * 1000))));
+}
+
 /** The clock for the phase this room is in, or undefined for a phase without one. */
 export function phaseSeconds(state: RoomState): number | undefined {
   if (state.phase === 'answer' && state.game) return CHOICE_ANSWER_SECONDS[state.game] ?? PHASE_SECONDS.answer;

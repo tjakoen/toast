@@ -105,12 +105,16 @@ function launch(state: RoomState, options: GameOptions): RoomState {
 
 /** Score one clue. The fastest correct answer gets full value, other correct half; final wagers win or lose the wager. */
 const CLASH_FULL_VALUE_MS = 10_000;
+/** The smallest final bet, and what a player who answers without betting has at stake. */
+export const MIN_BET = 100;
+export const betCap = (score: number): number => Math.max(MIN_BET, score);
 
 export function scoreCategoryClash(
   clue: CategoryClashClueState,
   answers: Record<string, CategoryClashAnswer>,
   players: Record<string, Player>,
   wagerRound: boolean,
+  bets: Record<string, number> = {},
 ): CategoryClashResult {
   const entries = Object.entries(answers)
     .filter(([id]) => Object.hasOwn(players, id))
@@ -121,10 +125,12 @@ export function scoreCategoryClash(
   const points: Record<string, number> = {};
   const wagers: Record<string, number> = {};
   if (wagerRound) {
-    for (const entry of entries) {
-      const wager = Number.isFinite(entry.wager) ? Math.max(0, entry.wager) : clue.value;
-      wagers[entry.id] = wager;
-      points[entry.id] = entry.correct ? wager : -Math.min(wager, Math.max(0, players[entry.id]?.score ?? 0));
+    // A placed bet counts even without an answer, or betting and staying quiet would be free.
+    const ids = new Set([...entries.map((e) => e.id), ...Object.keys(bets).filter((id) => Object.hasOwn(players, id))]);
+    for (const id of ids) {
+      const wager = ownValue(bets, id) ?? MIN_BET;
+      wagers[id] = wager;
+      points[id] = correctIds.includes(id) ? wager : -wager;
     }
   } else {
     for (const entry of entries) {
@@ -146,6 +152,7 @@ function step(state: RoomState, now?: number): RoomState {
         ...game,
         clue: clueForRound(packOf(game), game),
         answers: {},
+        bets: {},
         result: null,
       }), now);
     case 'prompt':
@@ -153,7 +160,7 @@ function step(state: RoomState, now?: number): RoomState {
     case 'answer': {
       if (!game.clue) throw new RoomError('wrong-phase', 'There is no clue to score.');
       const wagerRound = game.wagers && game.round === game.totalRounds;
-      const result = scoreCategoryClash(game.clue, game.answers, state.players, wagerRound);
+      const result = scoreCategoryClash(game.clue, game.answers, state.players, wagerRound, game.bets);
       const scored = addScores(state, result.points);
       return withDeadline(set({ ...scored, phase: 'reveal' }, { ...game, result }), now);
     }
@@ -167,6 +174,7 @@ function step(state: RoomState, now?: number): RoomState {
           round,
           clue: clueForRound(packOf(game), { ...game, round }),
           answers: {},
+          bets: {},
           result: null,
         }), now);
       }
@@ -207,9 +215,21 @@ function advance(state: RoomState, actor: { hostKey: string }, expect: AdvanceEx
 function act(state: RoomState, id: string, action: PlayerAction, now: number | undefined): RoomState {
   const game = get(state);
   if (state.game !== 'category-clash' || !game) throw new RoomError('no-game', 'No Category Clash game is running.');
-  if (action.action !== 'answer') throw new RoomError('wrong-phase', 'That is not an action in Category Clash.');
+  if (action.action !== 'answer' && action.action !== 'wager') throw new RoomError('wrong-phase', 'That is not an action in Category Clash.');
   if (action.round !== undefined && (action.round !== game.round || (action.serial !== undefined && action.serial !== game.serial))) {
     throw new RoomError('stale', 'That answer was for an earlier clue.');
+  }
+  if (action.action === 'wager') {
+    if (state.phase !== 'prompt' || !(game.wagers && game.round === game.totalRounds)) {
+      throw new RoomError('wrong-phase', 'Bets are only open before the final clue shows.');
+    }
+    requirePlaying(state, id);
+    const cap = betCap(playerOf(state, id)?.score ?? 0);
+    const raw = action.value === undefined || action.value === '' ? NaN : Number(action.value);
+    if (!Number.isInteger(raw) || raw < MIN_BET || raw > cap) {
+      throw new RoomError('bad-vote', `Bet a whole number from ${MIN_BET} to ${cap}.`);
+    }
+    return set(state, { ...game, bets: { ...game.bets, [id]: raw } });
   }
   if (state.phase !== 'answer') throw new RoomError('wrong-phase', 'Answers are not open right now.');
   requirePlaying(state, id);
@@ -217,17 +237,7 @@ function act(state: RoomState, id: string, action: PlayerAction, now: number | u
   if (!clue) throw new RoomError('wrong-phase', 'There is no clue open.');
   const text = String(action.text ?? '').trim().replace(/\s+/g, ' ').slice(0, MAX_CLASH_ANSWER);
   if (!text) throw new RoomError('bad-vote', 'Type an answer first.');
-  const wagerRound = game.wagers && game.round === game.totalRounds;
-  let wager = 0;
-  if (wagerRound) {
-    const cap = Math.max(500, playerOf(state, id)?.score ?? 0);
-    const raw = action.value === undefined || action.value === '' ? clue.value : Number(action.value);
-    if (!Number.isFinite(raw) || raw < 0 || raw > cap || !Number.isInteger(raw)) {
-      throw new RoomError('bad-vote', `Wager a whole number from 0 to ${cap}.`);
-    }
-    wager = raw;
-  }
-  return set(state, { ...game, answers: { ...game.answers, [id]: { text, at: now ?? 0, wager } } });
+  return set(state, { ...game, answers: { ...game.answers, [id]: { text, at: now ?? 0 } } });
 }
 
 function allAnswered(state: RoomState): boolean {

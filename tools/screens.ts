@@ -327,18 +327,24 @@ try {
   for (const [round, answers] of [[1, ['S3', 's3', 'wrong', 'Amazon S3']], [2, ['git switch -c', 'git checkout -b', 'nope', 'nope']], [3, ['404', '500', '404', 'nope']]] as const) {
     if (round > 1) {
       await hostClick(host, `Next clue (${round} of 3)`);
-      await waitText(host, 'Open answers');
-      await hostClick(host, 'Open answers');
+      if (round === 3) {
+        await waitText(host, 'have bet');
+        await snap(phones[0]!, '43-phone-clash-wager');
+        for (const p of phones) await p.locator('#stage .take-form button').click();
+        await waitText(host, '4 of 4 have bet');
+        await hostClick(host, 'Show the clue');
+      } else {
+        await waitText(host, 'Open answers');
+        await hostClick(host, 'Open answers');
+      }
     }
     await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
     for (const [i, p] of phones.entries()) {
       await p.locator('#stage input[name="text"]').fill(answers[i]!);
-      if (round === 3) await p.locator('#stage input[name="value"]').fill('100');
       await p.locator('#stage .clash-answer-form button').click();
     }
     await waitText(host, '4 of 4 answered');
     if (round === 1) await snap(host, '42-host-clash-answering');
-    if (round === 3) await snap(phones[0]!, '43-phone-clash-wager');
     await hostClick(host, 'Reveal answers');
     await waitText(host, 'Answer:');
     if (round === 3) {

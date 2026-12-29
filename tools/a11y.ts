@@ -123,8 +123,15 @@ try {
     await waitHost('Scores');
     if (round === 3) { await hostClick('Back to town'); await waitHost('Walk the town'); break; }
     await hostClick(`Next clue (${round + 1} of 3)`);
-    await waitHost('Open answers');
-    await hostClick('Open answers');
+    if (round + 1 === 3) {
+      await waitHost('have bet');
+      await audit(host, 'host Category Clash betting');
+      await audit(phones[0]!, 'phone Category Clash bet');
+      await hostClick('Show the clue');
+    } else {
+      await waitHost('Open answers');
+      await hostClick('Open answers');
+    }
     await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
     for (const p of phones) await p.locator('#stage input[name="text"]').fill('S3');
     for (const p of phones) await p.locator('#stage .clash-answer-form button').click();

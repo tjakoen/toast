@@ -88,20 +88,26 @@ try {
   for (let round = 1; round <= 3; round++) {
     if (round > 1) {
       await hostClick(host, `Next clue (${round} of 3)`);
-      await waitText(host, 'Open answers');
+      await waitText(host, round === 3 ? 'have bet' : 'Open answers');
     }
-    await hostClick(host, 'Open answers');
+    if (round === 3) {
+      check((await host.locator('#stage blockquote').count()) === 0, 'the final clue is hidden while players bet');
+      for (const phone of phones) {
+        await phone.locator('#stage input[name="value"]').fill('100');
+        await phone.locator('#stage .take-form button').click();
+      }
+      await waitText(host, '4 of 4 have bet');
+      await shot(phones[0]!, 'clash-phone-wager');
+      await hostClick(host, 'Show the clue');
+    } else {
+      await hostClick(host, 'Open answers');
+    }
     for (const [i, phone] of phones.entries()) {
       await phone.locator('#stage input[name="text"]').waitFor({ timeout: 30_000 });
       const answers = round === 1 ? ['S3', 's3', 'wrong', 'Amazon S3'] : round === 2 ? ['git switch -c', 'git checkout -b', 'nope', 'nope'] : ['404', '500', '404', 'nope'];
       await phone.locator('#stage input[name="text"]').fill(answers[i]!);
-      if (round === 3) {
-        await phone.locator('#stage input[name="value"]').waitFor();
-        await phone.locator('#stage input[name="value"]').fill('100');
-      }
       await phone.locator('#stage .clash-answer-form button').click();
     }
-    if (round === 3) await shot(phones[0]!, 'clash-phone-wager');
     await waitText(host, 'Answer:');
     check((await host.locator('.clash-results li').count()) === 4, `clue ${round} shows every submitted answer`);
     await phones[0]!.waitForFunction(() => (document.getElementById('stage')?.textContent ?? '').includes('You answered:'));

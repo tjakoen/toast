@@ -133,14 +133,18 @@ export function advanceCategoryClash(state: RoomState, actor: HostActor, expect?
   return categoryClashModule.advance(state, actor, expect, now) as RoomState;
 }
 
+export function betCategoryClash(state: RoomState, id: string, value: number): RoomState {
+  return categoryClashModule.act!(state, id, { action: 'wager', value }, undefined) as RoomState;
+}
+
 export function answerCategoryClash(
   state: RoomState,
   id: string,
   text: string,
-  expect?: { round: number; serial?: number; wager?: number },
+  expect?: { round: number; serial?: number },
   now?: number,
 ): RoomState {
-  return categoryClashModule.act!(state, id, { action: 'answer', text, value: expect?.wager, round: expect?.round, serial: expect?.serial }, now) as RoomState;
+  return categoryClashModule.act!(state, id, { action: 'answer', text, round: expect?.round, serial: expect?.serial }, now) as RoomState;
 }
 
 export { scoreCategoryClash, CATEGORY_CLASH_ROUND_RANGE, CATEGORY_CLASH_DEFAULT_ROUNDS };

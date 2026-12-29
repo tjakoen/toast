@@ -73,7 +73,8 @@ Small fixes to things players see as broken come first. The two scoring steps wa
 5. **Pay for playing well (F) (done 2026-12-30).** Hot Takes pays for guessing the room, the quizzes add a
    speed bonus, Clash pays full value within ten seconds, and boards show the points gained (decision
    0035).
-6. **Make the wager a gamble (G).** Needs the decision below.
+6. **Make the wager a gamble (G) (done 2026-12-30).** The final bet is placed before the clue shows,
+   from 100 up to the score, and is lost in full on a miss (decision 0036).
 7. **Give the reveal a moment (H).** Host screen first: sounds for answers open, reveal, winner and the
    last five seconds, then a short build before the answer shows and score rows that move. Play the go and
    win effects that sfx.js already defines. Say on the host screen that the shared tab needs sound on.

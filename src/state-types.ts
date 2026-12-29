@@ -173,8 +173,6 @@ export interface CategoryClashAnswer {
   text: string;
   /** Server timestamp of the latest submitted answer, used for the fastest-correct tie-break. */
   at: number;
-  /** Wager in points for the final clue when wagers are on. */
-  wager: number;
 }
 
 export interface CategoryClashResult {
@@ -191,6 +189,8 @@ export interface CategoryClashResult {
 }
 
 export interface CategoryClashGame {
+  /** Final-clue bets, taken before the clue shows. */
+  bets?: Record<string, number>;
   /** The categories on this game's board and the clue ids it plays, in order. */
   board?: string[];
   order?: string[];

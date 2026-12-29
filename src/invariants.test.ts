@@ -36,7 +36,8 @@ function check(s: RoomState) {
     expect(p.x).toBeLessThanOrEqual(WORLD.w);
     expect(p.y).toBeGreaterThanOrEqual(0);
     expect(p.y).toBeLessThanOrEqual(WORLD.h);
-    expect(Number.isFinite(p.score) && p.score >= 0).toBe(true);
+    // A lost final bet in Category Clash is the one way a score goes below zero.
+    expect(Number.isFinite(p.score)).toBe(true);
     expect(p.name.length).toBeGreaterThan(0);
     if (p.arena) {
       const a = p.arena;

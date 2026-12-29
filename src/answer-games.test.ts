@@ -4,7 +4,7 @@ import { STACK_TRACE_PACK_LIST } from './stack-trace.ts';
 import { gameStateOf } from './game-state.ts';
 import { hostStage, playerStage } from './fragments.ts';
 import { RoomError, createRoom, join, type CategoryClashGame, type RoomState, type StackTraceGame } from './room-state.ts';
-import { advanceCategoryClash, advanceStackTrace, answerCategoryClash, answerStackTrace, configureCategoryClash, configureStackTrace, startCategoryClash, startStackTrace } from './test-games.ts';
+import { advanceCategoryClash, advanceStackTrace, answerCategoryClash, betCategoryClash, answerStackTrace, configureCategoryClash, configureStackTrace, startCategoryClash, startStackTrace } from './test-games.ts';
 
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
@@ -62,9 +62,9 @@ describe('Category Clash rules', () => {
     s = advanceCategoryClash(s, HOST); // answer
     const game = gameStateOf<CategoryClashGame>(s, 'category-clash')!;
     const clue = game.clue!;
-    s = answerCategoryClash(s, 'ana', clue.answer, { round: 1, serial: game.serial, wager: 0 }, 1000);
-    s = answerCategoryClash(s, 'ben', ` ${clue.answer.toUpperCase()}! `, { round: 1, serial: game.serial, wager: 0 }, 11_500);
-    s = answerCategoryClash(s, 'cy', 'definitely wrong', { round: 1, serial: game.serial, wager: 0 }, 1100);
+    s = answerCategoryClash(s, 'ana', clue.answer, { round: 1, serial: game.serial }, 1000);
+    s = answerCategoryClash(s, 'ben', ` ${clue.answer.toUpperCase()}! `, { round: 1, serial: game.serial }, 11_500);
+    s = answerCategoryClash(s, 'cy', 'definitely wrong', { round: 1, serial: game.serial }, 1100);
     s = advanceCategoryClash(s, HOST);
     const result = gameStateOf<CategoryClashGame>(s, 'category-clash')!.result!;
     expect(result.correctIds).toEqual(['ana', 'ben']);
@@ -80,40 +80,34 @@ describe('Category Clash rules', () => {
     expect(playerStage(s, 'cy')).toContain('Not this time');
   });
 
-  test('the final clue wagers win on a correct answer and lose at most the score', () => {
+  test('the final bet is taken blind, wins or loses in full, and can push a score below zero', () => {
     let s = startCategoryClash(room('Ana', 'Ben', 'Cy', 'Dee'), HOST, { rounds: 3, wagers: true });
     s = advanceCategoryClash(s, HOST); // lobby -> prompt
-    for (let round = 1; round <= 3; round++) {
-      s = advanceCategoryClash(s, HOST); // prompt -> answer
-      const game = gameStateOf<CategoryClashGame>(s, 'category-clash')!;
-      const clue = game.clue!;
-      const wager = round === 3 ? 500 : 0;
-      s = answerCategoryClash(s, 'ana', round === 3 ? clue.answer : 'wrong', { round, serial: game.serial, wager }, 1000);
-      s = answerCategoryClash(s, 'ben', round === 3 ? 'wrong' : clue.answer, { round, serial: game.serial, wager: round === 3 ? 500 : 0 }, 1100);
-      s = answerCategoryClash(s, 'cy', round === 3 ? clue.answer : 'nope', { round, serial: game.serial, wager: 500 }, 1200);
-      if (round === 3) {
-        expect(() => answerCategoryClash(s, 'dee', clue.answer, { round, serial: game.serial, wager: 99999 }, 1300)).toThrow('Wager a whole number');
-      }
-      const benBeforeReveal = s.players.ben!.score;
-      s = advanceCategoryClash(s, HOST); // answer -> reveal
-      const result = gameStateOf<CategoryClashGame>(s, 'category-clash')!.result!;
-      if (round < 3) {
-        expect(result.wagerRound).toBe(false);
-        expect(result.points.ana).toBeUndefined();
-      } else {
-        expect(result.wagerRound).toBe(true);
-        expect(result.points.ana).toBe(500);
-        expect(result.points.ben).toBe(-Math.min(500, benBeforeReveal));
-      }
-      s = advanceCategoryClash(s, HOST); // reveal -> score
-      if (round < 3) s = advanceCategoryClash(s, HOST); // score -> next prompt
+    expect(() => betCategoryClash(s, 'ana', 100)).toThrow('before the final clue');
+    for (let round = 1; round <= 2; round++) {
+      for (let i = 0; i < 4; i++) s = advanceCategoryClash(s, HOST); // answer, reveal, score, next prompt
     }
-    expect(s.phase).toBe('score');
-    expect(s.players.ana!.score).toBeGreaterThan(0);
-    expect(s.players.ben!.score).toBe(0);
-    expect(s.players.cy!.score).toBeGreaterThanOrEqual(0);
-    expect(s.players.ana!.score).toBeGreaterThanOrEqual(0);
-    expect(s.players.ben!.score).toBeGreaterThanOrEqual(0);
+    let game = gameStateOf<CategoryClashGame>(s, 'category-clash')!;
+    const clue = game.clue!;
+    expect(hostStage(s)).not.toContain(clue.text);
+    expect(playerStage(s, 'ana')).not.toContain(clue.text);
+    expect(() => betCategoryClash(s, 'ana', 99)).toThrow('from 100 to 100');
+    expect(() => betCategoryClash(s, 'ana', 101)).toThrow('from 100 to 100');
+    s = { ...s, players: { ...s.players, ana: { ...s.players.ana!, score: 600 } } };
+    s = betCategoryClash(s, 'ana', 600);
+    s = betCategoryClash(s, 'ben', 100);
+    s = advanceCategoryClash(s, HOST); // prompt -> answer
+    expect(() => betCategoryClash(s, 'ana', 100)).toThrow('before the final clue');
+    game = gameStateOf<CategoryClashGame>(s, 'category-clash')!;
+    s = answerCategoryClash(s, 'ana', clue.answer, { round: 3, serial: game.serial }, 1000);
+    s = answerCategoryClash(s, 'cy', 'nope', { round: 3, serial: game.serial }, 1100); // no bet: 100 at stake
+    s = advanceCategoryClash(s, HOST); // answer -> reveal
+    const result = gameStateOf<CategoryClashGame>(s, 'category-clash')!.result!;
+    expect(result.points).toEqual({ ana: 600, cy: -100, ben: -100 }); // ben bet and never answered
+    expect(s.players.ana!.score).toBe(1200);
+    expect(s.players.ben!.score).toBe(-100);
+    expect(s.players.dee!.score).toBe(0);
+    expect(playerStage(s, 'ben')).toContain('You bet 100 and lost');
   });
 
   test('auto-advance finishes a game back in town and records a winner', () => {
@@ -122,10 +116,10 @@ describe('Category Clash rules', () => {
     for (let round = 1; round <= 3; round++) {
       s = advanceCategoryClash(s, HOST); // prompt -> answer
       const game = gameStateOf<CategoryClashGame>(s, 'category-clash')!;
-      s = answerCategoryClash(s, 'ana', game.clue!.answer, { round, serial: game.serial, wager: 0 }, 1000);
-      s = answerCategoryClash(s, 'ben', game.clue!.answer, { round, serial: game.serial, wager: 0 }, 11_500);
-      s = answerCategoryClash(s, 'cy', 'nope', { round, serial: game.serial, wager: 0 }, 1200);
-      s = answerCategoryClash(s, 'dee', 'nope', { round, serial: game.serial, wager: 0 }, 1300);
+      s = answerCategoryClash(s, 'ana', game.clue!.answer, { round, serial: game.serial }, 1000);
+      s = answerCategoryClash(s, 'ben', game.clue!.answer, { round, serial: game.serial }, 11_500);
+      s = answerCategoryClash(s, 'cy', 'nope', { round, serial: game.serial }, 1200);
+      s = answerCategoryClash(s, 'dee', 'nope', { round, serial: game.serial }, 1300);
       s = advanceCategoryClash(s, HOST); // answer -> reveal
       s = advanceCategoryClash(s, HOST); // reveal -> score
       s = advanceCategoryClash(s, HOST); // score -> next prompt or town

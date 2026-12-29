@@ -12,6 +12,7 @@ import { RINGS, THEMES, THEME_LABELS, type Player, type RoomState } from './stat
 import { phaseSeconds, playerOf } from './helpers.ts';
 import { PLAYABLE, electionTally, leader, tally } from './room-state.ts';
 import { VIEWS } from './views/index.ts';
+import { moduleOf } from './modules/index.ts';
 import {
   advanceForm, autoForm, chalkSetup, esc, fmtPoints, seatList, seatMascot, sessionPodium, winnerLine,
 } from './views/shared.ts';
@@ -184,7 +185,10 @@ export function hostStage(state: RoomState): string {
 export function playerStage(state: RoomState, pid: string | null): string {
   const me = pid ? playerOf(state, pid) : undefined;
   const info = roomInfoForState(state);
-  const open = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}" data-phase-total="${phaseTotal(state)}"${me ? ' data-joined="true"' : ''}>`;
+  const base = `<div id="stage" hx-swap-oob="true" class="stage" data-room-theme="${state.theme}" data-room-id="${esc(info.id)}" data-game="${state.game ?? ''}" data-phase-ends="${state.phaseEndsAt ?? ''}" data-phase-total="${phaseTotal(state)}"${me ? ' data-joined="true"' : ''}>`;
+  // A phone that still owes an answer says so, and the page folds its movement pad away.
+  const owed = !!me && !me.watching && !state.podiumOpen && (moduleOf(state)?.owes?.(state, me.id) ?? false);
+  const open = owed ? base.replace('class="stage"', 'class="stage" data-owes') : base;
   if (!pid || !me) {
     return `${open}<p class="muted">Join the room with your name to play.</p></div>`;
   }

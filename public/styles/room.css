@@ -98,6 +98,9 @@ body.has-arena .stage .eyebrow { color: var(--chalk-dim); }
    the wall instead of sitting under the page, and only its on-screen pad takes a touch. */
 body.has-arena #arena { pointer-events: none; }
 body.has-arena #arena .pad { pointer-events: auto; }
+/* While a phone owes an answer the question has the screen to itself; the pad returns once it is in. */
+body[data-role="play"]:has(#stage[data-owes]) #arena .pad { display: none; }
+@media (max-width: 600px) { body[data-role="play"] #arena .hint { display: none; } }
 body.has-arena main {
   height: 100vh;
   height: 100dvh;

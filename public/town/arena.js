@@ -90,6 +90,17 @@ if (mount) {
     b.addEventListener('pointerleave', up);
   }
 
+  // A button that folds away while held never reports its release, so let go of everything then.
+  let owed = false;
+  document.addEventListener('htmx:oobAfterSwap', () => {
+    const now = !!document.querySelector('#stage[data-owes]');
+    if (now && !owed && role === 'play') {
+      me.keys.clear();
+      for (const b of mount.querySelectorAll('.pad button.on')) b.classList.remove('on');
+    }
+    owed = now;
+  });
+
   // Full screen board: the host can fill the whole screen with the board, for a big room or a projector.
   if (role !== 'play') {
     const fs = document.createElement('button');

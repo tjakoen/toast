@@ -269,6 +269,15 @@ function act(state: RoomState, id: string, action: PlayerAction, now: number | u
   throw new RoomError('wrong-phase', 'That is not an action in Hot Takes.');
 }
 
+/** Whether this player still has something to send, so their phone can quieten everything else. */
+function owes(state: RoomState, id: string): boolean {
+  const game = get(state);
+  if (!game) return false;
+  if (state.phase === 'prompt') return game.mode === 'split' && game.authorId === id;
+  if (state.phase !== 'answer' || (game.mode === 'split' && game.authorId === id)) return false;
+  return ownValue(game.votes, id) === undefined || ownValue(game.guesses ?? {}, id) === undefined;
+}
+
 function allAnswered(state: RoomState): boolean {
   if (state.phase !== 'answer') return false;
   const game = get(state);
@@ -304,7 +313,7 @@ export const hotTakesModule: GameModule<HotTakesGame> = {
   advance,
   step,
   act,
-  allAnswered,
+  allAnswered, owes,
   skip: advance,
 };
 

@@ -159,6 +159,12 @@ function act(state: RoomState, id: string, action: PlayerAction, _now: number | 
   return set(state, { ...game, guesses: { ...game.guesses, [id]: value } });
 }
 
+/** Whether this player still has something to send, so their phone can quieten everything else. */
+function owes(state: RoomState, id: string): boolean {
+  const game = get(state);
+  return state.phase === 'answer' && !!game && ownValue(game.guesses, id) === undefined;
+}
+
 function allAnswered(state: RoomState): boolean {
   if (state.phase !== 'answer') return false;
   const game = get(state);
@@ -183,7 +189,7 @@ export const estimateModule: GameModule<EstimateGame> = {
     return launch(state, options);
   },
   launch,
-  configure, advance, step, act, allAnswered,
+  configure, advance, step, act, allAnswered, owes,
 };
 
 export { get as estimateGameOf, step as stepEstimate, resolvePack as resolveEstimatePack };

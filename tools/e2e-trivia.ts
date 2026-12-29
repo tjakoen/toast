@@ -67,7 +67,7 @@ try {
 
   const phones: Page[] = [];
   for (const name of names) {
-    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+    const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
     page.setDefaultTimeout(150_000);
     watch(page, name);
     await page.goto(`${BASE}/play.html?code=${code}`, { waitUntil: 'load' });
@@ -115,6 +115,7 @@ try {
     await hostClick(host, 'Open answers');
     for (const phone of phones) {
       await phone.locator('button.answer-choice').first().waitFor({ timeout: 60_000 });
+      if (round === 1) check(await phone.locator('#arena .pad').first().isHidden(), 'the movement pad folds away while the phone owes an answer');
       await phone.locator('button.answer-choice').first().click();
     }
     if (round === 1) {
@@ -124,6 +125,7 @@ try {
     }
     await host.locator('#stage .trivia-answers li.correct').waitFor({ timeout: 60_000 });
     for (const phone of phones) await waitText(phone, 'Correct answer:');
+    if (round === 1) check(await phones[0]!.locator('#arena .pad').first().isVisible(), 'the pad comes back once the answer is in');
     if (round === 1) check(true, 'the reveal marks the correct option on the host and phones');
     await hostClick(host, 'Show scores');
     await waitText(host, 'Scores');

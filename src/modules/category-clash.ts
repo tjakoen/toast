@@ -240,6 +240,14 @@ function act(state: RoomState, id: string, action: PlayerAction, now: number | u
   return set(state, { ...game, answers: { ...game.answers, [id]: { text, at: now ?? 0 } } });
 }
 
+/** Whether this player still has something to send, so their phone can quieten everything else. */
+function owes(state: RoomState, id: string): boolean {
+  const game = get(state);
+  if (!game) return false;
+  if (state.phase === 'prompt') return game.wagers && game.round === game.totalRounds && ownValue(game.bets ?? {}, id) === undefined;
+  return state.phase === 'answer' && ownValue(game.answers, id) === undefined;
+}
+
 function allAnswered(state: RoomState): boolean {
   if (state.phase !== 'answer') return false;
   const game = get(state);
@@ -264,7 +272,7 @@ export const categoryClashModule: GameModule<CategoryClashGame> = {
     return launch(state, options);
   },
   launch,
-  configure, advance, step, act, allAnswered,
+  configure, advance, step, act, allAnswered, owes,
 };
 
 export { get as categoryClashGameOf, step as stepCategoryClash, resolvePack as resolveCategoryClashPack };

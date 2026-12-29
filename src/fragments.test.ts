@@ -650,3 +650,14 @@ test('a seat mascot draws the player\u2019s own toast and hat, placed on the hea
   expect(seatMascot('christmas', 'toast-jam')).not.toContain('seat-hat');
   expect(seatMascot('christmas', 'toast-butter.witch')).toContain('seat-hat-witch');
 });
+
+test('a phone that owes an answer says so until it has sent it', () => {
+  let s = startHotTakes(hotTakesRoom('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+  expect(playerStage(s, 'ana')).not.toContain('data-owes');
+  s = advanceHotTakes(advanceHotTakes(s, HOST), HOST);
+  expect(playerStage(s, 'ana')).toContain('data-owes');
+  expect(hostStage(s)).not.toContain('data-owes');
+  s = voteHotTakes(s, 'ana', 'agree'); // vote and guess
+  expect(playerStage(s, 'ana')).not.toContain('data-owes');
+  expect(playerStage(s, 'ben')).toContain('data-owes');
+});

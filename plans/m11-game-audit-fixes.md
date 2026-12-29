@@ -81,8 +81,9 @@ Small fixes to things players see as broken come first. The two scoring steps wa
 8. **Make the shared screen readable (I, J, L) (done 2026-12-30).** The host camera closes in between
    votes, names and vote labels read, Clash gives answering and the reveal the whole board, errors have
    their own slot and the code card is clear of the clock and the board (decision 0037).
-9. **Quiet the arena while a phone owes an answer (K).** Collapse the pad during answering, bring it back
-   between rounds, and drop the keyboard hint on phones.
+9. **Quiet the arena while a phone owes an answer (K) (done 2026-12-30).** The pad folds away while a
+   phone still has a vote, guess, answer or bet to send, and returns once it is in. Narrow screens drop
+   the keyboard hint.
 10. **Measure the town on a quiet machine and a real phone (M).** Optimise only if the median frame is over
     16.7 ms there.
 

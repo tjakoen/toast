@@ -171,6 +171,12 @@ function act(state: RoomState, id: string, action: PlayerAction, _now: number | 
   });
 }
 
+/** Whether this player still has something to send, so their phone can quieten everything else. */
+function owes(state: RoomState, id: string): boolean {
+  const game = get(state);
+  return state.phase === 'answer' && !!game && ownValue(game.answers, id) === undefined;
+}
+
 function allAnswered(state: RoomState): boolean {
   if (state.phase !== 'answer') return false;
   const game = get(state);
@@ -195,7 +201,7 @@ export const stackTraceModule: GameModule<StackTraceGame> = {
     return launch(state, options);
   },
   launch,
-  configure, advance, step, act, allAnswered,
+  configure, advance, step, act, allAnswered, owes,
 };
 
 export { get as stackTraceGameOf, step as stepStackTrace, resolvePack as resolveStackTracePack };

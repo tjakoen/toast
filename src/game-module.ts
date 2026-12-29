@@ -66,6 +66,8 @@ export interface GameModule<G = unknown> {
   act?(state: RoomState, id: string, action: PlayerAction, now: number | undefined): RoomState;
   /** Whether every online eligible player has answered the current answer phase. */
   allAnswered?(state: RoomState): boolean;
+  /** Whether this player still has something to send; their phone quietens the arena meanwhile. */
+  owes?(state: RoomState, id: string): boolean;
   /** Host skips a phase or player in a way the plain advance does not cover. */
   skip?(state: RoomState, actor: HostActor, expect: AdvanceExpect | undefined, now: number | undefined): RoomState;
 }

@@ -51,6 +51,7 @@ bun run town       # regenerate public/town (prototype pages and the live town-s
 bun run art:seasonal # recut seasonal town sheets into public/art
 bun run e2e:town  # host plus 2 phones play the whole town loop: walk, vote, game, back to town
 bun run e2e:handover # the host screen closes and the phones elect a new host
+bun run e2e:labels # no two vote labels overlap on the host town at three screen sizes
 bun run e2e:answer-games # host plus phones play the answer-style games
 bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 ```

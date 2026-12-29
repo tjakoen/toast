@@ -23,6 +23,7 @@
     "e2e:counter": "bun run tools/e2e-counter.ts",
     "e2e:game": "bun run tools/e2e-game.ts",
     "e2e:town": "bun run tools/e2e-town.ts",
+    "e2e:labels": "bun run tools/e2e-labels.ts",
     "test:integration": "bun test tests/integration",
     "playtest": "bun run tools/playtest.ts",
     "games:doc": "bun run tools/games-doc.ts",

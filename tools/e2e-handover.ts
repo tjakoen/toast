@@ -83,12 +83,16 @@ try {
   check((await ana.locator('#host-vote .tm-card h2').textContent())?.trim() === 'The host left', 'phones get the host-vote modal when the host screen leaves');
   check(await modalFits(ana, '#host-vote'), 'the host-vote modal fits a phone screen');
   await shot(ana, 'host-vote');
+  // A dialog ignores taps for its first moments (modal-guard.js), so a tap meant for the card it replaced cannot vote.
+  await ana.waitForTimeout(800);
   await ana.locator('#host-vote button.tm-row', { hasText: 'Ben' }).click();
+  await ben.waitForTimeout(800);
   await ben.locator('#host-vote button.tm-row', { hasText: 'Ben' }).click();
   await ben.locator('#host-promo').waitFor({ state: 'visible', timeout: 10_000 });
   check((await ben.locator('#host-promo .tm-card h2').textContent())?.trim() === 'You are the new host', 'the elected phone gets the new-host promo');
   check(await modalFits(ben, '#host-promo'), 'the new-host promo fits a phone screen');
   await shot(ben, 'host-promo');
+  await ben.waitForTimeout(800);
   await ben.locator('#host-promo [data-dismiss]').click();
   await ben.locator('#host-promo').waitFor({ state: 'hidden' });
   check(true, 'Not now dismisses the promo');

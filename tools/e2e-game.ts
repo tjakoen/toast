@@ -159,7 +159,7 @@ try {
   await phones[0]!.evaluate(() => {
     const form = document.createElement('form');
     form.setAttribute('ws-send', '');
-    form.innerHTML = '<input type="hidden" name="t" value="vote"><input type="hidden" name="round" value="1"><input type="hidden" name="game" value="1"><input type="hidden" name="choice" value="agree">';
+    form.innerHTML = '<input type="hidden" name="t" value="act"><input type="hidden" name="action" value="vote"><input type="hidden" name="round" value="1"><input type="hidden" name="game" value="1"><input type="hidden" name="choice" value="agree">';
     document.getElementById('room')!.appendChild(form);
     (window as unknown as { htmx: { process: (el: Element) => void } }).htmx.process(form);
     form.requestSubmit();

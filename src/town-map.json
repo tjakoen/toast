@@ -98,7 +98,7 @@
       "ry": 60,
       "title": "Bad Answers",
       "labelDx": 30,
-      "labelDy": 16
+      "labelDy": -4
     },
     {
       "game": "who-broke-prod",
@@ -109,7 +109,7 @@
       "ry": 60,
       "title": "Who Broke Prod",
       "labelDx": 70,
-      "labelDy": 14
+      "labelDy": 26
     },
     {
       "game": "estimate-it",

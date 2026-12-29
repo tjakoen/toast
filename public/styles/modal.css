@@ -4,7 +4,7 @@
    A new panel adds class tm on its root and tm-card inside, and never restyles them. */
 .tm, body.customizing #joins {
   position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; box-sizing: border-box; padding: 16px;
-  background: rgb(40 24 12 / 0.6); pointer-events: auto; animation: tm-in 0.2s;
+  background: var(--modal-scrim, rgb(40 24 12 / 0.6)); pointer-events: auto; animation: tm-in 0.2s;
 }
 .tm[hidden] { display: none; }
 .tm-card, body.customizing #join-form {
@@ -68,7 +68,7 @@ body.customizing #host-away { display: none; }
   border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px; box-shadow: none;
   padding: 11px 14px; transform: none;
 }
-.tm button.tm-row:hover { background: #FFFBEF; transform: none; }
+.tm button.tm-row:hover { background: var(--plaque-hover, #FFFBEF); transform: none; }
 .tm button.tm-row.picked { background: var(--leaf-pale); }
 .tm button.tm-row small { color: var(--wood-mid); font-size: 14px; }
 .tm button.tm-primary {
@@ -77,11 +77,11 @@ body.customizing #host-away { display: none; }
   border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px;
   box-shadow: 0 3px 0 var(--toast-wood-edge, #3E2414); transform: none;
 }
-.tm button.tm-primary:hover { background: #9AD27A; transform: none; }
+.tm button.tm-primary:hover { background: var(--btn-green-hover, #9AD27A); transform: none; }
 .tm button.tm-secondary {
   background: var(--toast-trim, #D9B25C); color: var(--wood-ink-deep);
   font: 400 17px Redaction, Georgia, serif; font-weight: 400;
   border: 2px solid var(--toast-wood-edge, #3E2414); border-radius: 12px;
   box-shadow: none; transform: none;
 }
-.tm button.tm-secondary:hover { background: #E5C777; transform: none; }
+.tm button.tm-secondary:hover { background: var(--brass-hover, #E5C777); transform: none; }

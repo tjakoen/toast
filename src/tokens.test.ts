@@ -24,7 +24,7 @@ const CEILING: Record<string, number> = {
   'public/styles/room.css': 30,
   'public/styles/room-kit.css': 41,
   'public/styles/bakery.css': 2,
-  'public/styles/modal.css': 4,
+  'public/styles/modal.css': 0,
   'public/styles/play-page.css': 1,
   'public/styles/host-page.css': 0,
   'public/styles/toast.css': 0,

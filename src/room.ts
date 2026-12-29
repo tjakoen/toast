@@ -7,6 +7,7 @@ import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdat
 import { EMOTES, GAMES, RINGS, THEMES, type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme } from './state-types.ts';
 import { HOST_GRACE_MS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk } from './room-state.ts';
 import { MAX_FRAME_BYTES, MAX_SOCKETS, frameBytes, take, type Bucket } from './limits.ts';
+import { VALID_HOST_KEY } from './helpers.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
 export interface Env {
@@ -59,7 +60,6 @@ const IMMEDIATE_FANOUT = 16;
 type SavePush = 'all' | 'join' | 'host';
 /** A repeated identical error on one socket is not sent again inside this window. */
 const ERROR_REPEAT_MS = 2000;
-const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 const PHASES: readonly Phase[] = ['town', 'lobby', 'prompt', 'answer', 'reveal', 'score'];
 
 function attachment(ws: WebSocket): Attachment {
@@ -184,24 +184,6 @@ function parse(raw: string): Msg {
   if (m.t === 'podium_open') return { t: 'podium_open' };
   if (m.t === 'podium_close') return { t: 'podium_close' };
   if (m.t === 'reset_session') return { t: 'reset_session' };
-  // Older message names still parse into the same generic envelope for existing clients/tests.
-  if (m.t === 'start_hot_takes' && (m.mode === 'classic' || m.mode === 'split')) {
-    const game = wholeNumber(m.game);
-    if (game !== null) return { t: 'start_game', id: 'hot-takes', game, options: { mode: m.mode } };
-  }
-  if (m.t === 'start_trivia' || m.t === 'start_estimate') {
-    const game = wholeNumber(m.game);
-    if (game !== null) return { t: 'start_game', id: m.t === 'start_trivia' ? 'trivia' : 'estimate-it', game, options: {} };
-  }
-  if (m.t === 'set_game') {
-    const mode = m.mode === 'classic' || m.mode === 'split' ? m.mode : undefined;
-    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
-    if (rounds !== null) return { t: 'configure_game', id: 'hot-takes', options: { mode, rounds } };
-  }
-  if (m.t === 'set_trivia' || m.t === 'set_estimate') {
-    const rounds = m.rounds === undefined || m.rounds === '' ? undefined : wholeNumber(m.rounds);
-    if (rounds !== null) return { t: 'configure_game', id: m.t === 'set_trivia' ? 'trivia' : 'estimate-it', options: { rounds } };
-  }
   if (m.t === 'set_auto') {
     const raw = m.on;
     const on = raw === true || raw === '1' || raw === 'on' ? true : raw === false || raw === '0' || raw === 'off' ? false : null;
@@ -216,23 +198,6 @@ function parse(raw: string): Msg {
     const round = wholeNumber(m.round);
     const serial = wholeNumber(m.game);
     if (round !== null && serial !== null) return { t: 'advance', phase: m.phase as Phase, round, serial };
-  }
-  if (m.t === 'submit_take' && typeof m.text === 'string') {
-    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (round !== null && serial !== null) return { t: 'act', action: { action: 'take', text: m.text, round, serial } };
-  }
-  if (m.t === 'vote' && (m.choice === 'agree' || m.choice === 'disagree')) {
-    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (round !== null && serial !== null) return { t: 'act', action: { action: 'vote', choice: m.choice, round, serial } };
-  }
-  if (m.t === 'trivia_answer') {
-    const choice = wholeNumber(m.choice), round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (choice !== null && round !== null && serial !== null) return { t: 'act', action: { action: 'answer', choice, round, serial } };
-  }
-  if (m.t === 'estimate_submit') {
-    const value = typeof m.value === 'number' ? m.value : typeof m.value === 'string' && m.value.trim() !== '' ? Number(m.value) : NaN;
-    const round = wholeNumber(m.round), serial = wholeNumber(m.game);
-    if (Number.isFinite(value) && round !== null && serial !== null) return { t: 'act', action: { action: 'estimate', value, round, serial } };
   }
   throw new Error(`Unknown message: ${raw.slice(0, 80)}`);
 }
@@ -256,11 +221,11 @@ export class RoomDO extends DurableObject<Env> {
     return this.state;
   }
 
-  private async load(code: string): Promise<RoomState> {
+  /** The room as stored. A live socket exists only for a room that was created, so a missing one is a bug, never a reason to invent an empty room. */
+  private async load(): Promise<RoomState> {
     const state = await this.existing();
-    if (state) return state;
-    this.state = createRoom(code);
-    return this.state;
+    if (!state) throw new RoomError('stale', 'This room is gone. Start a new one.');
+    return state;
   }
 
   /** Is a proven host screen connected? Anything other than the closing socket counts. */
@@ -412,7 +377,6 @@ export class RoomDO extends DurableObject<Env> {
   /** What each screen was last sent in a soft update, so an unchanged view is not sent again. */
   private lastSent = new WeakMap<WebSocket, string>();
   /** When each screen last got an error, so a noisy client cannot flood itself. */
-  private lastError = new WeakMap<WebSocket, number>();
   private lastErrorText = new WeakMap<WebSocket, { text: string; at: number }>();
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private flushing = false;
@@ -599,7 +563,7 @@ export class RoomDO extends DurableObject<Env> {
       }
       return;
     }
-    const s = await this.load('');
+    const s = await this.load();
     try {
       const msg = parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
       if (msg.t === 'claim_host') {
@@ -709,7 +673,6 @@ export class RoomDO extends DurableObject<Env> {
       // A different explanation always reaches the player; the same one is collapsed for two seconds.
       const repeat = prev?.text === text && at - prev.at < ERROR_REPEAT_MS;
       if (!repeat) {
-        this.lastError.set(ws, at);
         this.lastErrorText.set(ws, { text, at });
         ws.send(errorUpdate(text));
       }

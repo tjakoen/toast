@@ -11,9 +11,10 @@ TOAST is a free, open source party game platform for remote teams, deployed on C
 host shares a screen, players use phones, there is no player cap. Between games everyone walks
 around Toast Town and votes by standing in a building's circle.
 
-Dependency direction runs one way: state-types.ts (ids, constants and state shapes, a leaf) is
+Dependency direction runs one way: state-types.ts (ids, constants and state shapes; it reads town-map.json and takes
+the three module state types from trivia.ts, estimate.ts and stack-trace.ts, and nothing else) is
 imported by helpers.ts, the game modules and the views; room-state.ts (pure rules) is imported by
-fragments.ts (HTML) and room.ts (the Durable Object); worker.ts only routes. Nothing imports
+fragments.ts (HTML) and room.ts (the Durable Object); worker.ts routes, mints room codes and host keys, draws the join QR and rate limits room creation, and holds no game rules. Nothing imports
 upward, and src/imports.test.ts fails on any import cycle. The look is
 GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.
 
@@ -49,6 +50,8 @@ bun run plans      # proof check, lints the plans
 bun run town       # regenerate public/town (prototype pages and the live town-scene) from tools/town
 bun run art:seasonal # recut seasonal town sheets into public/art
 bun run e2e:town  # host plus 2 phones play the whole town loop: walk, vote, game, back to town
+bun run e2e:handover # the host screen closes and the phones elect a new host
+bun run e2e:answer-games # host plus phones play the answer-style games
 bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 ```
 
@@ -59,11 +62,15 @@ bun run art:check -- new.png --kind building --ref assets/art/sheets/*.webp
 - **Rules live in room-state.ts, pure and tested.** The Durable Object stores and broadcasts; it
   never decides.
 - **The browser holds no game state.** The room pushes HTML fragments with hx-swap-oob. Script on
-  the client only for the town (camera, people, input), the arena under a game, Sketchy and Coding Race. A phone walks its
+  the client only for the town (camera, people, input) and the arena under a game. Sketchy and Coding Race are planned and do not run yet. A phone walks its
   own toast ahead of the room and the room corrects it.
 - **Tokens only.** Pages read GRAIN and toast.css tokens; re-skin by overriding tokens. Colour literals
   outside token files are counted per file by src/tokens.test.ts, whose ceilings may only go down;
   new colours get a token in public/styles/toast.css.
+- **A room code is the only secret, and that is a choice.** Anyone with the code can join. The host seat is protected
+  by the host key (kept in the host browser's localStorage, so do not host from a shared computer), by the rule that a
+  seat which joined while no host was connected cannot vote in a host election, and by per-socket message, frame and
+  socket caps in src/limits.ts.
 - **Contracts fail loudly.** A bad request throws RoomError with words a player can read.
 - **Definition of done** = code + tests + docs synced + check and test green + a decision record
   in design/decisions when a decision was made. All of them.

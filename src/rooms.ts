@@ -54,6 +54,3 @@ export const DEFAULT_ITEM_SPOTS: readonly { id: string; x: number; y: number }[]
     { id: 'd', x: 285, y: 84 }, { id: 'e', x: 885, y: 84 },
   ];
 
-export function stationsOf(scene: Scene): readonly Station[] {
-  return scene.stations;
-}

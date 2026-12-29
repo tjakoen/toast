@@ -270,7 +270,7 @@ try {
   await host.evaluate(() => {
     const form = document.createElement('form');
     form.setAttribute('ws-send', '');
-    form.innerHTML = '<input type="hidden" name="t" value="start_hot_takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">';
+    form.innerHTML = '<input type="hidden" name="t" value="start_game"><input type="hidden" name="id" value="hot-takes"><input type="hidden" name="mode" value="classic"><input type="hidden" name="game" value="0">';
     document.getElementById('room')!.appendChild(form);
     (window as unknown as { htmx: { process: (el: Element) => void } }).htmx.process(form);
     form.requestSubmit();

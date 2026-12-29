@@ -22,7 +22,7 @@ Five games are playable end to end in one room: **Hot Takes** (including Split D
 **Category Clash**, **Trivia**, **Estimate It** and **Name That Stack Trace**, each in a painted
 room. Between games, Toast Town has five seasonal looks, eleven toast bases and eight pickable
 hats, and all five games run locally with the host screen and phones passing the browser e2e
-suites. The remaining eleven games and release work are tracked in [PLAN.md](PLAN.md) and the
+suites. The remaining eleven games show on the town map as "soon" buildings and are not playable yet. Those and release work are tracked in [PLAN.md](PLAN.md) and the
 plans folder.
 
 ## The games

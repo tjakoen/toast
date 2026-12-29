@@ -190,7 +190,7 @@ describe('players', () => {
     await say(ws, { t: 'nonsense' });
     // A burst of bad messages gets one error, not one each, so a noisy client cannot flood itself.
     const before = ws.sent.length;
-    for (let i = 0; i < 20; i++) await say(ws, { t: 'vote', choice: 'maybe', round: 1, game: 1 });
+    for (let i = 0; i < 20; i++) await say(ws, { t: 'act', action: 'vote', choice: 'maybe', round: 1, game: 1 });
     expect(ws.sent.length - before).toBeLessThanOrEqual(1);
     await sleep(450);
     await say(ws, { t: 'nonsense' });
@@ -306,7 +306,7 @@ describe('a whole game through the socket', () => {
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
     const c = await player('Cy', 'cy');
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
     let s = await stored();
     expect(s.phase).toBe('lobby');
     const serial = s.hotTakes!.serial;
@@ -323,9 +323,9 @@ describe('a whole game through the socket', () => {
       await click();
       s = await stored();
       expect(s.phase).toBe('answer');
-      await say(a, { t: 'vote', choice: 'agree', round: r, game: serial });
-      await say(b, { t: 'vote', choice: 'agree', round: r, game: serial });
-      await say(c, { t: 'vote', choice: 'disagree', round: r, game: serial });
+      await say(a, { t: 'act', action: 'vote', choice: 'agree', round: r, game: serial });
+      await say(b, { t: 'act', action: 'vote', choice: 'agree', round: r, game: serial });
+      await say(c, { t: 'act', action: 'vote', choice: 'disagree', round: r, game: serial });
       if (r === 1) {
         // The arena is open under the game: punches fly, and none of it touches the score.
         await say(a, { t: 'arena', x: 500, y: 300, f: 1 });
@@ -357,8 +357,8 @@ describe('a whole game through the socket', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     await player('Ben', 'ben');
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
-    await say(a, { t: 'vote', choice: 'agree', round: 1, game: 99 });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
+    await say(a, { t: 'act', action: 'vote', choice: 'agree', round: 1, game: 99 });
     expect(a.last('toast-error')).toBeDefined();
   });
 });
@@ -369,13 +369,13 @@ describe('the board settings', () => {
     const a = await player('Ana', 'ana');
     await player('Ben', 'ben');
     await player('Cy', 'cy');
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
-    await say(h, { t: 'set_game', mode: 'split', rounds: '8' });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'configure_game', id: 'hot-takes', mode: 'split', rounds: '8' });
     const s = await stored();
     expect(s.hotTakes!.mode).toBe('split');
     expect(s.hotTakes!.totalRounds).toBe(8);
     expect(h.last('<option value="split" selected>')).toBeDefined();
-    await say(a, { t: 'set_game', rounds: 4 });
+    await say(a, { t: 'configure_game', id: 'hot-takes', rounds: 4 });
     expect((await stored()).hotTakes!.totalRounds).toBe(8);
   });
 });
@@ -385,13 +385,13 @@ describe('a burst of votes', () => {
     const h = await host();
     const phones: FakeSocket[] = [];
     for (let i = 0; i < 12; i++) phones.push(await player(`P${i}`, `p${i}`));
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
     const click = async () => { const s = await stored(); await say(h, { t: 'advance', phase: s.phase, round: s.hotTakes!.round, game: s.hotTakes!.serial }); };
     await click(); await click();
     const serial = (await stored()).hotTakes!.serial;
     const watcher = h;
     const before = watcher.sent.length;
-    for (const [i, p] of phones.entries()) await say(p, { t: 'vote', choice: i % 2 ? 'agree' : 'disagree', round: 1, game: serial });
+    for (const [i, p] of phones.entries()) await say(p, { t: 'act', action: 'vote', choice: i % 2 ? 'agree' : 'disagree', round: 1, game: serial });
     // Every vote is in the stored room straight away, and each voter already saw their own.
     expect(Object.keys((await stored()).hotTakes!.votes).length).toBe(12);
     expect(phones[3]!.last('You voted')).toBeDefined();
@@ -540,14 +540,14 @@ describe('a Trivia game through the socket', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
-    await say(h, { t: 'start_trivia', game: 0 });
+    await say(h, { t: 'start_game', id: 'trivia', game: 0 });
     let s = await stored();
     expect(s.phase).toBe('lobby');
     expect(s.game).toBe('trivia');
     expect(s.hotTakes).toBeNull();
-    await say(h, { t: 'set_trivia', rounds: 3 });
+    await say(h, { t: 'configure_game', id: 'trivia', rounds: 3 });
     expect((await stored()).trivia!.totalRounds).toBe(3);
-    await say(a, { t: 'set_trivia', rounds: 5 });
+    await say(a, { t: 'configure_game', id: 'trivia', rounds: 5 });
     expect((await stored()).trivia!.totalRounds).toBe(3);
     expect(a.last('Only the host')).toBeDefined();
     const click = async () => {
@@ -561,12 +561,12 @@ describe('a Trivia game through the socket', () => {
     await click();
     expect((await stored()).phase).toBe('answer');
     const serial = (await stored()).trivia!.serial;
-    await say(a, { t: 'trivia_answer', choice: q.answer, round: 1, game: serial });
-    await say(b, { t: 'trivia_answer', choice: (q.answer + 1) % 4, round: 1, game: serial });
+    await say(a, { t: 'act', action: 'answer', choice: q.answer, round: 1, game: serial });
+    await say(b, { t: 'act', action: 'answer', choice: (q.answer + 1) % 4, round: 1, game: serial });
     await sleep(250);
     expect(a.last('You picked')).toBeDefined();
     expect(h.last('2 of 2 answered')).toBeDefined();
-    await say(a, { t: 'trivia_answer', choice: q.answer, round: 2, game: serial });
+    await say(a, { t: 'act', action: 'answer', choice: q.answer, round: 2, game: serial });
     expect(a.last('earlier question')).toBeDefined();
     await click();
     s = await stored();
@@ -583,7 +583,7 @@ describe('a phase timer advances the game without the host', () => {
     const a = await player('Ana', 'ana');
     await player('Ben', 'ben');
     await player('Cy', 'cy');
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
     let s = await stored();
     await say(h, { t: 'advance', phase: s.phase, round: 1, game: s.hotTakes!.serial });
     s = await stored();
@@ -611,7 +611,7 @@ describe('auto reveal over the socket', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
-    await say(h, { t: 'start_trivia', game: 0 });
+    await say(h, { t: 'start_game', id: 'trivia', game: 0 });
     await say(h, { t: 'set_auto_reveal', on: true });
     const click = async () => {
       const now = await stored();
@@ -620,9 +620,9 @@ describe('auto reveal over the socket', () => {
     await click();
     await click();
     const serial = (await stored()).trivia!.serial;
-    await say(a, { t: 'trivia_answer', choice: 0, round: 1, game: serial });
+    await say(a, { t: 'act', action: 'answer', choice: 0, round: 1, game: serial });
     expect((await stored()).phase).toBe('answer');
-    await say(b, { t: 'trivia_answer', choice: 1, round: 1, game: serial });
+    await say(b, { t: 'act', action: 'answer', choice: 1, round: 1, game: serial });
     expect((await stored()).phase).toBe('reveal');
     await sleep(50);
     expect(a.last('Correct answer:')).toBeDefined();
@@ -637,7 +637,7 @@ describe('audit fixes in the room', () => {
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
     const c = await player('Cy', 'cy');
-    await say(h, { t: 'start_hot_takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
     let s = await stored();
     const serial = s.hotTakes!.serial;
     await say(h, { t: 'advance', phase: s.phase, round: 1, game: serial });
@@ -645,7 +645,7 @@ describe('audit fixes in the room', () => {
     c.close(1000, 'bye');
     await room.webSocketClose(c as never);
     await say(h, { t: 'set_auto_reveal', on: true });
-    await say(a, { t: 'vote', choice: 'agree', round: 1, game: serial });
+    await say(a, { t: 'act', action: 'vote', choice: 'agree', round: 1, game: serial });
     expect((await stored()).phase).toBe('answer');
     const before = a.sent.length;
     b.close(1000, 'bye');
@@ -693,13 +693,13 @@ describe('an Estimate It game through the socket', () => {
     const h = await host();
     const a = await player('Ana', 'ana');
     const b = await player('Ben', 'ben');
-    await say(h, { t: 'start_estimate', game: 0 });
+    await say(h, { t: 'start_game', id: 'estimate-it', game: 0 });
     let s = await stored();
     expect(s.game).toBe('estimate-it');
     expect(s.phase).toBe('lobby');
-    await say(h, { t: 'set_estimate', rounds: 3 });
+    await say(h, { t: 'configure_game', id: 'estimate-it', rounds: 3 });
     expect((await stored()).estimate!.totalRounds).toBe(3);
-    await say(a, { t: 'set_estimate', rounds: 5 });
+    await say(a, { t: 'configure_game', id: 'estimate-it', rounds: 5 });
     expect(a.last('Only the host')).toBeDefined();
     const click = async () => {
       const now = await stored();
@@ -710,8 +710,8 @@ describe('an Estimate It game through the socket', () => {
     const q = s.estimate!.question!;
     await click();
     const serial = (await stored()).estimate!.serial;
-    await say(a, { t: 'estimate_submit', value: String(q.answer), round: 1, game: serial });
-    await say(b, { t: 'estimate_submit', value: q.answer + 3, round: 1, game: serial });
+    await say(a, { t: 'act', action: 'estimate', value: String(q.answer), round: 1, game: serial });
+    await say(b, { t: 'act', action: 'estimate', value: q.answer + 3, round: 1, game: serial });
     await sleep(250);
     expect(a.last('Your estimate is')).toBeDefined();
     expect(h.last('2 of 2 estimated')).toBeDefined();

@@ -3,6 +3,27 @@
 import { S } from './town-state.js';
 import { camera, entries, me, role, root } from './town-core.js';
 
+// ---------------------------------------------------------------- name tags
+
+/** Toasts that stand together would print their names on top of each other, so lift the ones behind. */
+export function spreadTags() {
+  const tags = [...entries.values()].map((en) => {
+    const el = en.el.querySelector('.nt');
+    const r = el.getBoundingClientRect();
+    const lift = (Number(el.dataset.lift) || 0) * camera.z;
+    return { el, left: r.left, right: r.right, top: r.top + lift, h: r.height };
+  }).filter((t) => t.h);
+  const placed = [];
+  for (const t of tags.sort((a, b) => b.top - a.top)) {
+    // A packed vote circle would build a tower, so a name climbs a few rows and then overlaps.
+    let top = t.top, hit, rows = 0;
+    while (rows++ < 4 && (hit = placed.find((o) => t.left < o.right && t.right > o.left && top < o.top + o.h && top + t.h > o.top))) top = hit.top - t.h - 1;
+    placed.push({ ...t, top });
+    const lift = Math.round((t.top - top) / camera.z);
+    if (lift !== (Number(t.el.dataset.lift) || 0)) { t.el.dataset.lift = lift; t.el.style.marginTop = lift ? `${-lift}px` : ''; }
+  }
+}
+
 // ---------------------------------------------------------------- camera
 
 export function applyCamera() {

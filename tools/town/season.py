@@ -37,7 +37,9 @@ CSS = """
 .season-tint,.fx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
 .season-tint{z-index:3}
 .fx{z-index:4;overflow:hidden}
-.stage[data-season="christmas"] .season-tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 40%,rgba(190,215,240,.38) 100%),rgba(200,220,245,.12)}
+.stage[data-season="christmas"] .season-tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 55%,rgba(150,185,220,.22) 100%)}
+/* Cream dashes vanish on snow, so the vote circles turn to wood there. */
+.stage[data-season="christmas"] .ring{border-color:var(--wood-mid,#7E5232);box-shadow:0 0 0 3px var(--parchment-glow,#FFF3C4),0 0 18px var(--crust-mid,#5E3A21)}
 .stage[data-season="halloween"] .season-tint{opacity:1;mix-blend-mode:multiply;background:radial-gradient(ellipse at 50% 45%,rgba(190,165,230,.5) 30%,rgba(95,62,150,.88) 100%)}
 .stage[data-season="valentines"] .season-tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 42%,rgba(246,150,180,.34) 100%),rgba(255,194,208,.12)}
 .stage[data-season="easter"] .season-tint{opacity:1;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 42%,rgba(255,226,150,.30) 100%),rgba(222,245,205,.10)}
@@ -57,7 +59,7 @@ CSS = """
 @keyframes seasonspin{to{rotate:360deg}}
 @keyframes heartspin{to{rotate:360deg}}
 .stage[data-season="halloween"]{--g-sky-a:#1A1530;--g-sky-b:#35294F;--g-hill-a:#3E4A2C;--g-hill-b:#334024;--g-grass:#6B7440;--g-patch:#7C8848;--g-patch2:#535C30;--g-tuft:#434C26;--g-field:#5E7A3A;--g-stripe:#69863F;--g-bank:#59642F;--g-pond-a:#A58CE0;--g-pond-b:#7B63B8;--g-pond-c:#5F4A98;background:#4F5A2E}
-.stage[data-season="christmas"]{--g-sky-a:#D5E4F0;--g-sky-b:#EDF3F8;--g-hill-a:#D3E0EA;--g-hill-b:#C2D3E0;--g-grass:#DCE7EE;--g-patch:#F3F7FA;--g-patch2:#C6D6E2;--g-tuft:#9CB2C6;--g-field:#C2D8C4;--g-stripe:#D2E4D3;--g-bank:#C5D3DE;--g-pond-a:#BFE4F2;--g-pond-b:#9FD0E6;--g-pond-c:#85BDD8;background:#DCE7EE}
+.stage[data-season="christmas"]{--g-sky-a:#D5E4F0;--g-sky-b:#EDF3F8;--g-hill-a:#D3E0EA;--g-hill-b:#C2D3E0;--g-grass:#BCCDB4;--g-patch:#E4ECE4;--g-patch2:#A3BA9C;--g-tuft:#7F9A78;--g-field:#C2D8C4;--g-stripe:#D2E4D3;--g-bank:#C5D3DE;--g-pond-a:#BFE4F2;--g-pond-b:#9FD0E6;--g-pond-c:#85BDD8;background:#BCCDB4}
 .stage[data-season="valentines"]{--g-sky-a:#F6C9D6;--g-sky-b:#FCE6E8;--g-hill-a:#C7D6A8;--g-hill-b:#B5C88F;--g-grass:#9DB86A;--g-patch:#C5D492;--g-patch2:#86A358;--g-tuft:#6E8B4A;--g-field:#93B56C;--g-stripe:#A7C57C;--g-bank:#7A9A52;--g-pond-a:#F7C7D8;--g-pond-b:#E7A9C2;--g-pond-c:#CF8FAF;background:#C6D492}
 .stage[data-season="easter"]{--g-sky-a:#BFE6EA;--g-sky-b:#E9F6E9;--g-hill-a:#BFD98D;--g-hill-b:#ACCB77;--g-grass:#A9CD6A;--g-patch:#CCE08F;--g-patch2:#8FB657;--g-tuft:#6D9447;--g-field:#9BC46C;--g-stripe:#B2D27F;--g-bank:#7EA75A;--g-pond-a:#BFEAF0;--g-pond-b:#95D5E0;--g-pond-c:#7BC3D2;background:#D8EBC4}
 .stage[data-season="christmas"] .fl-g{opacity:0}

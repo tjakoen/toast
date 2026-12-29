@@ -45,7 +45,7 @@ const CEILING: Record<string, number> = {
   'public/town/arena-input.js': 0,
   'public/town/arena-fit.js': 0,
   'tools/town/gen.py': 43,
-  'tools/town/season.py': 116,
+  'tools/town/season.py': 115,
   'tools/town/live.py': 10,
 };
 

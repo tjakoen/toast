@@ -4,7 +4,7 @@ import { S } from './town-state.js';
 import { DEPTH_FIX, SEND_MS, SPEED, camera, entries, me, role, root } from './town-core.js';
 import { clockTick } from './town-hud.js';
 import { placePerson } from './town-people.js';
-import { followApply, followMeasure, frameStep } from './town-view.js';
+import { followApply, followMeasure, frameStep, spreadTags } from './town-view.js';
 
 // ---------------------------------------------------------------- walking (phone)
 
@@ -160,6 +160,8 @@ function loop(now) {
   if (camera.mode === 'follow') { if (fm) followApply(fm, now, dt); }
   else if (camera.mode === 'frame') frameStep();
   if ((S.frameNo = (S.frameNo + 1) % 6) === 0) xray();
+  // Measuring every tag costs layout, so it runs a few times a second rather than every frame.
+  if (now - (S.tagsAt || 0) > 200) { S.tagsAt = now; spreadTags(); }
   ghostFollow();
   clockTick();
   requestAnimationFrame(loop);

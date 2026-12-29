@@ -50,6 +50,8 @@ export interface Player {
   online: boolean;
   /** True while this seat is watching the current game without taking part. */
   watching?: boolean;
+  /** True when this seat first joined while no host screen was connected. A late seat cannot vote in or win a host election, so a stranger cannot walk into a host-less room and take it. */
+  late?: boolean;
   /** The last emote this toast played, so every screen can show it once. */
   emote?: { kind: Emote; at: number };
   /** Where this toast stands in the side-view arena that runs under a game. See arena.ts. */

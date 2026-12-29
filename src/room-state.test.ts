@@ -786,6 +786,28 @@ describe('the host vote', () => {
     expect(openElection(createRoom('ABCD', 'k'.repeat(20)), 5).election).toBeUndefined();
     expect(openElection(room(), 5).election).toEqual({ since: 5, votes: {}, endsAt: 5 + ELECTION_SECONDS * 1000 });
   });
+  test('a seat that joined while the host was away can neither vote nor win', () => {
+    const late = (s: ReturnType<typeof room>) => ({ ...s, players: { ...s.players, mal: { ...join(createRoom('ABCD', 'k'.repeat(20)), { id: 'mal', name: 'Mal', avatar: '' }, 9).players.mal!, late: true } } });
+    const open = openElection(late(room()), 10);
+    expect(() => voteHost(open, 'mal', 'mal')).toThrow('cannot vote');
+    expect(() => voteHost(open, 'ana', 'mal')).toThrow(RoomError);
+    // Mal is online but outside the electorate, so two of three real seats still decide it.
+    let s = voteHost(open, 'ana', 'bo');
+    expect(electionWinner(s)).toBeNull();
+    s = voteHost(s, 'cy', 'bo');
+    expect(electionWinner(s)).toBe('bo');
+  });
+  test('a lone stranger in a host-less room cannot elect themself', () => {
+    const solo = { ...join(createRoom('ABCD', 'k'.repeat(20)), { id: 'mal', name: 'Mal', avatar: '' }, 9) };
+    const marked = { ...solo, players: { mal: { ...solo.players.mal!, late: true } } };
+    const open = openElection(marked, 10);
+    expect(() => voteHost(open, 'mal', 'mal')).toThrow(RoomError);
+    expect(electionWinner(open)).toBeNull();
+  });
+  test('claiming the host key brings late seats back into the electorate', () => {
+    const marked = { ...room(), players: { ...room().players, bo: { ...room().players.bo!, late: true } } };
+    expect(claimHost(marked, 'k'.repeat(20)).players.bo!.late).toBeUndefined();
+  });
   test('opening twice keeps the votes already cast', () => {
     const open = voteHost(openElection(room(), 5), 'ana', 'bo');
     expect(openElection(open, 9)).toBe(open);

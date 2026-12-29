@@ -285,3 +285,36 @@ describe('the module protocol over real sockets', () => {
     host.close();
   });
 });
+
+describe('a hostile client over real sockets', () => {
+  test('a stranger who joins a host-less room cannot vote themself into the host seat', async () => {
+    const { code } = await newRoom();
+    const mallory = await Client.open(code, 'play');
+    mallory.send({ t: 'join', name: 'Mallory', avatar: '', pid: 'mal' });
+    await mallory.waitFor('You are in as Mallory');
+    await new Promise((r) => setTimeout(r, 3500)); // longer than the 1.2 s grace and the host vote opening
+    mallory.send({ t: 'vote_host', candidate: 'mal' });
+    await new Promise((r) => setTimeout(r, 600));
+    expect(mallory.last('host-promo')).toBeUndefined();
+    mallory.close();
+  }, 20_000);
+
+  test('a flood of messages gets the socket closed instead of fanned out to everyone', async () => {
+    const { code } = await newRoom();
+    const watcher = await Client.open(code, 'counter');
+    const flooder = await Client.open(code, 'counter');
+    for (let i = 0; i < 3000; i++) { try { flooder.send({ t: 'bump' }); } catch { break; } }
+    for (let i = 0; i < 80 && !flooder.closed; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(flooder.closed?.code).toBe(1008);
+    expect(watcher.frameCount).toBeLessThan(200);
+    watcher.close();
+  }, 20_000);
+
+  test('an oversized frame closes the socket and is never parsed', async () => {
+    const { code } = await newRoom();
+    const c = await Client.open(code, 'play');
+    c.raw(JSON.stringify({ t: 'join', name: 'x'.repeat(900_000), avatar: '', pid: 'big' }));
+    for (let i = 0; i < 60 && !c.closed; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(c.closed?.code).toBe(1009);
+  }, 20_000);
+});

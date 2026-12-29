@@ -6,6 +6,7 @@ import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import { EMOTES, GAMES, RINGS, THEMES, type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme } from './state-types.ts';
 import { HOST_GRACE_MS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk } from './room-state.ts';
+import { MAX_FRAME_BYTES, MAX_SOCKETS, frameBytes, take, type Bucket } from './limits.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
 export interface Env {
@@ -522,6 +523,9 @@ export class RoomDO extends DurableObject<Env> {
     if (!this.hostHere(s)) this.tellPhones(true);
   }
 
+  /** One token bucket per socket, in memory: a hibernated room starts every socket with a full one. */
+  private readonly buckets = new Map<string, Bucket>();
+
   override async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
     const parts = url.pathname.split('/');
@@ -555,6 +559,7 @@ export class RoomDO extends DurableObject<Env> {
     const surfaceParam = url.searchParams.get('surface');
     const surface = surfaceParam === 'host' || surfaceParam === 'play' ? surfaceParam : 'counter';
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426 });
+    if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return new Response('This room is full', { status: 503 });
     const pair = new WebSocketPair();
     const id = crypto.randomUUID();
     this.ctx.acceptWebSocket(pair[1], [id]);
@@ -574,6 +579,17 @@ export class RoomDO extends DurableObject<Env> {
 
   override async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
     const socketId = this.ctx.getTags(ws)[0]!;
+    if (frameBytes(raw) > MAX_FRAME_BYTES) {
+      try { ws.close(1009, 'Message too big'); } catch { /* Already closing. */ }
+      return;
+    }
+    const spent = take(this.buckets.get(socketId), Date.now());
+    this.buckets.set(socketId, spent.bucket);
+    if (!spent.ok) {
+      try { ws.close(1008, 'Too many messages'); } catch { /* Already closing. */ }
+      this.buckets.delete(socketId);
+      return;
+    }
     const att = attachment(ws);
     if (att.revoked) {
       try {
@@ -598,6 +614,7 @@ export class RoomDO extends DurableObject<Env> {
       if (msg.t === 'join') {
         const pid = msg.pid ?? att.playerId ?? socketId;
         let next = join(s, { id: pid, name: msg.name, avatar: msg.avatar, seat: msg.seat }, Date.now());
+        if (!this.hostHere(s) && !s.players[pid] && next.players[pid]) next = { ...next, players: { ...next.players, [pid]: { ...next.players[pid]!, late: true } } };
         // One socket holds one seat: moving to another id frees the old one instead of leaving a ghost that can vote.
         if (att.playerId && att.playerId !== pid) next = disconnect(next, att.playerId);
         // Bind only after the join is accepted, then revoke any older socket on this seat.

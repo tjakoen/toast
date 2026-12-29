@@ -260,7 +260,14 @@ export function claimHost(state: RoomState, key: string): RoomState {
   if (state.hostKey === null || state.hostKey !== key) {
     throw new RoomError('not-host', 'This host screen does not control this room.');
   }
-  return state;
+  return clearLate(state);
+}
+
+/** A host is back, so every seat counts again. */
+export function clearLate(state: RoomState): RoomState {
+  if (!Object.values(state.players).some((p) => p.late)) return state;
+  const players = Object.fromEntries(Object.entries(state.players).map(([id, p]) => [id, p.late ? (({ late: _l, ...rest }) => rest)(p) : p]));
+  return { ...state, players };
 }
 
 export const HOST_GRACE_MS = 20_000;
@@ -336,16 +343,18 @@ export function voteHost(state: RoomState, voterId: string, candidateId: string)
   if (!state.election) throw new RoomError('no-election', 'No host vote is open.');
   const voter = playerOf(state, voterId);
   if (!voter?.online) throw new RoomError('no-such-player', 'Join the room first.');
+  if (voter.late) throw new RoomError('late-voter', 'You joined after the host left, so you cannot vote on a new host.');
   const candidate = playerOf(state, candidateId);
-  if (!candidate?.online) throw new RoomError('bad-vote', 'That player is not here.');
+  if (!candidate?.online || candidate.late) throw new RoomError('bad-vote', 'That player is not here.');
   return { ...state, election: { ...state.election, votes: { ...state.election.votes, [voterId]: candidateId } } };
 }
 
 export function electionTally(state: RoomState): { counts: Record<string, number>; online: number } {
-  const online = Object.values(state.players).filter((p) => p.online).length;
+  const online = Object.values(state.players).filter((p) => p.online && !p.late).length;
   const counts: Record<string, number> = {};
   for (const [voter, cand] of Object.entries(state.election?.votes ?? {})) {
-    if (playerOf(state, voter)?.online && playerOf(state, cand)?.online) counts[cand] = (counts[cand] ?? 0) + 1;
+    const v = playerOf(state, voter), c = playerOf(state, cand);
+    if (v?.online && !v.late && c?.online && !c.late) counts[cand] = (counts[cand] ?? 0) + 1;
   }
   return { counts, online };
 }

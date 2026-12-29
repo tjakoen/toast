@@ -48,6 +48,7 @@ function check(condition: boolean, message: string) {
 }
 
 async function hostClick(page: Page, text: string) {
+  await page.evaluate(() => document.getElementById('host-more')?.setAttribute('open', '')); // game buttons sit in the fold
   await page.locator('#stage button', { hasText: text }).first().click();
 }
 
@@ -113,6 +114,7 @@ try {
   }
   await waitText(host, '3 in town');
   check(true, `host and ${phones.length} phones joined room ${code}`);
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', ''));
   await host.getByLabel('Room theme').selectOption('halloween');
   await host.locator('#stage[data-room-theme="halloween"]').waitFor({ state: 'attached' });
   await phones[0]!.locator('#stage[data-room-theme="halloween"]').waitFor({ state: 'attached' });
@@ -138,6 +140,7 @@ try {
   await waitText(host, '3 in town');
   check(await host.locator('html').getAttribute('data-color-scheme') === 'dark', 'appearance survives a reload');
   await setAppearance(phones[0]!, 'light');
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', ''));
   await host.getByLabel('Room theme').selectOption('christmas');
   for (const screen of [host, ...phones]) {
     await screen.locator('#stage[data-room-theme="christmas"]').waitFor({ state: 'attached' });
@@ -282,6 +285,7 @@ try {
   check((await host.locator('#stage').textContent())?.includes('Walk the town') ?? false, 'a delayed start from the first game is refused');
 
   // Split Decision, six rounds (two authored rounds each, all ties).
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', ''));
   await host.getByLabel('Room theme').selectOption('oven');
   await host.locator('#stage[data-room-theme="oven"]').waitFor({ state: 'attached' });
   await hostClick(host, 'Start Split Decision');

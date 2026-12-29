@@ -162,10 +162,12 @@ export function hostStage(state: RoomState): string {
   return `${open}
     <p class="eyebrow">Host controls</p>
     <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
-    <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote for ${esc(gameText)}, or pick a game below.${watching ? ` ${watching} watching.` : ''}`}</p>
-    <p class="muted">Sharing on a call? Share this tab with its audio on.</p>
+    <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote.${watching ? ` ${watching} watching.` : ''}`}</p>
     ${vote}
     ${podium}
+    <details id="host-more" class="host-more">
+    <summary>Pick a game and settings</summary>
+    <p class="muted">The vote covers ${esc(gameText)}. Sharing on a call? Share this tab with its audio on.</p>
     ${seatList(state)}
     <form ws-send class="theme-form">
       <input type="hidden" name="t" value="set_theme">
@@ -179,6 +181,7 @@ export function hostStage(state: RoomState): string {
     <div class="actions">
       ${buttons}
     </div>
+    </details>
   </div>`;
 }
 

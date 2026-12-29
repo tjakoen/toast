@@ -34,6 +34,7 @@ async function shot(page: Page, name: string) {
   if (shots) await page.screenshot({ path: `${shots}/${name}.png` });
 }
 async function hostClick(host: Page, text: string) {
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', '')); // game buttons sit in the fold
   await host.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
 }
 const waitText = (page: Page, text: string, timeout = 60_000) =>

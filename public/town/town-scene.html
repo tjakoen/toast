@@ -228,7 +228,8 @@
 .rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(var(--gold,#F6D36B),var(--brass-deep,#D9A83A));color:var(--wood-ink-deep,#3B2414)}
 .rl.pop .rn{animation:rnpop .4s ease-out}
 @keyframes rnpop{40%{transform:scale(1.6)}}
-.rl.soon .rt{opacity:.6;filter:grayscale(1)}
+/* Unbuilt games get no label: a sign for something nobody can vote on only crowds the town. */
+.rl.soon{display:none}
 .rl .sn{display:none}
 .rl.lead .sn{color:var(--wood-ink-deep,#3B2414)}
 

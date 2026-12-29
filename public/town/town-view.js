@@ -29,6 +29,9 @@ function townExtent() {
 }
 
 /** The whole town in view: the map, and a phone that has not got a toast yet. */
+// A tall panel takes a column of its own. A short one only covers a corner, so the town keeps the width.
+const panelColumn = (tray, v) => { const r = tray.getBoundingClientRect(); return r.height > v.h * 0.5 ? r.width + 28 : 0; };
+
 export function fit() {
   const v = viewport();
   if (!v.w || !v.h) return;
@@ -45,7 +48,7 @@ export function fit() {
     inT = v.w <= 900 ? 108 : 70;
     const tray = document.getElementById('stage');
     if (tray && v.h > v.w) inB = tray.getBoundingClientRect().height + 28;
-    else if (tray && v.w > 900) inR = tray.getBoundingClientRect().width + 28;
+    else if (tray && v.w > 900) inR = panelColumn(tray, v);
   }
   const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
   let r = extent();
@@ -88,7 +91,7 @@ export function frameStep() {
   const tray = document.getElementById('stage');
   let inR = 0;
   if (tray && v.h > v.w) inB = tray.getBoundingClientRect().height + 28;
-  else if (tray && v.w > 900) inR = tray.getBoundingClientRect().width + 28;
+  else if (tray && v.w > 900) inR = panelColumn(tray, v);
   const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
   let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
   // While a vote is open the whole town stays in view, so the call can see every circle.

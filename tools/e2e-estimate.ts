@@ -33,6 +33,7 @@ function check(condition: boolean, message: string) {
 }
 
 async function hostClick(page: Page, text: string) {
+  await page.evaluate(() => document.getElementById('host-more')?.setAttribute('open', '')); // game buttons sit in the fold
   await page.locator('#stage button', { hasText: text }).first().click();
 }
 

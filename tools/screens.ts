@@ -47,7 +47,10 @@ const watch = (page: Page, label: string) => {
   page.on('pageerror', (e) => errors.push(`${label}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${label}: ${m.text()}`); });
 };
-const hostClick = (p: Page, text: string) => p.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
+const hostClick = async (p: Page, text: string) => {
+  await p.evaluate(() => document.getElementById('host-more')?.setAttribute('open', '')); // game buttons sit in the fold
+  await p.locator('#stage button', { hasText: text }).first().click({ timeout: 30_000 });
+};
 const waitText = (p: Page, t: string) => p.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), t, { timeout: 60_000 });
 const closeHelp = (p: Page) => p.evaluate(() => {
   const root = document.getElementById('town')?.shadowRoot;
@@ -140,12 +143,14 @@ try {
   await host.locator('#town .sheet.settings .x').click();
 
   for (const theme of ['valentines', 'easter', 'halloween', 'christmas']) {
+    await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', ''));
     await host.getByLabel('Room theme').selectOption(theme);
     await host.waitForTimeout(3500);
     await snap(host, `08-host-town-${theme}`);
     if (theme === 'christmas') await snap(phones[0]!, '09-phone-town-christmas');
     if (theme === 'valentines') await snap(phones[0]!, '09-phone-town-valentines');
   }
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', ''));
   await host.getByLabel('Room theme').selectOption(process.env.THEME ?? 'oven');
   await host.waitForTimeout(1500);
 

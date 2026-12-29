@@ -92,6 +92,10 @@ if (mount) {
 
   // A button that folds away while held never reports its release, so let go of everything then.
   let owed = false;
+  // The host panel is redrawn on every change in the room, so remember whether its extras are open.
+  let moreOpen = false;
+  document.addEventListener('toggle', (e) => { if (e.target.id === 'host-more' && e.target.isConnected) moreOpen = e.target.open; }, true);
+  document.addEventListener('htmx:oobAfterSwap', () => { const more = document.getElementById('host-more'); if (more) more.open = moreOpen; });
   document.addEventListener('htmx:oobAfterSwap', () => {
     const now = !!document.querySelector('#stage[data-owes]');
     if (now && !owed && role === 'play') {

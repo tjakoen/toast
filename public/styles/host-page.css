@@ -86,3 +86,6 @@ body.in-town #stage .actions form { margin: 0; }
 body.in-town #stage .actions button { width: 100%; padding: 9px 6px; font-size: 15px; line-height: 1.15; }
 body.in-town #stage button:disabled { opacity: 0.52; filter: saturate(0.45); cursor: not-allowed; transform: none; box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.2), 0 2px 0 rgb(0 0 0 / 0.25); }
 body.in-town #stage button:disabled:hover { transform: none; }
+body.in-town #stage .host-more { width: 100%; }
+body.in-town #stage .host-more > summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+body.in-town #stage .host-more > * + * { margin-top: 10px; }

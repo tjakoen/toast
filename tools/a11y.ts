@@ -95,7 +95,10 @@ try {
   await audit(phones[0]!, 'phone town settings');
   await phones[0]!.locator('#town .sheet.settings .x').click();
 
-  const hostClick = (text: string) => host.locator('#stage button', { hasText: text }).first().click();
+  const hostClick = async (text: string) => {
+  await host.evaluate(() => document.getElementById('host-more')?.setAttribute('open', '')); // game buttons sit in the fold
+  await host.locator('#stage button', { hasText: text }).first().click();
+};
   const waitHost = (text: string) => host.waitForFunction((x) => (document.querySelector('#stage')?.textContent ?? '').includes(x), text, { timeout: 60_000 });
 
   // Category Clash lobby, question and answer screens.
@@ -169,7 +172,7 @@ try {
     await host.locator('#stage .trivia-answers li.correct').waitFor();
   }
 
-  await host.locator('#stage button', { hasText: 'Start Trivia' }).click();
+  await hostClick('Start Trivia');
   await host.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Lobby'));
   await audit(host, 'host Trivia lobby');
   await phones[0]!.waitForFunction(() => (document.querySelector('#stage')?.textContent ?? '').includes('Get ready'));

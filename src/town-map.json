@@ -31,7 +31,7 @@
       "rx": 110,
       "ry": 60,
       "title": "On the Scale",
-      "labelDx": -62,
+      "labelDx": -95,
       "labelDy": 12
     },
     {
@@ -42,7 +42,7 @@
       "rx": 110,
       "ry": 60,
       "title": "Trivia",
-      "labelDx": 24,
+      "labelDx": 44,
       "labelDy": 8
     },
     {
@@ -86,7 +86,7 @@
       "rx": 110,
       "ry": 60,
       "title": "Top Answers",
-      "labelDx": 62,
+      "labelDx": 95,
       "labelDy": 16
     },
     {
@@ -97,7 +97,7 @@
       "rx": 110,
       "ry": 60,
       "title": "Bad Answers",
-      "labelDx": -75,
+      "labelDx": 30,
       "labelDy": 16
     },
     {
@@ -108,7 +108,7 @@
       "rx": 110,
       "ry": 60,
       "title": "Who Broke Prod",
-      "labelDx": 60,
+      "labelDx": 70,
       "labelDy": 14
     },
     {
@@ -119,7 +119,7 @@
       "rx": 110,
       "ry": 60,
       "title": "Estimate It",
-      "labelDx": -34,
+      "labelDx": -60,
       "labelDy": 8
     },
     {
@@ -153,7 +153,9 @@
     "toast-strawberry",
     "toast-chocolate",
     "toast-avocado",
-    "toast-peanut"
+    "toast-peanut",
+    "toast-headphones",
+    "toast-sporty"
   ],
   "hats": [
     "chef",

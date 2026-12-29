@@ -118,7 +118,7 @@
           const canHat = T.hatBases.includes(b);
           hats.hidden = false; picker.querySelectorAll('h3')[1].hidden = false;
           if (!canHat) {
-            hats.replaceChildren(Object.assign(document.createElement('p'), { className: 'nohat', textContent: 'This toast keeps its own look, so it has no hat. Pick a plain, butter, strawberry, chocolate, avocado or peanut toast to wear one.' }));
+            hats.replaceChildren(Object.assign(document.createElement('p'), { className: 'nohat', textContent: 'This toast already wears its own hat. Pick a plain, butter, strawberry, chocolate, avocado, peanut, headphones or sporty toast to change hats.' }));
           } else {
             hats.replaceChildren(...['', ...T.hats].map((hat) => {
               const btn = Object.assign(document.createElement('button'), { type: 'button' });

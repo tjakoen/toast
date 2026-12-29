@@ -50,7 +50,7 @@ LIVE_CSS = """
 .ring.on{transform:scale(1.03)}
 .ring.lead{animation:glow 1.1s ease-in-out infinite alternate;border-style:solid}
 .rl{pointer-events:none}
-.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),var(--crust-mid,#5E3A21));border:calc(2px / var(--zoom,.6)) solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 calc(1.5px / var(--zoom,.6)) var(--brass,#D9B25C);border-radius:calc(10px / var(--zoom,.6));padding:calc(2.5px / var(--zoom,.6)) calc(9px / var(--zoom,.6));font:400 calc(13px / var(--zoom,.6))/1.15 SERIFVAR;color:var(--plaque-text,#FBEFD2);display:flex;gap:calc(5px / var(--zoom,.6));align-items:center;justify-content:center;line-height:1;transition:transform .25s}
+.rl .rt{position:absolute;left:0;bottom:0;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(var(--wood-mid,#7E5232),var(--crust-mid,#5E3A21));border:calc(2px / var(--zoom,.6)) solid var(--toast-wood-edge,#3E2414);box-shadow:inset 0 0 0 calc(1.5px / var(--zoom,.6)) var(--brass,#D9B25C);border-radius:calc(10px / var(--zoom,.6));padding:calc(2.5px / var(--zoom,.6)) calc(7px / var(--zoom,.6));font:400 calc(12px / var(--zoom,.6))/1.15 SERIFVAR;color:var(--plaque-text,#FBEFD2);display:flex;gap:calc(5px / var(--zoom,.6));align-items:center;justify-content:center;line-height:1;transition:transform .25s}
 .rl .rn{display:none;min-width:calc(19px / var(--zoom,.6));height:calc(19px / var(--zoom,.6));border-radius:calc(10px / var(--zoom,.6));background:var(--gold-soft,#F3D27A);color:var(--wood-ink-deep,#3B2414);align-items:center;justify-content:center;font:400 calc(12px / var(--zoom,.6))/1 SERIFVAR;padding:0 calc(4px / var(--zoom,.6))}
 .rl.on .rn{display:inline-flex}
 .rl.lead .rt{transform:translateX(-50%) scale(1.14);background:linear-gradient(var(--gold,#F6D36B),var(--brass-deep,#D9A83A));color:var(--wood-ink-deep,#3B2414)}
@@ -142,7 +142,7 @@ def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_
         ring_html += f'<div class="ring{soon}" data-g="{r["game"]}" style="left:{x - rx}px;top:{y - ry}px;width:{rx * 2}px;height:{ry * 2}px"></div>'
         tail = '<span class="sn">soon</span>' if soon else '<span class="rn">0</span>'
         lx, ly = r.get('labelDx', 0), r.get('labelDy', 0)
-        lab_html += (f'<div class="bb rl{soon}" data-g="{r["game"]}" style="left:{x + lx}px;top:{y + ry * .62 + ly:.0f}px;width:0;height:0;--lift:0px">'
+        lab_html += (f'<div class="bb rl{soon}" data-g="{r["game"]}" style="left:{x + lx}px;top:{y + ry * .62 + ly:.0f}px;width:0;height:0;--lift:0px;--push:140px">'
                      f'<span class="rt">{r["title"]}{tail}</span></div>')
     meta = {
         'world': {'w': 2200, 'h': 1500}, 'spawn': {'x': 1100, 'y': 1060}, 'cw': 64,

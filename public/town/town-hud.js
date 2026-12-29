@@ -58,8 +58,8 @@ export function buildHud() {
       <div class="hud plq" style="left:14px;top:10px;height:28px;gap:14px"><span class="tit">TOAST</span><span style="font-size:24px">Toast Town</span></div>
       <div class="hud plq lead" style="height:28px;font-size:20px" aria-live="polite"><span class="lead-text"></span></div>
       <div class="hud plq clock" style="height:28px;font-size:19px"><span class="clock-label"></span>&nbsp;<span class="t gold"></span></div>
-      <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="right:14px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>
-      <div class="hud plq setbtn" role="button" tabindex="0" aria-haspopup="dialog" style="right:116px;top:58px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9881;</span> Settings</div>
+      <div class="hud plq mapbtn" role="button" tabindex="0" aria-pressed="false" style="left:172px;top:84px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9707;</span> Map</div>
+      <div class="hud plq setbtn" role="button" tabindex="0" aria-haspopup="dialog" style="left:14px;top:84px;height:28px;font-size:20px;gap:8px;cursor:pointer;pointer-events:auto"><span class="gold">&#9881;</span> Settings</div>
       ${settingsSheet}`;
   } else {
     hud.innerHTML = `

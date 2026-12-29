@@ -190,7 +190,7 @@ export function playerStage(state: RoomState, pid: string | null): string {
     if (view) return view.player(state, me, open);
   }
   return `${open}
-    <div class="ready-seat">${seatMascot(state.theme)}<div><p class="eyebrow">You are in as ${esc(me.name)}</p><h2>You’re at the table</h2></div></div>
+    <div class="ready-seat">${seatMascot(state.theme, me.avatar)}<div><p class="eyebrow">You are in as ${esc(me.name)}</p><h2>You’re at the table</h2></div></div>
     <p class="muted">Waiting for the host to start the next game.</p>
     <p class="your-score">Your score: <strong>${fmtPoints(me.score)}</strong></p>
     ${me.score > 0 ? `<ol class="leaderboard">${Object.values(state.players).sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt).map((p, i) => `<li class="${p.id === me.id ? 'you' : ''}"><span class="rank">${i + 1}.</span> ${esc(p.name)}${p.id === me.id ? ' <span class="you">you</span>' : ''} <strong>${fmtPoints(p.score)}</strong></li>`).join('')}</ol>` : ''}

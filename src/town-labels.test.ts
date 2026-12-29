@@ -7,11 +7,11 @@ import type { VoteRing } from './state-types.ts';
 
 type Ring = VoteRing & { title: string };
 
-// A label is about 18 world units per letter plus padding, and about 50 units tall, measured from
+// A label is about 24 world units per letter plus padding, and about 70 units tall, measured from
 // the host screen. The estimate only has to be honest enough to catch two labels on top of each other.
-const UNITS_PER_LETTER = 18;
-const PADDING = 20;
-const LABEL_HEIGHT = 55;
+const UNITS_PER_LETTER = 22;
+const PADDING = 26;
+const LABEL_HEIGHT = 70;
 
 function box(ring: Ring) {
   const width = ring.title.length * UNITS_PER_LETTER + PADDING;

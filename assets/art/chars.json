@@ -27,7 +27,10 @@
   "legTop": 304,
   "legH": 50,
   "hipL": 109,
-  "hipR": 196
+  "hipR": 196,
+  "crownX": 156,
+  "crownY": 14,
+  "crownW": 120
  },
  "toast-party": {
   "w": 302,
@@ -54,7 +57,10 @@
   "legTop": 266,
   "legH": 63,
   "hipL": 116,
-  "hipR": 204
+  "hipR": 204,
+  "crownX": 160,
+  "crownY": 14,
+  "crownW": 150
  },
  "toast-plain": {
   "w": 300,

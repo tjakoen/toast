@@ -228,7 +228,7 @@ def apron():
         for k in (-1, 0, 1):
             o += forest_top(cx + k * (fw - 340), y, fw, cls='apron-tree', far=far)
     for k in (-2, -1, 0, 1, 2):
-        o += forest_top(cx + k * 1440, WD + 760, 1500, cls='apron-tree', style='filter:brightness(.97);')
+        o += forest_top(cx + k * 1300, WD + 760, 1700, cls='apron-tree forest-front', style='filter:brightness(.97);')
     for i, y in enumerate((330, 640, 950, 1260, 1570)):
         o += bb('forest-patch', -620 - (i % 2) * 150, y, 1200, cls='apron-tree side-patch')
         o += bb('forest-patch', WW + 620 + (i % 2) * 150, y, 1200, cls='apron-tree side-patch')
@@ -339,6 +339,10 @@ SHEET_CSS = '''
 .frm.fl-sea{display:none}
 .bb>img.forest-alt,.bb>img.fs-sea{position:absolute;inset:0;display:none}
 .bb>img.forest-base{display:block}
+/* Forest tiles overlap, and each is cut straight at its edges. Fade the sides so a neighbour shows through
+   instead of a seam, and fade the top of the front row so it grows out of the snow instead of starting on a line. */
+.apron-tree.has-season-forest>img{-webkit-mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(to right,transparent,#000 12%,#000 88%,transparent)}
+.apron-tree.forest-front>img{-webkit-mask-image:linear-gradient(to right,transparent,#000 17%,#000 83%,transparent),linear-gradient(to bottom,transparent,#000 24%);mask-image:linear-gradient(to right,transparent,#000 17%,#000 83%,transparent),linear-gradient(to bottom,transparent,#000 24%);-webkit-mask-composite:source-in;mask-composite:intersect}
 .forest-side-sea{display:none}
 .stage[data-season="christmas"] .fl-base,.stage[data-season="christmas"] .bb>img.forest-base,
 .stage[data-season="halloween"] .fl-base,.stage[data-season="halloween"] .bb>img.forest-base,

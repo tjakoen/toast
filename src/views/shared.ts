@@ -4,7 +4,9 @@
 import { activeGameState } from '../game-state.ts';
 import { CATALOG, lineup, specOf } from '../games.ts';
 import { packChoices } from '../packs.ts';
-import { type GameId, type Player, type RoomState } from '../state-types.ts';
+import charsData from '../../assets/art/chars.json';
+import hatsData from '../../assets/art/hats.json';
+import { DEFAULT_AVATAR, cleanAvatar, type GameId, type Player, type RoomState } from '../state-types.ts';
 import { ownValue, playerOf } from '../helpers.ts';
 import { PLAYABLE } from '../modules/index.ts';
 
@@ -67,21 +69,40 @@ export function autoForm(state: RoomState): string {
 
 export const ANSWER_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
-export function seatMascot(theme: RoomState['theme']): string {
-  const hat = theme === 'christmas' ? 'santa'
+interface CharAnchor { w: number; cut: number; crownX?: number; crownY?: number }
+interface HatFit { w: number; sink: number; dx: number }
+const CHARS = charsData as Record<string, CharAnchor>;
+const HATS = hatsData as unknown as Record<string, HatFit>;
+const MASCOT_W = 42; // px, the width of .seat-mascot in oven.css
+
+/** A small toast for a seat: the player's own toast, wearing their hat or else the room's season hat.
+ * The hat is placed from the same crown anchors the town uses, so it sits on the head and never floats. */
+export function seatMascot(theme: RoomState['theme'], avatar: string = DEFAULT_AVATAR): string {
+  const [base = DEFAULT_AVATAR, own] = cleanAvatar(avatar).split('.');
+  const seasonal = theme === 'christmas' ? 'santa'
     : theme === 'halloween' ? 'witch'
     : theme === 'valentines' ? 'valentines-headband'
     : theme === 'easter' ? 'easter-bunny-ears'
     : null;
-  const classes = hat ? `seat-hat seat-hat-${hat}` : '';
-  return `<span class="seat-mascot" aria-hidden="true"><img src="/art/toast-butter-body.webp" alt="">${hat ? `<img class="${classes}" src="/art/hat-${hat}.webp" alt="">` : ''}</span>`;
+  const hat = own ?? seasonal;
+  const m = CHARS[base];
+  const fit = hat ? HATS[hat] : undefined;
+  let hatImg = '';
+  if (hat && fit && m && m.crownX !== undefined && m.crownY !== undefined) {
+    const s = MASCOT_W / m.w;
+    const width = m.w * fit.w * s;
+    const left = (m.crownX + fit.dx) * s - width / 2;
+    const bottom = (m.cut + 4 - m.crownY - fit.sink) * s;
+    hatImg = `<img class="seat-hat seat-hat-${hat}" src="/art/hat-${hat}.webp" alt="" style="width:${width.toFixed(1)}px;left:${left.toFixed(1)}px;bottom:${bottom.toFixed(1)}px">`;
+  }
+  return `<span class="seat-mascot" aria-hidden="true"><img src="/art/${base}-body.webp" alt="">${hatImg}</span>`;
 }
 
 export function seatList(state: RoomState): string {
   const seats = Object.values(state.players);
   if (seats.length === 0) return '<p class="muted">The first toast hasn’t arrived yet.</p>';
   return `<ul class="seat-list" aria-label="Players" tabindex="0">${seats.map((player) =>
-    `<li>${seatMascot(state.theme)}<span><strong>${esc(player.name)}</strong><small>${player.online ? (player.watching ? 'Watching' : 'Ready') : 'Disconnected'}</small></span>${player.online ? '' : `<form ws-send class="kick-form"><input type="hidden" name="t" value="kick"><input type="hidden" name="id" value="${esc(player.id)}"><button type="submit" class="kick" aria-label="Remove ${esc(player.name)}">Remove</button></form>`}</li>`,
+    `<li>${seatMascot(state.theme, player.avatar)}<span><strong>${esc(player.name)}</strong><small>${player.online ? (player.watching ? 'Watching' : 'Ready') : 'Disconnected'}</small></span>${player.online ? '' : `<form ws-send class="kick-form"><input type="hidden" name="t" value="kick"><input type="hidden" name="id" value="${esc(player.id)}"><button type="submit" class="kick" aria-label="Remove ${esc(player.name)}">Remove</button></form>`}</li>`,
   ).join('')}</ul>`;
 }
 

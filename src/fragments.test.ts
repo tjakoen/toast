@@ -630,3 +630,15 @@ describe('scoreboard', () => {
     expect(html.indexOf('Ana')).toBeLessThan(html.indexOf('Ben'));
   });
 });
+
+test('a seat mascot draws the player\u2019s own toast and hat, placed on the head', () => {
+  const jam = seatMascot('oven', 'toast-jam');
+  expect(jam).toContain('/art/toast-jam-body.webp');
+  expect(jam).not.toContain('seat-hat');
+  const own = seatMascot('oven', 'toast-headphones.chef');
+  expect(own).toContain('/art/toast-headphones-body.webp');
+  expect(own).toMatch(/seat-hat seat-hat-chef" src="\/art\/hat-chef.webp" alt="" style="width:[\d.]+px;left:-?[\d.]+px;bottom:-?[\d.]+px"/);
+  expect(seatMascot('christmas', 'toast-sporty')).toContain('seat-hat-santa');
+  expect(seatMascot('christmas', 'toast-jam')).not.toContain('seat-hat');
+  expect(seatMascot('christmas', 'toast-butter.witch')).toContain('seat-hat-witch');
+});

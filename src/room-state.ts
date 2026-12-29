@@ -2,6 +2,7 @@
 // own. Game-specific rules live in src/modules/* and are reached through one registry; this file
 // owns seats, the town, votes, host election, phase timers and the lifecycle around a game.
 
+import { hashText } from './deck.ts';
 import { RoomError } from './errors.ts';
 export { RoomError };
 import {
@@ -20,7 +21,7 @@ import { DEFAULT_AVATAR, GAMES, type GameId, type VoteRing, RINGS, WORLD, BLOCKS
 
 export function createRoom(code: string, hostKey: string | null = null, now?: number): RoomState {
   return {
-    code, theme: now === undefined ? 'oven' : defaultThemeForDate(now), hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
+    code, deckSeed: hashText(`${code}:${hostKey}:${now}`), theme: now === undefined ? 'oven' : defaultThemeForDate(now), hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     gameStates: {}, roomId: 'bakery',
     counter: 0, lastBump: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null, electionDueAt: null,
     autoAdvance: true, phaseEndsAt: null, autoReveal: false,
@@ -62,6 +63,7 @@ export function hydrate(stored: StoredRoom): RoomState {
   if (stored.estimate && gameStates['estimate-it'] === undefined) gameStates['estimate-it'] = stored.estimate;
   return {
     ...stored,
+    deckSeed: stored.deckSeed ?? hashText(stored.code),
     theme: stored.theme ?? 'oven',
     hostKey: stored.hostKey ?? null,
     gameCount: Math.max(gameCount, hotTakes?.serial ?? 0),

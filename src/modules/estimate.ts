@@ -1,6 +1,7 @@
 // Estimate It: numeric questions from MILL Markdown decks. Closest guess pays 100, then 70, 40
 // and 10; ties share a rank. A phone may change its guess until the reveal.
 
+import { drawIds } from '../deck.ts';
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import { addScores, finishToTown, markGameStart, ownValue, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
@@ -55,9 +56,11 @@ function launch(state: RoomState, options: GameOptions): RoomState {
   }, { serial, round: 1, totalRounds, question: null, guesses: {}, result: null, pack });
 }
 
-function questionFor(serial: number, round: number, packId: string): EstimateQuestion {
+function drawQuestion(state: RoomState, packId: string): { state: RoomState; question: EstimateQuestion } {
   const items = estimatePackById(packId).items;
-  return items[((serial - 1) * 2 + (round - 1)) % items.length]!;
+  const drawn = drawIds(state, `estimate:${packId}`, items.map((q) => q.id), 1);
+  const question = items.find((q) => q.id === drawn.ids[0])!;
+  return { state: drawn.state, question: question };
 }
 
 /** Closest estimate pays 100, second 70, third 40 and the rest 10; ties share a rank. */
@@ -83,12 +86,12 @@ function step(state: RoomState, now?: number): RoomState {
   const game = get(state);
   if (!game || state.game !== 'estimate-it') throw new RoomError('no-game', 'No Estimate It game is running.');
   switch (state.phase) {
-    case 'lobby':
-      return withDeadline(set({ ...state, phase: 'prompt' }, {
-        ...game,
-        question: questionFor(game.serial, game.round, game.pack ?? 'team-classics'),
-        guesses: {}, result: null,
+    case 'lobby': {
+      const drawn = drawQuestion(state, game.pack ?? 'team-classics');
+      return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
+        ...game, question: drawn.question, guesses: {}, result: null,
       }), now);
+    }
     case 'prompt':
       return withDeadline(set({ ...state, phase: 'answer' }, game), now);
     case 'answer': {
@@ -103,10 +106,9 @@ function step(state: RoomState, now?: number): RoomState {
     case 'score': {
       if (game.round < game.totalRounds) {
         const round = game.round + 1;
-        return withDeadline(set({ ...state, phase: 'prompt' }, {
-          ...game, round,
-          question: questionFor(game.serial, round, game.pack ?? 'team-classics'),
-          guesses: {}, result: null,
+        const drawn = drawQuestion(state, game.pack ?? 'team-classics');
+        return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
+          ...game, round, question: drawn.question, guesses: {}, result: null,
         }), now);
       }
       return finishToTown(set(state, game), 'estimate-it', now);

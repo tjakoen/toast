@@ -146,3 +146,105 @@ java.lang.SecurityException: Permission Denial: starting Intent requires android
 - [x] Android
 - [ ] HarmonyOS
 - [ ] Tizen
+
+## git-push
+Which tool or framework raised this error?
+```
+error: failed to push some refs to 'origin'
+hint: Updates were rejected because the remote contains work that you do not have locally.
+```
+- [x] Git
+- [ ] Mercurial
+- [ ] Subversion
+- [ ] Docker
+
+## npm-eresolve
+Which tool or framework raised this error?
+```
+npm ERR! code ERESOLVE
+npm ERR! ERESOLVE unable to resolve dependency tree
+```
+- [x] npm
+- [ ] Yarn
+- [ ] pnpm
+- [ ] pip
+
+## webpack-resolve
+Which tool or framework raised this error?
+```
+Module not found: Error: Can't resolve './Header' in '/app/src'
+```
+- [x] webpack
+- [ ] Babel
+- [ ] ESLint
+- [ ] Jest
+
+## angular-ngmodel
+Which tool or framework raised this error?
+```
+NG8002: Can't bind to 'ngModel' since it isn't a known property of 'input'.
+```
+- [x] Angular
+- [ ] React
+- [ ] Vue
+- [ ] Svelte
+
+## express-headers
+Which tool or framework raised this error?
+```
+Error [ERR_HTTP_HEADERS_SENT]: Cannot set headers after they are sent to the client
+```
+- [x] Express on Node.js
+- [ ] Django
+- [ ] Rails
+- [ ] Laravel
+
+## k8s-crashloop
+Which tool or framework raised this error?
+```
+api-7d9f   0/1   CrashLoopBackOff   5 (32s ago)   4m
+```
+- [x] Kubernetes
+- [ ] Docker Compose
+- [ ] Nomad
+- [ ] systemd
+
+## aws-denied
+Which tool or framework raised this error?
+```
+An error occurred (AccessDenied) when calling the GetObject operation: Access Denied
+```
+- [x] AWS
+- [ ] Azure
+- [ ] Google Cloud
+- [ ] Cloudflare
+
+## redis-oom
+Which tool or framework raised this error?
+```
+OOM command not allowed when used memory > 'maxmemory'.
+```
+- [x] Redis
+- [ ] Memcached
+- [ ] PostgreSQL
+- [ ] Kafka
+
+## flutter-overflow
+Which tool or framework raised this error?
+```
+A RenderFlex overflowed by 42 pixels on the right.
+```
+- [x] Flutter
+- [ ] React Native
+- [ ] SwiftUI
+- [ ] Jetpack Compose
+
+## sqlite-locked
+Which tool or framework raised this error?
+```
+sqlite3.OperationalError: database is locked
+```
+- [x] SQLite
+- [ ] MySQL
+- [ ] MongoDB
+- [ ] Oracle

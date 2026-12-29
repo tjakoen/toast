@@ -50,3 +50,51 @@ How many bones are in one human foot?
 ## mars-moons
 How many moons does Mars have?
 = 2 moons
+
+## leap-days
+How many days are in a leap year?
+= 366 days
+
+## deck-cards
+How many cards are in a standard deck without jokers?
+= 52 cards
+
+## pitch-players
+How many players are on the pitch when a football match starts?
+= 22 players
+
+## marathon-km
+About how many kilometres is a marathon?
+= 42.195 kilometres
+
+## everest
+About how many metres high is Mount Everest?
+= 8849 metres
+
+## chromosomes
+How many chromosomes does a typical human body cell have?
+= 46 chromosomes
+
+## sudoku
+How many cells are in a standard Sudoku grid?
+= 81 cells
+
+## week-hours
+How many hours are in a week?
+= 168 hours
+
+## south-america
+How many countries are in South America?
+= 12 countries
+
+## eu-languages
+How many official languages does the European Union have?
+= 24 languages
+
+## sonnet
+How many lines are in a sonnet?
+= 14 lines
+
+## water-boil-f
+At what temperature in Fahrenheit does water boil at sea level?
+= 212 degrees

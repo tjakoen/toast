@@ -38,3 +38,57 @@ Everyone should spend a week on support.
 
 ## classic-12
 A four-hour focused day beats a ten-hour one.
+
+## classic-13
+Cameras should be optional in every meeting.
+
+## classic-14
+A good README beats a good onboarding session.
+
+## classic-15
+The office snack budget matters more than the office chairs.
+
+## classic-16
+Every pull request should be reviewed within a day.
+
+## classic-17
+Dark mode is better for almost everything.
+
+## classic-18
+Writing tests first is worth the slower start.
+
+## classic-19
+Lunch is the best time for a team event.
+
+## classic-20
+The person who broke the build should buy coffee.
+
+## classic-21
+Music with lyrics makes it harder to code.
+
+## classic-22
+A shared calendar should show everyone's focus time.
+
+## classic-23
+Demo day is more useful than a status report.
+
+## classic-24
+Keyboard shortcuts are worth learning even if the mouse works.
+
+## classic-25
+Naming things is harder than the code around them.
+
+## classic-26
+A small team ships faster than a large one.
+
+## classic-27
+Working from a cafe beats working from a sofa.
+
+## classic-28
+Every meeting should end five minutes early.
+
+## classic-29
+Comments should explain why and never what.
+
+## classic-30
+The team should pick one editor and share its settings.

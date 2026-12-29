@@ -5,6 +5,7 @@
 //
 // The pages load htmx and the ws extension from the bundled /vendor files, so this needs no network.
 
+import { CHRISTMAS_TAKES } from '../src/hot-takes.ts';
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from 'playwright';
 
@@ -218,8 +219,10 @@ try {
   await hostClick(host, 'Start round 1');
   await waitText(host, 'The take');
   await waitText(phones[0]!, 'Get ready to vote');
-  await waitText(host, 'The best holiday meal is made entirely of side dishes.');
-  await waitText(phones[0]!, 'The best holiday meal is made entirely of side dishes.');
+  // The room shuffles its deck, so take whichever holiday take the host shows and follow it to a phone.
+  await host.waitForFunction((takes) => takes.some((t) => document.body.innerText.includes(t)), [...CHRISTMAS_TAKES], { timeout: 60_000 });
+  const hostText = await host.locator('body').innerText();
+  await waitText(phones[0]!, CHRISTMAS_TAKES.find((t) => hostText.includes(t))!);
   check(true, 'Christmas supplies the Classic take on the host and phone');
   await capture(host, '01-oven-christmas-host-prompt');
   check(true, 'classic round 1 prompt reached host and phones');

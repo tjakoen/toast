@@ -1,4 +1,5 @@
 import { CATALOG } from './games.ts';
+import { CHRISTMAS_TAKES, HALLOWEEN_TAKES, HOT_TAKES } from './hot-takes.ts';
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
 import { advanceHotTakes, scoreHotTakes, startHotTakes, submitTake, voteHotTakes } from './test-games.ts';
@@ -30,10 +31,10 @@ test('only the host can choose a room theme between games', () => {
   expect(initial.theme).toBe('oven');
   const lobby = startHotTakes(festive, HOST, 'classic');
   expect(() => setRoomTheme(lobby, HOST, 'oven')).toThrow('between games');
-  expect(advanceHotTakes(lobby, HOST).hotTakes?.take?.text).toContain('holiday meal');
+  expect(CHRISTMAS_TAKES).toContain(advanceHotTakes(lobby, HOST).hotTakes!.take!.text);
   const spooky = setRoomTheme(initial, HOST, 'halloween');
   const spookyLobby = startHotTakes(spooky, HOST, 'classic');
-  expect(advanceHotTakes(spookyLobby, HOST).hotTakes?.take?.text).toContain('Homemade costumes');
+  expect(HALLOWEEN_TAKES).toContain(advanceHotTakes(spookyLobby, HOST).hotTakes!.take!.text);
 });
 
 describe('join', () => {
@@ -205,8 +206,8 @@ describe('Hot Takes phase machine', () => {
     expect(s.phase).toBe('lobby');
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('prompt');
-    expect(s.hotTakes!.take!.text).toBe('Code review comments should be anonymous.');
-    expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
+    expect(HOT_TAKES).toContain(s.hotTakes!.take!.text);
+        expect(() => voteHotTakes(s, 'ana', 'agree')).toThrow('not open');
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('answer');
     s = voteHotTakes(s, 'ana', 'agree');
@@ -226,10 +227,12 @@ describe('Hot Takes phase machine', () => {
     let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 2 });
     for (let i = 0; i < 4; i++) s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('score');
+    const firstTake = s.hotTakes!.take!.text;
     s = advanceHotTakes(s, HOST);
     expect(s.phase).toBe('prompt');
     expect(s.hotTakes!.round).toBe(2);
-    expect(s.hotTakes!.take!.text).toBe('Pineapple belongs on the team pizza order.');
+    expect(HOT_TAKES).toContain(s.hotTakes!.take!.text);
+    expect(s.hotTakes!.take!.text).not.toBe(firstTake);
   });
   test('a non-host cannot advance the phases', () => {
     const s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic');

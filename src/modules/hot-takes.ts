@@ -1,6 +1,7 @@
 // Hot Takes: Classic bundled takes and Split Decision, where one player writes a take the room
 // votes on. Rules are pure; the room engine only calls these hooks.
 
+import { drawIds } from '../deck.ts';
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import {
@@ -34,9 +35,13 @@ function takeDeck(theme: RoomTheme, pack: string | undefined): { idPrefix: strin
   return { idPrefix: chosen.id, texts: chosen.items.map((i) => i.text) };
 }
 
-function classicTake(round: number, theme: RoomTheme, pack: string | undefined): HotTakesTake {
-  const deck = takeDeck(theme, pack);
-  return { id: `${deck.idPrefix}-${round}`, text: deck.texts[(round - 1) % deck.texts.length]!, authorId: null };
+function drawTake(state: RoomState, pack: string | undefined): { state: RoomState; take: HotTakesTake } {
+  const deck = takeDeck(state.theme, pack);
+  const ids = deck.texts.map((_, i) => `${deck.idPrefix}-${i + 1}`);
+  // A seasonal deck shares the classic prefix, so its history is kept under its own theme.
+  const drawn = drawIds(state, `hot-takes:${deck.idPrefix}:${state.theme}`, ids, 1);
+  const id = drawn.ids[0]!;
+  return { state: drawn.state, take: { id, text: deck.texts[ids.indexOf(id)]!, authorId: null } };
 }
 
 function authorForRound(state: RoomState, round: number): string | null {
@@ -107,8 +112,9 @@ function step(state: RoomState, now?: number): RoomState {
   switch (state.phase) {
     case 'lobby':
       if (game.mode === 'classic') {
-        return withDeadline(set({ ...state, phase: 'prompt' }, {
-          ...game, take: classicTake(game.round, state.theme, game.pack), authorId: null, votes: {}, result: null,
+        const drawn = drawTake(state, game.pack);
+        return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
+          ...game, take: drawn.take, authorId: null, votes: {}, result: null,
         }), now);
       }
       return withDeadline(set({ ...state, phase: 'prompt' }, {
@@ -159,7 +165,8 @@ function step(state: RoomState, now?: number): RoomState {
         const round = game.round + 1;
         const next = { ...game, round, take: null, authorId: null, votes: {}, result: null };
         if (game.mode === 'classic') {
-          return withDeadline(set({ ...state, phase: 'prompt' }, { ...next, take: classicTake(round, state.theme, game.pack) }), now);
+          const drawn = drawTake(state, game.pack);
+          return withDeadline(set({ ...drawn.state, phase: 'prompt' }, { ...next, take: drawn.take }), now);
         }
         return withDeadline(set({ ...state, phase: 'prompt' }, { ...next, authorId: authorForRound(state, round) }), now);
       }

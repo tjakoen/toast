@@ -13,7 +13,7 @@ around Toast Town and votes by standing in a building's circle.
 
 Dependency direction runs one way: state-types.ts (ids, constants and state shapes; it reads town-map.json and takes
 the three module state types from trivia.ts, estimate.ts and stack-trace.ts, and nothing else) is
-imported by helpers.ts, the game modules and the views; room-state.ts (pure rules) is imported by
+imported by helpers.ts, the game modules and the views; deck.ts (seeded content order, imports nothing) serves the modules and room-state.ts; room-state.ts (pure rules) is imported by
 fragments.ts (HTML) and room.ts (the Durable Object); worker.ts routes, mints room codes and host keys, draws the join QR and rate limits room creation, and holds no game rules. Nothing imports
 upward, and src/imports.test.ts fails on any import cycle. The look is
 GRAIN with the toast flavor (public/styles/toast.css); the stack is BREAD.

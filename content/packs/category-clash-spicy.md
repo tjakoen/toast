@@ -54,3 +54,55 @@ Which pattern wraps old code behind a new interface?
 ### 300
 What kind of test pins current behavior before a refactor?
 = characterization test | characterization tests | golden master test
+
+## Databases
+### 100
+Which SQL command removes a table and its structure?
+= DROP TABLE | drop
+
+### 200
+What do you call a set of changes that all succeed or all fail?
+= transaction | a transaction
+
+### 300
+What is the problem of running one query per row of a previous query called?
+= N+1 | n plus one | n plus 1
+
+## Testing
+### 100
+What do you call a test that passes and fails without any code change?
+= flaky | flaky test
+
+### 200
+What stands in for a real dependency during a test?
+= mock | stub | fake | test double
+
+### 300
+What testing method feeds random input to find crashes?
+= fuzzing | fuzz testing
+
+## Deploys
+### 100
+What do you call releasing to a small share of users first?
+= canary | canary release | canary deployment
+
+### 200
+What switch turns a feature on without a deploy?
+= feature flag | feature toggle
+
+### 300
+What deployment keeps two identical environments and swaps between them?
+= blue-green | blue green | blue-green deployment
+
+## Networking
+### 100
+What service turns a domain name into an IP address?
+= DNS | Domain Name System
+
+### 200
+What device or service spreads requests across several servers?
+= load balancer
+
+### 300
+What protocol gives a device its IP address automatically?
+= DHCP

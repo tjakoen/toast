@@ -2,6 +2,7 @@
 // Everyone types an answer: the fastest correct answer takes the full value, other correct
 // answers take half, and the final clue can carry a wager when wagers are on.
 
+import { drawIds, shuffled } from '../deck.ts';
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import { addScores, finishToTown, markGameStart, ownValue, playerOf, requireHost, requirePlaying, withDeadline } from '../helpers.ts';
@@ -37,8 +38,33 @@ function get(state: RoomState): CategoryClashGame | null {
   return gameStateOf<CategoryClashGame>(state, 'category-clash');
 }
 
+const BOARD_CATEGORIES = 4;
+
 function maxRounds(packId: string): number {
-  return Math.min(CATEGORY_CLASH_ROUND_RANGE.max, clashClueOrder(categoryClashPackById(packId)).length);
+  const perBoard = categoryClashPackById(packId).categories.slice(0, BOARD_CATEGORIES)
+    .reduce((n, category) => n + category.clues.length, 0);
+  return Math.min(CATEGORY_CLASH_ROUND_RANGE.max, perBoard);
+}
+
+/** Four categories with the most unseen clues, and the clues to play from them, cheapest first. */
+function drawBoard(state: RoomState, packId: string, rounds: number): { state: RoomState; board: string[]; order: string[] } {
+  const pack = categoryClashPackById(packId);
+  const key = `category-clash:${packId}`;
+  const used = state.usedContent?.[key] ?? [];
+  const unseen = (title: string): number =>
+    pack.categories.find((c) => c.title === title)!.clues.filter((clue) => !used.includes(clue.id)).length;
+  const picked = shuffled(pack.categories.map((c) => c.title), state.deckSeed ?? 0, `${key}:board`)
+    .sort((a, b) => unseen(b) - unseen(a))
+    .slice(0, BOARD_CATEGORIES);
+  const onBoard = clashClueOrder(pack).filter((clue) => picked.includes(clue.category));
+  const drawn = drawIds(state, key, onBoard.map((clue) => clue.id), rounds);
+  // drawIds forgets ids outside this board, so keep the rest of the pack's history.
+  const history = [...used.filter((id) => !drawn.ids.includes(id)), ...drawn.ids];
+  return {
+    state: { ...drawn.state, usedContent: { ...drawn.state.usedContent, [key]: history } },
+    board: pack.categories.map((c) => c.title).filter((title) => picked.includes(title)),
+    order: onBoard.filter((clue) => drawn.ids.includes(clue.id)).map((clue) => clue.id),
+  };
 }
 
 function validateRounds(rounds: number, packId: string): void {
@@ -48,8 +74,11 @@ function validateRounds(rounds: number, packId: string): void {
   }
 }
 
-function clueForRound(pack: CategoryClashPack, round: number): CategoryClashClueState {
-  const clue = clashClueOrder(pack)[round - 1];
+function clueForRound(pack: CategoryClashPack, game: CategoryClashGame): CategoryClashClueState {
+  const all = clashClueOrder(pack);
+  // A game stored before boards were drawn has no order and keeps the old one.
+  const id = game.order?.[game.round - 1];
+  const clue = id ? all.find((c) => c.id === id) : all[game.round - 1];
   if (!clue) throw new RoomError('wrong-phase', 'That clue is not on the board.');
   return { id: clue.id, category: clue.category, value: clue.value, text: clue.text, answer: clue.answer, accept: clue.accept };
 }
@@ -62,7 +91,8 @@ function launch(state: RoomState, options: GameOptions): RoomState {
   validateRounds(totalRounds, pack);
   const wagers = options.wagers !== false;
   const serial = state.gameCount + 1;
-  const started = markGameStart(state);
+  const drawn = drawBoard(state, pack, totalRounds);
+  const started = markGameStart(drawn.state);
   return set({
     ...started,
     gameCount: serial,
@@ -70,7 +100,7 @@ function launch(state: RoomState, options: GameOptions): RoomState {
     phase: 'lobby',
     game: 'category-clash',
     phaseEndsAt: null,
-  }, { serial, round: 1, totalRounds, pack, wagers, clue: null, answers: {}, result: null });
+  }, { serial, round: 1, totalRounds, pack, wagers, board: drawn.board, order: drawn.order, clue: null, answers: {}, result: null });
 }
 
 /** Score one clue. The fastest correct answer gets full value, other correct half; final wagers win or lose the wager. */
@@ -110,7 +140,7 @@ function step(state: RoomState, now?: number): RoomState {
     case 'lobby':
       return withDeadline(set({ ...state, phase: 'prompt' }, {
         ...game,
-        clue: clueForRound(packOf(game), game.round),
+        clue: clueForRound(packOf(game), game),
         answers: {},
         result: null,
       }), now);
@@ -131,7 +161,7 @@ function step(state: RoomState, now?: number): RoomState {
         return withDeadline(set({ ...state, phase: 'prompt' }, {
           ...game,
           round,
-          clue: clueForRound(packOf(game), round),
+          clue: clueForRound(packOf(game), { ...game, round }),
           answers: {},
           result: null,
         }), now);

@@ -65,10 +65,9 @@ Small fixes to things players see as broken come first. The two scoring steps wa
    meadow left of The Oven, not at the Library: every spot in front of the Library is hidden behind The
    Oven or the café on the host screen. A visible "soon" tag widened the labels into each other, so the
    grey label and the missing circle carry it, and the map panel still says Soon.
-3. **Stop the repeats (A, E).** The room stores a seed, decks and answer options are shuffled from it,
-   and the walk through each deck carries on across games. It stays in pure rules so a test can fix the
-   seed. Grow each pack to cover an evening. Done when two games in one room share no item while the deck
-   has unused ones.
+3. **Stop the repeats (A, E) (done 2026-12-29).** Each room has a seed, decks and answer options are
+   shuffled from it, and what was shown carries across games (decision 0033). Every pack now holds at
+   least two default games; a room that plays more sees the oldest items again.
 4. **Keep the room moving (D).** Reveal when all voted is on by default and the answer clock is shorter for
    choice games. Done when a round in which everyone answered needs no waiting. Changing the default needs
    a decision record.

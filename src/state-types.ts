@@ -186,6 +186,9 @@ export interface CategoryClashResult {
 }
 
 export interface CategoryClashGame {
+  /** The categories on this game's board and the clue ids it plays, in order. */
+  board?: string[];
+  order?: string[];
   serial: number;
   round: number;
   totalRounds: number;
@@ -225,6 +228,10 @@ export interface SessionGame {
 }
 
 export interface RoomState {
+  /** Seeds every shuffle in the room (src/deck.ts). */
+  deckSeed?: number;
+  /** Per deck, the content ids this room has already seen. */
+  usedContent?: Record<string, string[]>;
   code: string;
   theme: RoomTheme;
   hostId: string | null;

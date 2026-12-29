@@ -54,3 +54,55 @@ Which SQL keyword removes duplicate rows from a result?
 ### 300
 What is splitting a database across servers by key called?
 = sharding | horizontal partitioning
+
+## Keyboard shortcuts
+### 100
+Which key is pressed with Ctrl or Cmd to copy?
+= C
+
+### 200
+Which key is pressed with Ctrl or Cmd to undo?
+= Z
+
+### 300
+Which key is pressed with Ctrl or Cmd to find text on a page?
+= F
+
+## Numbers and bases
+### 100
+What is binary 1010 in decimal?
+= 10 | ten
+
+### 200
+What is the base of hexadecimal?
+= 16 | sixteen
+
+### 300
+What is 2 to the power of 10?
+= 1024
+
+## Around the world
+### 100
+What is the capital of France?
+= Paris
+
+### 200
+Which is the longest river in South America?
+= Amazon | Amazon River
+
+### 300
+Which country is home to the city of Marrakesh?
+= Morocco
+
+## Office life
+### 100
+What do you call the short daily meeting where a team shares progress?
+= stand-up | standup | stand up | daily standup
+
+### 200
+What is the meeting after a sprint where a team reflects on how it worked?
+= retrospective | retro
+
+### 300
+What three-letter note tells colleagues you are away from work?
+= OOO | out of office

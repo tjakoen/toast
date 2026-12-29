@@ -107,3 +107,108 @@ How many continents are there?
 - [ ] 6
 - [x] 7
 - [ ] 8
+
+## http-500
+Which HTTP status code means an internal server error?
+- [x] 500
+- [ ] 200
+- [ ] 301
+- [ ] 403
+
+## git-clone
+Which Git command copies a remote repository to your machine?
+- [x] git clone
+- [ ] git copy
+- [ ] git fork
+- [ ] git init
+
+## lifo
+Which data structure works last in, first out?
+- [x] Stack
+- [ ] Queue
+- [ ] Heap
+- [ ] Linked list
+
+## html-meaning
+What does HTML stand for?
+- [x] HyperText Markup Language
+- [ ] High Transfer Machine Language
+- [ ] Hyperlink and Text Management Language
+- [ ] Home Tool Markup Language
+
+## port-http
+What is the default port for plain HTTP?
+- [x] 80
+- [ ] 21
+- [ ] 443
+- [ ] 8080
+
+## primary-key
+What does a primary key do in a database table?
+- [x] Identifies each row uniquely
+- [ ] Encrypts the table
+- [ ] Sorts the columns
+- [ ] Links two databases
+
+## boolean-values
+How many values can a plain boolean hold?
+- [x] 2
+- [ ] 1
+- [ ] 3
+- [ ] 4
+
+## largest-planet
+Which is the largest planet in the Solar System?
+- [x] Jupiter
+- [ ] Saturn
+- [ ] Neptune
+- [ ] Earth
+
+## water-symbol
+What is the chemical formula for water?
+- [x] H2O
+- [ ] CO2
+- [ ] O2
+- [ ] NaCl
+
+## longest-bone
+What is the longest bone in the human body?
+- [x] Femur
+- [ ] Tibia
+- [ ] Humerus
+- [ ] Spine
+
+## japan-capital
+What is the capital of Japan?
+- [x] Tokyo
+- [ ] Kyoto
+- [ ] Osaka
+- [ ] Seoul
+
+## api-meaning
+What does API stand for?
+- [x] Application Programming Interface
+- [ ] Automated Program Installer
+- [ ] Applied Protocol Internet
+- [ ] Application Process Integration
+
+## cpu-meaning
+What does CPU stand for?
+- [x] Central Processing Unit
+- [ ] Computer Power Utility
+- [ ] Core Program Uploader
+- [ ] Central Peripheral Unit
+
+## comment-js
+Which characters start a one-line comment in JavaScript?
+- [x] //
+- [ ] #
+- [ ] --
+- [ ] <!--
+
+## prime-small
+What is the smallest prime number?
+- [x] 2
+- [ ] 0
+- [ ] 1
+- [ ] 3

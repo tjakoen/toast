@@ -12,10 +12,12 @@ function gameOf(state: RoomState): CategoryClashGame {
 }
 
 function boardHtml(state: RoomState, game: CategoryClashGame, pack: CategoryClashPack): string {
-  const order = clashClueOrder(pack);
+  const all = clashClueOrder(pack);
+  const order = game.order ? game.order.map((id) => all.find((clue) => clue.id === id)!) : all;
   const indexOf = new Map(order.map((clue, i) => [clue.id, i]));
   const inReveal = state.phase === 'reveal' || state.phase === 'score';
-  const cols = pack.categories.map((category) => {
+  const onBoard = pack.categories.filter((c) => !game.board || game.board.includes(c.title));
+  const cols = onBoard.map((category) => {
     const cells = [...category.clues].sort((a, b) => a.value - b.value).map((clue) => {
       const index = indexOf.get(clue.id) ?? -1;
       const played = index >= 0 && (index < game.round - 1 || (index === game.round - 1 && inReveal));
@@ -24,7 +26,7 @@ function boardHtml(state: RoomState, game: CategoryClashGame, pack: CategoryClas
     }).join('');
     return `<div class="clash-col"><div class="clash-cat">${esc(category.title)}</div>${cells}</div>`;
   }).join('');
-  return `<div class="clash-board" role="group" aria-label="Category board" style="--cats:${pack.categories.length}">${cols}</div>`;
+  return `<div class="clash-board" role="group" aria-label="Category board" style="--cats:${onBoard.length}">${cols}</div>`;
 }
 
 function answerSummary(state: RoomState, game: CategoryClashGame, result: CategoryClashResult): string {

@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { triviaPackById } from './trivia.ts';
+import { CHRISTMAS_TAKES, hotTakesPackById } from './hot-takes.ts';
 import { readFileSync } from 'node:fs';
 import { CATALOG, specOf } from './games.ts';
 import { PLAYABLE, RINGS, autoReveal, configureGame, createRoom, join, startGame, advanceGame, actGame, setWatching, openPodium, resetSession, closePodium, setRoomTheme } from './room-state.ts';
@@ -84,7 +86,7 @@ describe('module architecture', () => {
     expect(s.trivia!.pack).toBe('spicy');
     s = advanceGame(s, HOST, { phase: 'lobby', round: 1, serial: s.trivia!.serial }, 1000);
     expect(s.phase).toBe('prompt');
-    expect(s.trivia!.question!.id).toBe(TRIVIA_PACK_LIST.find((p) => p.id === 'spicy')!.items[0]!.id);
+    expect(TRIVIA_PACK_LIST.find((p) => p.id === 'spicy')!.items.map((q) => q.id)).toContain(s.trivia!.question!.id);
     s = advanceGame(s, HOST, { phase: 'prompt', round: 1, serial: s.trivia!.serial }, 2000);
     s = actGame(s, 'ana', { action: 'answer', choice: s.trivia!.question!.answer, round: 1, serial: s.trivia!.serial }, 3000);
     expect(s.trivia!.answers.ana).toBe(s.trivia!.question!.answer);
@@ -226,12 +228,12 @@ describe('gameplay engine polish', () => {
     let s = setRoomTheme(room('Ana', 'Ben', 'Carla'), HOST, 'christmas');
     s = startHotTakes(s, HOST, 'classic');
     s = advanceHotTakes(s, HOST);
-    expect(s.hotTakes!.take!.text).toContain('holiday meal');
+    expect(CHRISTMAS_TAKES).toContain(s.hotTakes!.take!.text);
     let spicyState = setRoomTheme(room('Ana', 'Ben', 'Carla'), HOST, 'christmas');
     spicyState = configureGame(startHotTakes(spicyState, HOST, 'classic'), HOST, 'hot-takes', { pack: 'spicy' });
     spicyState = advanceHotTakes(spicyState, HOST);
-    expect(spicyState.hotTakes!.take!.text).toBe('Standup could be a written thread.');
-    expect(spicyState.hotTakes!.take!.text).not.toContain('holiday meal');
+    expect(hotTakesPackById('spicy')!.items.map((i) => i.text)).toContain(spicyState.hotTakes!.take!.text);
+    expect(CHRISTMAS_TAKES).not.toContain(spicyState.hotTakes!.take!.text);
   });
   test('every playable game has a clean autoplay through its rounds and back to town', () => {
     // Hot Takes classic

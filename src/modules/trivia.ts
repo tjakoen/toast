@@ -1,6 +1,7 @@
 // Trivia: four-option questions from MILL Markdown decks. Everyone answers on their phone and a
 // correct answer pays 100 points.
 
+import { drawIds, shuffleOptions } from '../deck.ts';
 import { RoomError } from '../errors.ts';
 import { setGameState, gameStateOf } from '../game-state.ts';
 import {
@@ -61,11 +62,11 @@ function launch(state: RoomState, options: GameOptions): RoomState {
   }, { serial, round: 1, totalRounds, question: null, answers: {}, result: null, pack });
 }
 
-function questionFor(serial: number, round: number, packId: string): TriviaQuestion {
-  const pack = triviaPackById(packId);
-  const n = pack.items.length;
-  // Successive games start three questions further in, and a game never wraps onto a repeat.
-  return pack.items[((serial - 1) * 3 + (round - 1)) % n]!;
+function drawQuestion(state: RoomState, packId: string): { state: RoomState; question: TriviaQuestion } {
+  const items = triviaPackById(packId).items;
+  const drawn = drawIds(state, `trivia:${packId}`, items.map((q) => q.id), 1);
+  const question = items.find((q) => q.id === drawn.ids[0])!;
+  return { state: drawn.state, question: shuffleOptions(question, drawn.state.deckSeed ?? 0) };
 }
 
 /** Score every recorded answer for the current question. Correct answers pay 100 points. */
@@ -92,12 +93,12 @@ function step(state: RoomState, now?: number): RoomState {
   const game = get(state);
   if (!game || state.game !== 'trivia') throw new RoomError('no-game', 'No Trivia game is running.');
   switch (state.phase) {
-    case 'lobby':
-      return withDeadline(set({ ...state, phase: 'prompt' }, {
-        ...game,
-        question: questionFor(game.serial, game.round, game.pack ?? 'team-classics'),
-        answers: {}, result: null,
+    case 'lobby': {
+      const drawn = drawQuestion(state, game.pack ?? 'team-classics');
+      return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
+        ...game, question: drawn.question, answers: {}, result: null,
       }), now);
+    }
     case 'prompt':
       return withDeadline(set({ ...state, phase: 'answer' }, game), now);
     case 'answer': {
@@ -112,10 +113,9 @@ function step(state: RoomState, now?: number): RoomState {
     case 'score': {
       if (game.round < game.totalRounds) {
         const round = game.round + 1;
-        return withDeadline(set({ ...state, phase: 'prompt' }, {
-          ...game, round,
-          question: questionFor(game.serial, round, game.pack ?? 'team-classics'),
-          answers: {}, result: null,
+        const drawn = drawQuestion(state, game.pack ?? 'team-classics');
+        return withDeadline(set({ ...drawn.state, phase: 'prompt' }, {
+          ...game, round, question: drawn.question, answers: {}, result: null,
         }), now);
       }
       return finishToTown(set(state, game), 'trivia', now);

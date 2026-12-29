@@ -8,12 +8,14 @@
 
 import { spawn } from 'node:child_process';
 import { chromium, type BrowserContext, type Page } from 'playwright';
+import { requireFreePort } from './port.ts';
 
 const PORT = Number(process.env.PORT ?? 8792);
 const BASE = `http://127.0.0.1:${PORT}`;
 const shots = process.env.TOAST_SCREENSHOTS;
 const people: [string, string][] = [['Ana', 'toast-strawberry.beanie'], ['Ben', 'toast-avocado.chef'], ['Cy', 'toast-chocolate']];
 
+await requireFreePort(PORT);
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
   cwd: new URL('..', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
 });

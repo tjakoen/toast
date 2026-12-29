@@ -2,6 +2,7 @@
 // every frame the room sends, so a test can wait for text to appear and count what it cost.
 
 import { spawn, type ChildProcess } from 'node:child_process';
+import { requireFreePort } from '../../tools/port.ts';
 
 export const PORT = Number(process.env.TOAST_PORT ?? 8797);
 export const BASE = process.env.TOAST_URL ?? `http://127.0.0.1:${PORT}`;
@@ -11,6 +12,7 @@ let server: ChildProcess | null = null;
 /** Start `wrangler dev` unless TOAST_URL points at a server that is already up. */
 export async function startServer(): Promise<void> {
   if (!process.env.TOAST_URL) {
+    await requireFreePort(PORT);
     server = spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', 'HOST_GRACE_MS:1200'], {
       cwd: new URL('../..', import.meta.url).pathname, stdio: 'ignore', detached: true,
     });

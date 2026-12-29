@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium, type Page } from 'playwright';
+import { requireFreePort } from './port.ts';
 
 const PORT = Number(process.env.PORT ?? 8793);
 const BASE = process.env.TOAST_URL ?? `http://127.0.0.1:${PORT}`;
@@ -14,6 +15,7 @@ const DATE = new Date().toISOString().slice(0, 10);
 const OUT = process.env.OUT ?? `artifacts/runs/${DATE}-status`;
 mkdirSync(OUT, { recursive: true });
 
+if (!process.env.TOAST_URL) await requireFreePort(PORT);
 const server = process.env.TOAST_URL ? null : spawn('bun', ['x', 'wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'ignore', detached: true });
 const stop = () => { if (server?.pid) try { process.kill(-server.pid, 'SIGTERM'); } catch { /* gone */ } };
 

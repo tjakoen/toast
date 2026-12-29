@@ -8,6 +8,7 @@
 import { CHRISTMAS_TAKES } from '../src/hot-takes.ts';
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from 'playwright';
+import { requireFreePort } from './port.ts';
 
 const PORT = Number(process.env.PORT ?? 8791);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -18,6 +19,7 @@ async function capture(page: Page, name: string) {
   if (screenshotDir) await page.screenshot({ path: `${screenshotDir}/${name}.png`, fullPage: true });
 }
 
+await requireFreePort(PORT);
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
   cwd: new URL('..', import.meta.url).pathname,
   stdio: ['ignore', 'pipe', 'pipe'],

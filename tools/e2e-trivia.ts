@@ -7,11 +7,13 @@
 
 import { spawn } from 'node:child_process';
 import { chromium, type Page } from 'playwright';
+import { requireFreePort } from './port.ts';
 
 const PORT = Number(process.env.PORT ?? 8795);
 const BASE = `http://127.0.0.1:${PORT}`;
 const names = ['Ana', 'Ben'];
 
+await requireFreePort(PORT);
 const server = spawn('bunx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1'], {
   cwd: new URL('..', import.meta.url).pathname, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
 });

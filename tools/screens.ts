@@ -28,6 +28,8 @@ async function ready() {
 }
 
 async function snap(page: Page, name: string, expectText?: string) {
+  // The host holds an answer back for a short build; photograph it once it has shown.
+  await page.waitForFunction(() => !document.body.dataset.building);
   await page.waitForTimeout(700);
   const scrollsSideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
   if (scrollsSideways) findings.push({ screen: name, problem: `scrolls sideways (page is ${document.documentElement ? '' : ''}wider than the screen)` });

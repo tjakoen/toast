@@ -93,9 +93,10 @@ function host(state: RoomState, open: string): string {
     ].join(' · ');
     return `${open}
       ${head}
-      ${perfect ? '<p class="dead-even">DEAD EVEN</p>' : ''}
+      ${perfect ? '<div class="answer-reveal"><p class="dead-even">DEAD EVEN</p></div>' : ''}
       <h2>The take</h2>
       ${takeBlock(r.take, state)}
+      <div class="answer-reveal">
       <div class="bars">
         <div class="bar agree" style="--p:${ap}%"><span>Agree</span> <strong>${r.agree}</strong></div>
         <div class="bar disagree" style="--p:${dp}%"><span>Disagree</span> <strong>${r.disagree}</strong></div>
@@ -104,6 +105,7 @@ function host(state: RoomState, open: string): string {
         ? `<p class="points">${esc(author!)} scores <strong>+${fmtPoints(r.authorPoints)}</strong> for this take${total === 0 ? ' (no votes)' : ''}.</p>`
         : `<p class="points">${total === 0 ? 'No votes this round.' : r.majority === null ? 'A dead even room, so no guess scores.' : `The room leaned ${r.majority}. Everyone who called it gets 100.`}</p>`}
       ${roundPoints ? `<p class="round-points">${roundPoints}</p>` : ''}
+      </div>
       ${advanceForm(state, 'Show scores')}
     </div>`;
   }

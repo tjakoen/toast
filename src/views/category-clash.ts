@@ -106,8 +106,10 @@ function host(state: RoomState, open: string): string {
       ${board}
       <p class="clash-meta"><strong>${esc(clue.category)}</strong> for ${clue.value}</p>
       <blockquote class="take question">${esc(clue.text)}</blockquote>
+      <div class="answer-reveal">
       <p class="points">Answer: <strong>${esc(clue.answer)}</strong></p>
       ${answerSummary(state, game, game.result)}
+      </div>
       ${advanceForm(state, 'Show scores')}
     </div>`;
   }

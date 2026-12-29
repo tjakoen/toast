@@ -57,6 +57,13 @@ try {
   await host.waitForFunction(() => (new URLSearchParams(location.search).get('code') ?? '').length === 4);
   const code = new URL(host.url()).searchParams.get('code')!;
   await waitText(host, 'Walk the town');
+  // Note every sound the host screen asks for, so the reveal moment can be checked without ears.
+  await host.evaluate(() => {
+    const w = window as unknown as { Sfx: { play(name: string): void }; played: string[] };
+    const real = w.Sfx.play;
+    w.played = [];
+    w.Sfx.play = (name) => { w.played.push(name); real(name); };
+  });
 
   const phones: Page[] = [];
   for (const name of names) {
@@ -110,6 +117,11 @@ try {
       await phone.locator('button.answer-choice').first().waitFor({ timeout: 60_000 });
       await phone.locator('button.answer-choice').first().click();
     }
+    if (round === 1) {
+      await host.waitForFunction(() => !!document.body.dataset.building, null, { timeout: 30_000, polling: 'raf' });
+      check(await host.locator('#stage .answer-reveal').evaluate((el) => getComputedStyle(el).opacity) === '0', 'the host holds the answer back for a short build');
+      await host.waitForFunction(() => !document.body.dataset.building, null, { timeout: 10_000 });
+    }
     await host.locator('#stage .trivia-answers li.correct').waitFor({ timeout: 60_000 });
     for (const phone of phones) await waitText(phone, 'Correct answer:');
     if (round === 1) check(true, 'the reveal marks the correct option on the host and phones');
@@ -120,6 +132,8 @@ try {
   await waitText(host, 'Walk the town');
   await waitText(phones[0]!, 'Waiting for the host to start');
   check(true, 'three Trivia questions finish and everyone lands back in town');
+  const played = await host.evaluate(() => (window as unknown as { played: string[] }).played);
+  check(['go', 'tick', 'bell'].every((s) => played.includes(s)), `the host screen played the answer and reveal sounds (${[...new Set(played)].join(', ')})`);
   check(await host.locator('#turn-clock').isHidden(), 'the phase clock hides back in town');
   check(errors.length === 0, `no page errors (${errors.join('; ') || 'none'})`);
   console.log(`E2E Trivia passed: room ${code}`);

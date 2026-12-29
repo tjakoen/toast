@@ -38,7 +38,7 @@ export function scoreboard(state: RoomState, highlightId: string | null = null):
       const you = p.id === highlightId ? ' <span class="you">you</span>' : '';
       const offline = p.online ? '' : ' <span class="muted">offline</span>';
       const watching = p.watching ? ' <span class="muted">watching</span>' : '';
-      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${rank}</span> ${esc(p.name)}${you}${offline}${watching} ${gained(p.id) ? `<span class="gain">${gained(p.id) > 0 ? '+' : ''}${fmtPoints(gained(p.id))}</span> ` : ''}<strong>${fmtPoints(p.score)}</strong></li>`;
+      return `<li class="${p.id === highlightId ? 'you' : ''}" data-score="${p.score}" data-gain="${gained(p.id)}"><span class="rank">${rank}</span> ${esc(p.name)}${you}${offline}${watching} ${gained(p.id) ? `<span class="gain">${gained(p.id) > 0 ? '+' : ''}${fmtPoints(gained(p.id))}</span> ` : ''}<strong>${fmtPoints(p.score)}</strong></li>`;
     })
     .join('');
   return `<ol class="leaderboard">${rows}</ol>`;

@@ -66,9 +66,11 @@ function host(state: RoomState, open: string): string {
       ${head}
       <h2>Trace ${game.round}</h2>
       ${errorBlock(question)}
+      <div class="answer-reveal">
       ${stackOptions(question, r.counts, question.answer)}
       <p class="points">Correct answer: <strong>${ANSWER_LETTERS[question.answer]}. ${esc(question.options[question.answer])}</strong></p>
-      <p class="points">${r.correctIds.length === 0 ? 'Nobody got it right.' : r.correctIds.length === 1 ? '1 got it right, +100.' : `${r.correctIds.length} got it right, +100 each.`}</p>
+      <p class="points">${r.correctIds.length === 0 ? 'Nobody got it right.' : `${r.correctIds.length} got it right: +100 each, more for speed.`}</p>
+      </div>
       ${advanceForm(state, 'Show scores')}
     </div>`;
   }

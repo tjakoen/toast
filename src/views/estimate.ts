@@ -62,8 +62,10 @@ function host(state: RoomState, open: string): string {
       ${head}
       <h2>Question ${game.round}</h2>
       <blockquote class="take question">${esc(question.text)}</blockquote>
+      <div class="answer-reveal">
       <p class="points">Answer: <strong>${unitLabel(question, question.answer)}</strong></p>
       <ol class="leaderboard estimate-list">${rows || '<li class="muted">Nobody estimated.</li>'}</ol>
+      </div>
       ${advanceForm(state, 'Show scores')}
     </div>`;
   }

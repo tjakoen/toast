@@ -75,9 +75,9 @@ Small fixes to things players see as broken come first. The two scoring steps wa
    0035).
 6. **Make the wager a gamble (G) (done 2026-12-30).** The final bet is placed before the clue shows,
    from 100 up to the score, and is lost in full on a miss (decision 0036).
-7. **Give the reveal a moment (H).** Host screen first: sounds for answers open, reveal, winner and the
-   last five seconds, then a short build before the answer shows and score rows that move. Play the go and
-   win effects that sfx.js already defines. Say on the host screen that the shared tab needs sound on.
+7. **Give the reveal a moment (H) (done 2026-12-30).** The host screen sounds answers opening, the last
+   five seconds, the reveal and the winner, holds the answer back for a short build, and slides score
+   rows to their new places (public/town/reveal.js).
 8. **Make the shared screen readable (I, J, L).** Camera closer on the players, bigger names, labels above
    buildings. Clash gives the clue and results the whole board. Move the error message and the room code
    card off what they cover. Done with host and phone screenshots.

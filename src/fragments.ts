@@ -162,6 +162,7 @@ export function hostStage(state: RoomState): string {
     <p class="eyebrow">Host controls</p>
     <h2>${state.townEndsAt === null ? 'Walk the town, then start the vote' : 'The vote is open'}</h2>
     <p class="muted">${online === 0 ? 'Nobody is in town yet. Share the room code.' : `${online} in town. Stand in a glowing circle to vote for ${esc(gameText)}, or pick a game below.${watching ? ` ${watching} watching.` : ''}`}</p>
+    <p class="muted">Sharing on a call? Share this tab with its audio on.</p>
     ${vote}
     ${podium}
     ${seatList(state)}

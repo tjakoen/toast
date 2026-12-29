@@ -63,9 +63,11 @@ function host(state: RoomState, open: string): string {
       ${head}
       <h2>Question ${game.round}</h2>
       <blockquote class="take question">${esc(question.text)}</blockquote>
+      <div class="answer-reveal">
       ${triviaOptions(question, r.counts, question.answer)}
       <p class="points">Correct answer: <strong>${ANSWER_LETTERS[question.answer]}. ${esc(question.options[question.answer])}</strong></p>
-      <p class="points">${r.correctIds.length} got it right, +100 each.</p>
+      <p class="points">${r.correctIds.length} got it right: +100 each, more for speed.</p>
+      </div>
       ${advanceForm(state, 'Show scores')}
     </div>`;
   }

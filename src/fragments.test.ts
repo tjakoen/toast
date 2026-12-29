@@ -78,7 +78,7 @@ test('roomUpdate carries the town fragments and the counter', async () => {
 // Hot Takes host and phone fragments.
 import { disconnect } from './room-state.ts';
 import { advanceEstimate, advanceHotTakes, advanceTrivia, answerTrivia, startEstimate, startHotTakes, startTrivia, submitEstimate, submitTake, voteHotTakes } from './test-games.ts';
-import { seatMascot } from './views/shared.ts';
+import { scoreboard, seatMascot } from './views/shared.ts';
 const HOST_KEY = 'host-key-0123456789';
 const HOST = { hostKey: HOST_KEY };
 import { arenaState, errorUpdate, fmtPoints, hostStage, hostUpdate, playerStage, playerUpdate, townState, viewFor } from './fragments.ts';
@@ -616,5 +616,17 @@ describe('Estimate It screens', () => {
     expect(hostStage(s)).toContain('Ana wins with 300!');
     expect(hostStage(s)).toContain('Back to town');
     expect(playerStage(s, 'ben')).toContain('Ana wins with 300!');
+  });
+});
+
+describe('scoreboard', () => {
+  test('a watching player is listed last and takes no rank', () => {
+    const state = hotTakesRoom('Ana', 'Ben');
+    state.players.ana!.score = 10;
+    state.players.ben!.watching = true;
+    const html = scoreboard(state);
+    expect(html).toContain('<span class="rank">1.</span> Ana');
+    expect(html).toContain('<span class="rank">&ndash;</span> Ben');
+    expect(html.indexOf('Ana')).toBeLessThan(html.indexOf('Ben'));
   });
 });

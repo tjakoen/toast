@@ -19,13 +19,16 @@ export function fmtPoints(n: number): string {
 }
 
 export function scoreboard(state: RoomState, highlightId: string | null = null): string {
+  // Players who only watch are listed last and take no rank, so a spectator never sits at 9th place.
+  let place = 0;
   const rows = Object.values(state.players)
-    .sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name))
-    .map((p, i) => {
+    .sort((a, b) => Number(a.watching) - Number(b.watching) || b.score - a.score || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name))
+    .map((p) => {
+      const rank = p.watching ? '&ndash;' : `${++place}.`;
       const you = p.id === highlightId ? ' <span class="you">you</span>' : '';
       const offline = p.online ? '' : ' <span class="muted">offline</span>';
       const watching = p.watching ? ' <span class="muted">watching</span>' : '';
-      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${i + 1}.</span> ${esc(p.name)}${you}${offline}${watching} <strong>${fmtPoints(p.score)}</strong></li>`;
+      return `<li class="${p.id === highlightId ? 'you' : ''}"><span class="rank">${rank}</span> ${esc(p.name)}${you}${offline}${watching} <strong>${fmtPoints(p.score)}</strong></li>`;
     })
     .join('');
   return `<ol class="leaderboard">${rows}</ol>`;

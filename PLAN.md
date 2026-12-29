@@ -17,6 +17,6 @@ with the team actually playing it: realtime bugs only show up when 15 people joi
 | [M8 Public release](plans/m8-public-release.md) | todo | A stranger self-hosts it in under 10 minutes |
 | [M10 Harden the vibe code](plans/m10-harden-the-vibe-code.md) | todo | Import cycles gone, tokens enforced, one live session played with the team |
 
-| [M11 Game audit fixes](plans/m11-game-audit-fixes.md) | todo | The team plays two nights in a row and sees no repeated question |
+| [M11 Game audit fixes](plans/m11-game-audit-fixes.md) | doing | The team plays two nights in a row and sees no repeated question |
 
 Update a status here and in its plan file in the same change that moves it.

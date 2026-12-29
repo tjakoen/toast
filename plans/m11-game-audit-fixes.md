@@ -1,6 +1,6 @@
 ---
 id: m11-game-audit-fixes
-status: todo
+status: doing
 track: games
 depends: []
 touches:
@@ -57,7 +57,7 @@ against main at 04c16af while writing this plan.
 
 Small fixes to things players see as broken come first. The two scoring steps wait on a decision.
 
-1. **Name the right winner (B).** The end of a game names that game's winner from the score it added,
+1. **Name the right winner (B) (done 2026-12-29, not yet seen in a browser).** The end of a game names that game's winner from the score it added,
    then shows tonight's totals. Tied players share a medal and the sentence says it is a tie. Done when
    tests cover a carried-over score and a three-way tie.
 2. **Close the unbuilt buildings (C).** Planned games get no vote ring and read as opening soon. Name That

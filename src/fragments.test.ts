@@ -2,6 +2,8 @@ import { CATALOG } from './games.ts';
 import { describe, expect, test } from 'bun:test';
 import { counterUpdate, esc, leaderBanner, playerList, roomUpdate } from './fragments.ts';
 import { RINGS, bump, createRoom, join, move } from './room-state.ts';
+import type { RoomState } from './state-types.ts';
+import { sessionPodium, winnerLine } from './views/shared.ts';
 
 test('player names are escaped', () => {
   const s = join(createRoom('X'), { id: 'a', name: '<img src=x onerror=alert(1)>', avatar: '"x' }, 0);

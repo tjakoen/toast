@@ -106,15 +106,19 @@ export function seatList(state: RoomState): string {
   ).join('')}</ul>`;
 }
 
-/** The winner line shown on the final score screen, including a tie. */
+/** The winner of the game that is ending, from the points it added; the board under it is tonight's totals. */
 export function winnerLine(state: RoomState): string {
-  const players = Object.values(state.players);
-  if (!players.length) return '';
-  const top = [...players].sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name))[0]!;
-  const tied = players.filter((p) => p.score === top.score);
-  if (top.score <= 0) return '';
-  if (tied.length > 1) return `<p class="winner" role="status">It’s a tie: ${tied.map((p) => esc(p.name)).join(' and ')} at ${fmtPoints(top.score)}!</p>`;
-  return `<p class="winner" role="status">${esc(top.name)} wins with ${fmtPoints(top.score)}!</p>`;
+  const starts = state.sessionStartScores ?? {};
+  const gained = Object.values(state.players)
+    .map((p) => ({ name: p.name, joinedAt: p.joinedAt, points: p.score - (starts[p.id] ?? 0) }))
+    .sort((a, b) => b.points - a.points || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name));
+  const top = gained[0];
+  if (!top || top.points <= 0) return '';
+  const tied = gained.filter((p) => p.points === top.points);
+  const line = tied.length > 1
+    ? `It’s a tie: ${tied.map((p) => esc(p.name)).join(' and ')} at ${fmtPoints(top.points)}!`
+    : `${esc(top.name)} wins with ${fmtPoints(top.points)}!`;
+  return `<p class="winner" role="status">${line}</p><p class="eyebrow">Tonight’s totals</p>`;
 }
 
 /**
@@ -207,19 +211,28 @@ export function sessionPodium(state: RoomState, role: 'host' | 'player', me?: Pl
   const ranked = Object.values(state.players)
     .sort((a, b) => b.score - a.score || a.joinedAt - b.joinedAt || a.name.localeCompare(b.name));
   const medals = ['🥇', '🥈', '🥉'];
-  const top = ranked.slice(0, 3).map((p, i) =>
-    `<li class="podium-place place-${i + 1}"><span aria-hidden="true">${medals[i]}</span> <strong>${esc(p.name)}</strong>${me?.id === p.id ? ' <span class="you">you</span>' : ''} <span>${fmtPoints(p.score)}</span></li>`,
-  ).join('');
+  // Equal scores share a place (1, 1, 3), so nobody is told they lost a tie.
+  const places = ranked.map((p) => ranked.findIndex((other) => other.score === p.score) + 1);
+  const top = ranked.slice(0, 3).map((p, i) => {
+    const place = places[i]!;
+    const mark = p.score > 0 ? `<span aria-hidden="true">${medals[place - 1]}</span>` : `<span class="rank">${place}.</span>`;
+    return `<li class="podium-place place-${place}">${mark} <strong>${esc(p.name)}</strong>${me?.id === p.id ? ' <span class="you">you</span>' : ''} <span>${fmtPoints(p.score)}</span></li>`;
+  }).join('');
   const others = ranked.slice(3).map((p, i) =>
-    `<li><span class="rank">${i + 4}.</span> ${esc(p.name)}${me?.id === p.id ? ' <span class="you">you</span>' : ''} <strong>${fmtPoints(p.score)}</strong></li>`,
+    `<li><span class="rank">${places[i + 3]}.</span> ${esc(p.name)}${me?.id === p.id ? ' <span class="you">you</span>' : ''} <strong>${fmtPoints(p.score)}</strong></li>`,
   ).join('');
   const log = (state.sessionGames ?? []).map((entry, i) => {
     const spec = CATALOG.find((g) => g.id === entry.game);
     const names = entry.winners.map((id) => playerOf(state, id)?.name ?? 'Former player');
     return `<li><span class="rank">${i + 1}.</span> ${esc(spec?.title ?? entry.game)}: ${entry.winners.length ? `${names.map(esc).join(' and ')} won` : 'no winner'}</li>`;
   }).join('');
-  const winnersLine = ranked[0] && ranked[0].score > 0
-    ? `<p class="winner" role="status">${esc(ranked[0].name)} takes tonight with ${fmtPoints(ranked[0].score)}!</p>`
+  const best = ranked[0]?.score ?? 0;
+  const leaders = ranked.filter((p) => p.score === best).map((p) => esc(p.name));
+  const tonight = leaders.length > 1
+    ? `It’s a tie tonight: ${leaders.join(' and ')} on ${fmtPoints(best)}!`
+    : `${leaders[0]} takes tonight with ${fmtPoints(best)}!`;
+  const winnersLine = best > 0
+    ? `<p class="winner" role="status">${tonight}</p>`
     : '<p class="muted">No points on the board yet.</p>';
   const controls = role === 'host'
     ? `<form ws-send><input type="hidden" name="t" value="podium_close"><button type="submit">Back to town</button></form>

@@ -110,8 +110,6 @@ try {
       await phone.locator('button.answer-choice').first().waitFor({ timeout: 60_000 });
       await phone.locator('button.answer-choice').first().click();
     }
-    await waitText(host, '2 of 2 answered');
-    await hostClick(host, 'Reveal answer');
     await host.locator('#stage .trivia-answers li.correct').waitFor({ timeout: 60_000 });
     for (const phone of phones) await waitText(phone, 'Correct answer:');
     if (round === 1) check(true, 'the reveal marks the correct option on the host and phones');

@@ -9,7 +9,7 @@ import { CATALOG, PLAYABLE_CATALOG, specOf } from './games.ts';
 import { createRenderer } from './render.ts';
 import { roomInfoForState, sceneForState } from './rooms.ts';
 import { RINGS, THEMES, THEME_LABELS, type Player, type RoomState } from './state-types.ts';
-import { PHASE_SECONDS, playerOf } from './helpers.ts';
+import { phaseSeconds, playerOf } from './helpers.ts';
 import { PLAYABLE, electionTally, leader, tally } from './room-state.ts';
 import { VIEWS } from './views/index.ts';
 import {
@@ -109,7 +109,7 @@ export function townState(state: RoomState, pid: string | null, now: number): st
 
 function phaseTotal(state: RoomState): number | '' {
   if (!state.phaseEndsAt) return '';
-  return PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS] ?? '';
+  return phaseSeconds(state) ?? '';
 }
 
 function stageOpen(state: RoomState): string {

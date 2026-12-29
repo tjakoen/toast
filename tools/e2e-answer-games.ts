@@ -101,9 +101,7 @@ try {
       }
       await phone.locator('#stage .clash-answer-form button').click();
     }
-    await waitText(host, '4 of 4 answered');
     if (round === 3) await shot(phones[0]!, 'clash-phone-wager');
-    await hostClick(host, 'Reveal answers');
     await waitText(host, 'Answer:');
     check((await host.locator('.clash-results li').count()) === 4, `clue ${round} shows every submitted answer`);
     await phones[0]!.waitForFunction(() => (document.getElementById('stage')?.textContent ?? '').includes('You answered:'));
@@ -138,8 +136,6 @@ try {
       await phone.locator('#stage button.answer-choice').first().waitFor({ timeout: 30_000 });
       await phone.locator('#stage button.answer-choice').nth(i % 4).click();
     }
-    await waitText(host, '4 of 4 answered');
-    await hostClick(host, 'Reveal answer');
     await host.locator('#stage .trivia-answers li.correct').waitFor();
     for (const phone of phones) await waitText(phone, 'Correct answer:');
     if (round === 1) await shot(phones[0]!, 'stack-phone-answer');

@@ -91,8 +91,6 @@ try {
       await input.fill(String(100 + i * 50));
       await phone.locator('#stage .estimate-form button').click();
     }
-    await waitText(host, '2 of 2 estimated');
-    await hostClick(host, 'Reveal estimates');
     await host.locator('#stage .estimate-list li').first().waitFor({ timeout: 60_000 });
     for (const phone of phones) await waitText(phone, 'Answer:');
     if (round === 1) check(true, 'the reveal shows the answer and ranked estimates');

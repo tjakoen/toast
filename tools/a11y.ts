@@ -115,8 +115,6 @@ try {
   await audit(phones[0]!, 'phone Category Clash answer');
   for (const p of phones) await p.locator('#stage input[name="text"]').fill('S3');
   for (const p of phones) await p.locator('#stage .clash-answer-form button').click();
-  await waitHost('4 of 4 answered');
-  await hostClick('Reveal answers');
   await waitHost('Answer:');
   await audit(host, 'host Category Clash reveal');
   await audit(phones[0]!, 'phone Category Clash reveal');
@@ -130,8 +128,6 @@ try {
     await Promise.all(phones.map((p) => p.locator('#stage input[name="text"]').waitFor()));
     for (const p of phones) await p.locator('#stage input[name="text"]').fill('S3');
     for (const p of phones) await p.locator('#stage .clash-answer-form button').click();
-    await waitHost('4 of 4 answered');
-    await hostClick('Reveal answers');
     await waitHost('Answer:');
   }
 
@@ -151,8 +147,6 @@ try {
   await audit(host, 'host Stack Trace answering');
   await audit(phones[0]!, 'phone Stack Trace answers');
   for (const p of phones) await p.locator('#stage button.answer-choice').first().click();
-  await waitHost('4 of 4 answered');
-  await hostClick('Reveal answer');
   await host.locator('#stage .trivia-answers li.correct').waitFor();
   await audit(host, 'host Stack Trace reveal');
   await audit(phones[0]!, 'phone Stack Trace reveal');
@@ -165,8 +159,6 @@ try {
     await hostClick('Open answers');
     await Promise.all(phones.map((p) => p.locator('#stage button.answer-choice').first().waitFor()));
     for (const p of phones) await p.locator('#stage button.answer-choice').first().click();
-    await waitHost('4 of 4 answered');
-    await hostClick('Reveal answer');
     await host.locator('#stage .trivia-answers li.correct').waitFor();
   }
 

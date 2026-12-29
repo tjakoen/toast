@@ -335,7 +335,6 @@ describe('a whole game through the socket', () => {
         await sleep(150);
         expect(a.last('arena-state')).toBeDefined();
       }
-      await click();
       s = await stored();
       expect(s.phase).toBe('reveal');
       if (r === 1) {
@@ -386,6 +385,7 @@ describe('a burst of votes', () => {
     const phones: FakeSocket[] = [];
     for (let i = 0; i < 12; i++) phones.push(await player(`P${i}`, `p${i}`));
     await say(h, { t: 'start_game', id: 'hot-takes', mode: 'classic', game: 0 });
+    await say(h, { t: 'set_auto_reveal', on: false });
     const click = async () => { const s = await stored(); await say(h, { t: 'advance', phase: s.phase, round: s.hotTakes!.round, game: s.hotTakes!.serial }); };
     await click(); await click();
     const serial = (await stored()).hotTakes!.serial;
@@ -554,6 +554,7 @@ describe('a Trivia game through the socket', () => {
       const now = await stored();
       await say(h, { t: 'advance', phase: now.phase, round: now.trivia!.round, game: now.trivia!.serial });
     };
+    await say(h, { t: 'set_auto_reveal', on: false });
     await click();
     s = await stored();
     expect(s.phase).toBe('prompt');
@@ -705,6 +706,7 @@ describe('an Estimate It game through the socket', () => {
       const now = await stored();
       await say(h, { t: 'advance', phase: now.phase, round: now.estimate!.round, game: now.estimate!.serial });
     };
+    await say(h, { t: 'set_auto_reveal', on: false });
     await click();
     s = await stored();
     const q = s.estimate!.question!;

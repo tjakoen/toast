@@ -160,6 +160,8 @@ try {
 
   await hostClick(host, 'Start Hot Takes');
   await waitText(host, 'Lobby');
+  // The screens include a full answer phase, so the last answer must not reveal it.
+  await host.locator('#stage form[aria-label="Auto reveal"] select').selectOption('0');
   await host.waitForFunction(() => !document.body.classList.contains('in-town'));
   await snap(host, '12-host-game-lobby', 'Lobby');
   await snap(phones[0]!, '13-phone-game-lobby');

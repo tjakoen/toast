@@ -251,8 +251,6 @@ try {
       const choice = classicVotes[i]![1];
       await phone.locator(`button.vote.${choice}`).click();
     }
-    await waitText(host, '3 of 3 voted');
-    await hostClick(host, 'Reveal result');
     await waitText(host, 'Agree');
     await waitText(phones[2]!, 'You earned');
     if (round === 1) await capture(host, '03-oven-christmas-host-reveal');
@@ -302,8 +300,6 @@ try {
     const voters = [0, 1, 2].filter((i) => i !== author);
     await phones[voters[0]!]!.locator('button.vote.agree').click();
     await phones[voters[1]!]!.locator('button.vote.disagree').click();
-    await waitText(host, '2 of 2 voted');
-    await hostClick(host, 'Reveal result');
     await waitText(host, 'DEAD EVEN');
     await waitText(authorPhone, 'Your take scored +300');
     await hostClick(host, 'Show scores');

@@ -24,7 +24,7 @@ export function createRoom(code: string, hostKey: string | null = null, now?: nu
     code, deckSeed: hashText(`${code}:${hostKey}:${now}`), theme: now === undefined ? 'oven' : defaultThemeForDate(now), hostId: null, hostKey, gameCount: 0, players: {}, phase: 'town', game: null,
     gameStates: {}, roomId: 'bakery',
     counter: 0, lastBump: null, hotTakes: null, trivia: null, estimate: null, townEndsAt: null, electionDueAt: null,
-    autoAdvance: true, phaseEndsAt: null, autoReveal: false,
+    autoAdvance: true, phaseEndsAt: null, autoReveal: true,
     sessionGames: [], podiumOpen: false,
   };
 }
@@ -81,7 +81,7 @@ export function hydrate(stored: StoredRoom): RoomState {
     election,
     autoAdvance: stored.autoAdvance ?? true,
     phaseEndsAt: stored.phaseEndsAt ?? null,
-    autoReveal: stored.autoReveal ?? false,
+    autoReveal: stored.autoReveal ?? true,
     sessionGames: stored.sessionGames ?? [],
     podiumOpen: stored.podiumOpen ?? false,
   };
@@ -300,7 +300,7 @@ export function setAutoReveal(state: RoomState, actor: HostActor, on: boolean): 
 
 /** The last eligible vote arrived and the host turned auto-reveal on: move to the reveal. */
 export function autoReveal(state: RoomState, now?: number): RoomState {
-  if (state.autoReveal !== true || state.phase !== 'answer' || !allAnswered(state)) return state;
+  if (state.autoReveal === false || state.phase !== 'answer' || !allAnswered(state)) return state;
   const mod = moduleOf(state);
   if (!mod) return state;
   try {

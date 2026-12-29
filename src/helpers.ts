@@ -2,12 +2,20 @@
 
 import { RoomError } from './errors.ts';
 import { clearGames } from './game-state.ts';
-import type { HostActor, Player, RoomState, SessionGame } from './state-types.ts';
+import type { GameId, HostActor, Player, RoomState, SessionGame } from './state-types.ts';
 
 export const VALID_HOST_KEY = /^[A-Za-z0-9_-]{16,64}$/;
 
 /** How long a phase may sit before the room moves it on when auto-advance is on. */
 export const PHASE_SECONDS = { prompt: 60, answer: 90, reveal: 30, score: 60 } as const;
+/** Picking one of a few options takes less time than typing an answer. A trace has to be read first. */
+export const CHOICE_ANSWER_SECONDS: Partial<Record<GameId, number>> = { 'hot-takes': 30, trivia: 30, 'stack-trace': 45 };
+
+/** The clock for the phase this room is in, or undefined for a phase without one. */
+export function phaseSeconds(state: RoomState): number | undefined {
+  if (state.phase === 'answer' && state.game) return CHOICE_ANSWER_SECONDS[state.game] ?? PHASE_SECONDS.answer;
+  return PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS];
+}
 
 export function timedPhase(state: RoomState): boolean {
   if (state.autoAdvance === false) return false;
@@ -18,8 +26,7 @@ export function timedPhase(state: RoomState): boolean {
 /** Stamp a phase timer on a game state that has just entered a new phase, or clear it. */
 export function withDeadline(state: RoomState, now?: number): RoomState {
   if (now === undefined || !timedPhase(state)) return state.phaseEndsAt == null ? state : { ...state, phaseEndsAt: null };
-  const seconds = PHASE_SECONDS[state.phase as keyof typeof PHASE_SECONDS];
-  return { ...state, phaseEndsAt: now + seconds * 1000 };
+  return { ...state, phaseEndsAt: now + phaseSeconds(state)! * 1000 };
 }
 
 export function isHost(state: RoomState, actor: HostActor): boolean {

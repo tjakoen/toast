@@ -1,4 +1,5 @@
 import { CATALOG } from './games.ts';
+import { CHOICE_ANSWER_SECONDS } from './helpers.ts';
 import { CHRISTMAS_TAKES, HALLOWEEN_TAKES, HOT_TAKES } from './hot-takes.ts';
 import { describe, expect, test } from 'bun:test';
 import { RINGS, RoomError, bump, claimHost, createRoom, disconnect, hydrate, isHost, join, leader, leave, makeRoomCode, move, startNextGame, tally } from './room-state.ts';
@@ -1011,7 +1012,7 @@ describe('phase timers and auto advance', () => {
     expect(autoAdvance(s, s.phaseEndsAt! - 1)).toBe(s);
     s = autoAdvance(s, s.phaseEndsAt!);
     expect(s.phase).toBe('answer');
-    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000 + PHASE_SECONDS.answer * 1000);
+    expect(s.phaseEndsAt).toBe(1000 + PHASE_SECONDS.prompt * 1000 + CHOICE_ANSWER_SECONDS['hot-takes']! * 1000);
     s = autoAdvance(s, s.phaseEndsAt!);
     expect(s.phase).toBe('reveal');
     s = autoAdvance(s, s.phaseEndsAt!);
@@ -1041,7 +1042,7 @@ describe('phase timers and auto advance', () => {
     expect(timedOut.hotTakes!.authorId).toBe('ben');
     const submitted = submitTake(split, 'ana', 'Tabs over spaces.', undefined, 2000);
     expect(submitted.phase).toBe('answer');
-    expect(submitted.phaseEndsAt).toBe(2000 + PHASE_SECONDS.answer * 1000);
+    expect(submitted.phaseEndsAt).toBe(2000 + CHOICE_ANSWER_SECONDS['hot-takes']! * 1000);
   });
 
   test('Trivia uses the same timer and starts the next question', () => {
@@ -1260,4 +1261,13 @@ test('a planned building cannot be voted for, and Stack Trace has a circle of it
   expect(leader(stand(room('Ana', 'Ben'), 'sketchy'), PLAYABLE)).toBeNull();
   expect(startNextGame(stand(room('Ana', 'Ben'), 'sketchy'), 'trivia').game).toBe('trivia');
   expect(startNextGame(stand(room('Ana', 'Ben'), 'stack-trace'), 'trivia').game).toBe('stack-trace');
+});
+
+test('a round everyone answered reveals itself, and choice games give a shorter clock', () => {
+  let s = startHotTakes(room('Ana', 'Ben', 'Carla'), HOST, 'classic', { rounds: 1 });
+  s = advanceHotTakes(s, HOST, undefined, 0);
+  s = advanceHotTakes(s, HOST, undefined, 0);
+  expect(s.phaseEndsAt).toBe(30_000);
+  for (const id of ['ana', 'ben', 'carla']) s = autoReveal(voteHotTakes(s, id, 'agree'), 1000);
+  expect(s.phase).toBe('reveal');
 });

@@ -246,8 +246,7 @@ describe('a Trivia round over real sockets', () => {
     const serial = Number(advance.exec(host.stage)![3]);
     a.send({ t: 'act', action: 'answer', choice: 0, round: 1, game: serial });
     b.send({ t: 'act', action: 'answer', choice: 1, round: 1, game: serial });
-    await host.waitFor('2 of 2 answered');
-    await click('Show scores');
+    await host.waitFor('Show scores'); // the last answer reveals by itself
     await host.waitFor('class="correct"');
     await a.waitFor('Correct answer:');
     await b.waitFor('Correct answer:');

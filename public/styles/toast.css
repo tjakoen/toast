@@ -26,6 +26,10 @@
 /* The storybook look is the same day and night: a lit wooden signboard. */
 :root[data-theme="toast"],
 :root[data-theme="toast"][data-color-scheme="dark"] {
+  /* Headings use the clean cut: GRAIN's accent default is Redaction 70, which reads as broken
+     pixels at heading sizes. The pixel cut stays for the TOAST wordmark only. */
+  --font-accent: "Redaction", "Times New Roman", Georgia, serif;
+  --font-wordmark: "Redaction 70", "Redaction", Georgia, serif;
   --paper: #6E4529; --paper-2: #5E3B22; --panel: #4A2C17;
   --ink: #FBEFD2; --ink-muted: #E7CFA0; --ink-faint: #B98A3E;
   --hairline: #D9B25C; --line-soft: rgba(217, 178, 92, 0.35);

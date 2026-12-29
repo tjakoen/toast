@@ -14,7 +14,7 @@
   box-shadow: inset 0 0 0 3px var(--toast-trim, #D9B25C), 0 10px 30px rgb(0 0 0 / 0.45);
   font-family: Redaction, Georgia, serif; animation: tm-rise 0.25s ease-out;
 }
-.tm-card h2, body.customizing #join-form h2 { margin: 0 40px 10px 0; font: 400 24px 'Redaction 70', Redaction, Georgia, serif; color: var(--wood-ink-deep); }
+.tm-card h2, body.customizing #join-form h2 { margin: 0 40px 10px 0; font: 400 24px var(--font-accent,Redaction),Redaction, Georgia, serif; color: var(--wood-ink-deep); }
 .tm-card h3, body.customizing #join-form h3 { margin: 12px 0 6px; font: 400 17px Redaction, Georgia, serif; color: var(--wood-mid); }
 .tm-card p, body.customizing #join-form label { margin: 0 0 10px; font-size: 15px; color: var(--wood-mid); }
 .tm-x, body.customizing #look-x {

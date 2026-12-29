@@ -17,7 +17,7 @@ export const HUD_CSS = `
   .hud,.ui{position:absolute;z-index:6;color:var(--plaque-text,#FBEFD2);font-family:Redaction,'Times New Roman',Georgia,serif}
   .plq{border:22px solid transparent;border-image:url(/art/plaque-brass.webp) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}
   .plq.s{border-width:12px;border-image-width:12px 14px;padding:0 6px}
-  .hud .tit{font:400 30px 'Redaction 70',Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)}
+  .hud .tit{font:400 30px var(--font-accent,Redaction),Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)}
   .gold{color:var(--toast-glow,#F3D27A)}
   .hud.clock{right:14px;top:10px}
   .hud.lead{left:50%;top:10px;transform:translateX(-50%);transition:transform .3s}
@@ -59,15 +59,15 @@ export const HUD_CSS = `
   .card .sub{margin:-6px 0 10px;font-size:14px;color:var(--wood-mid,#7E5232)}
   .how{list-style:none;margin:0 0 6px;padding:0;font-size:16px;line-height:1.3}
   .how li{margin:7px 0}
-  .how b{display:block;font:400 17px 'Redaction 70',Redaction,serif;color:var(--wood-mid,#7E5232)}
-  .card h3{margin:0 40px 10px 0;font:400 24px 'Redaction 70',Redaction,serif}
+  .how b{display:block;font:400 17px var(--font-accent,Redaction),Redaction,serif;color:var(--wood-mid,#7E5232)}
+  .card h3{margin:0 40px 10px 0;font:400 24px var(--font-accent,Redaction),Redaction,serif}
   .card .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;padding:11px 14px;border-radius:12px;border:2px solid var(--toast-wood-edge,#3E2414);background:var(--plaque-paper,#FFF6DE);font:400 18px Redaction,serif;color:var(--wood-ink-deep,#3B2414);cursor:pointer;text-align:left}
   .card .row[disabled]{opacity:.5;cursor:default}
   .card .row small{color:var(--wood-mid,#7E5232);font-size:13px}
   @keyframes fadein{from{opacity:0}}
   @keyframes rise{from{transform:translateY(20px) scale(.97);opacity:0}}
   .banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;pointer-events:none;animation:bannerin 1.7s ease-out forwards}
-  .banner .big{font:400 54px 'Redaction 70',Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 4px 0 var(--toast-wood-edge,#3E2414),0 0 24px rgba(0,0,0,.4);white-space:nowrap}
+  .banner .big{font:400 54px var(--font-accent,Redaction),Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 4px 0 var(--toast-wood-edge,#3E2414),0 0 24px rgba(0,0,0,.4);white-space:nowrap}
   .banner .sub{font:400 22px Redaction,serif;color:var(--plaque-text,#FBEFD2);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414);margin-top:4px}
   @keyframes bannerin{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}18%{transform:translate(-50%,-50%) scale(1.1);opacity:1}28%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
   .stage.dim .cam{filter:saturate(.9) brightness(.92)}

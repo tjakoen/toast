@@ -527,3 +527,9 @@ body.has-arena[data-role="play"] .stage .clash-cell { min-height: 1.5em; font-si
 body.has-arena[data-role="host"] .stage .stack-prompt { font-size: 1.4rem; }
 body.has-arena[data-role="host"] .stage .stack-error { font-size: 1.05rem; line-height: 1.4; padding: 0.55rem 0.8rem; }
 body.has-arena[data-role="play"] .stage .stack-error { font-size: 0.72rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Cover for the moment before a room's art is ready (public/town/arena-room.js). */
+body.room-loading::after {
+  content: "Opening the room..."; position: fixed; inset: 0; z-index: 44; display: grid; place-items: center;
+  background: var(--toast-wood-edge); color: var(--toast-glow); font: 400 2rem Redaction, Georgia, serif;
+}

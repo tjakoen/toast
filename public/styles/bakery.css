@@ -214,7 +214,7 @@
 .hub { width: min(94vw, 980px); margin: 0 auto; padding: 32px 0 56px; display: grid; gap: 24px; }
 .hub-hero { display: flex; align-items: center; gap: clamp(14px, 4vw, 36px); padding: clamp(18px, 4vw, 36px); }
 .hub-hero img { width: clamp(84px, 18vw, 170px); height: auto; filter: drop-shadow(0 8px 4px rgb(0 0 0 / 0.35)); }
-.hub-hero h1 { margin: 0; font-family: var(--font-accent); font-weight: 400; font-size: clamp(44px, 8vw, 84px); line-height: 1; color: var(--color-accent); }
+.hub-hero h1 { margin: 0; font-family: var(--font-wordmark); font-weight: 400; font-size: clamp(44px, 8vw, 84px); line-height: 1; color: var(--color-accent); }
 .hub-hero p { margin: 10px 0 0; max-width: 46ch; color: var(--ink-muted); line-height: 1.5; }
 .hub-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .hub-tile { display: grid; gap: 10px; align-content: start; padding: 22px; transition: transform 0.14s ease; }

@@ -4,6 +4,15 @@ import { S } from './arena-state.js';
 import { LABEL, itemUrl, me, mount, people, role, spotEls, stationEl } from './arena-core.js';
 import { POW, burst, emoteFx, flash, fx, playStation, pow, shake } from './arena-fx.js';
 
+// A room's art takes a while the first time. Until it is drawn, a loading screen covers the bare
+// layout underneath. The timer uncovers it anyway, so a stalled download never hides the controls.
+let coverTimer = 0;
+export function cover(on) {
+  clearTimeout(coverTimer);
+  document.body.classList.toggle('room-loading', on);
+  if (on) coverTimer = setTimeout(() => cover(false), 8000);
+}
+
 export function loadRoom(id) {
   const mine = ++S.roomLoad;
   if (S.R && S.R.root) S.R.root.remove();
@@ -33,10 +42,12 @@ export function loadRoom(id) {
       const img = [...S.R.root.querySelectorAll('img')].map((i) => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()));
       Promise.all(img).then(() => { if (mine === S.roomLoad) S.plats = S.R.resolvePlatforms(); });
       if (S.pending) { const q = S.pending; S.pending = null; apply(q); }
+      cover(false);
     });
   }).catch((e) => {
     if (mine !== S.roomLoad) return;
     console.error('The room scene failed to load', e);
+    cover(false);
     const msg = document.createElement('p');
     msg.setAttribute('role', 'alert');
     msg.textContent = `The ${id} room did not load. Reload to try again.`;
@@ -90,6 +101,7 @@ function person(p) {
 
 export function apply(s) {
   if (!s.on) {
+    cover(false);
     if (S.closeBoardFull) S.closeBoardFull();
     if (s.room && s.room !== S.ROOM_ID) loadRoom(s.room);
     S.on = false;
@@ -101,8 +113,8 @@ export function apply(s) {
     me.seen = false;
     return;
   }
-  if (s.room && s.room !== S.ROOM_ID) { loadRoom(s.room); S.pending = s; return; }
-  if (!S.R || !S.sc) { S.pending = s; return; }
+  if (s.room && s.room !== S.ROOM_ID) { cover(true); loadRoom(s.room); S.pending = s; return; }
+  if (!S.R || !S.sc) { if (!S.on) cover(true); S.pending = s; return; }
   S.state = s;
   if (s.theme && s.theme !== S.stateTheme) {
     S.stateTheme = s.theme;

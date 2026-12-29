@@ -116,6 +116,9 @@ LIVE_CSS = """
 
 /* vote labels: centred text on a plank that stays above the ground clutter */
 .rl{--push:36px}
+
+/* the shared screen is watched over a call: names stay readable however far the camera sits */
+:host([data-role="host"]) .pm .nt{font-size:calc(15px / var(--zoom,.6));max-width:none}
 .rl .rt{align-items:center;justify-content:center}
 .rl .rn{padding:0 calc(4px / var(--zoom,.6))}
 
@@ -142,7 +145,7 @@ def build(ROOT, CH, HATS, size, SERIF, G, B, PAMB, SMOKE, rings, blocks, titles_
         ring_html += f'<div class="ring{soon}" data-g="{r["game"]}" style="left:{x - rx}px;top:{y - ry}px;width:{rx * 2}px;height:{ry * 2}px"></div>'
         tail = '<span class="sn">soon</span>' if soon else '<span class="rn">0</span>'
         lx, ly = r.get('labelDx', 0), r.get('labelDy', 0)
-        lab_html += (f'<div class="bb rl{soon}" data-g="{r["game"]}" style="left:{x + lx}px;top:{y + ry * .62 + ly:.0f}px;width:0;height:0;--lift:0px;--push:140px">'
+        lab_html += (f'<div class="bb rl{soon}" data-g="{r["game"]}" style="left:{x + lx}px;top:{y + ry * .62 + ly:.0f}px;width:0;height:0;--lift:0px;--push:420px">'
                      f'<span class="rt">{r["title"]}{tail}</span></div>')
     meta = {
         'world': {'w': 2200, 'h': 1500}, 'spawn': {'x': 1100, 'y': 1060}, 'cw': 64,

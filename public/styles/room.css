@@ -290,11 +290,11 @@ body.has-arena .chalk-form select { font-family: var(--hand); font-size: 1.05rem
 
 /* The join code is a small brass tag in the corner, as it is in the town, so nothing hangs in front of the board. */
 body.has-arena .join-bar {
-  position: fixed; left: 14px; top: 40px; z-index: 6; margin: 0; width: auto; max-width: 340px;
-  display: flex; align-items: center; gap: 12px; padding: 8px 12px;
+  position: fixed; left: 10px; top: 8px; z-index: 6; margin: 0; width: auto; max-width: 340px;
+  display: flex; align-items: center; gap: 10px; padding: 5px 8px;
 }
-body.has-arena .join-bar img { width: 64px; height: 64px; }
-body.has-arena .join-bar .room-code { font-size: 24px; }
+body.has-arena .join-bar img { width: 52px; height: 52px; }
+body.has-arena .join-bar .room-code { font-size: 20px; }
 body.has-arena .join-bar #join-link, body.has-arena .join-bar .eyebrow { display: none; }
 body.has-arena main { padding-top: clamp(64px, 8vh, 92px); }
 body.has-arena .stage .take { font-size: 1.95em; }

@@ -61,7 +61,7 @@
   /* A tall or narrow screen: the tray spans the bottom and the join card moves up under the HUD. */
   @media (max-aspect-ratio: 1/1), (max-width: 900px) {
     body.in-town #stage { left: 12px; right: 12px; width: auto; bottom: 12px; max-height: 46vh; }
-    body.in-town .join-bar { left: auto; right: 12px; top: 58px; bottom: auto; padding: 6px 10px; gap: 8px; }
+    body.in-town .join-bar { left: auto; right: 12px; top: auto; bottom: calc(46vh + 20px); padding: 6px 10px; gap: 8px; }
     body.in-town .join-bar #join-link { display: none; }
     body.in-town .join-bar img { width: 56px; height: 56px; }
     body.in-town .join-bar .room-code { font-size: 22px; }
@@ -75,7 +75,9 @@
   .vote-open select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .theme-form select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 2px solid var(--toast-trim); background: var(--paper-2); color: var(--ink); }
   body.in-town #stage .primary { background: var(--toast-matcha); color: var(--toast-wood-edge); font-size: 18px; }
-  body.in-town #toast-error { position: absolute; left: 50%; top: 56px; transform: translateX(-50%); z-index: 4; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-danger-ink, #7A1F12); border-radius: 12px; padding: 8px 14px; }
+  /* Errors have their own slot along the bottom, clear of the clock and the plaques, and leave on their own. */
+  body.has-arena #toast-error { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); z-index: 8; pointer-events: none; }
+  body.in-town #toast-error { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; pointer-events: none; background: var(--paper); border: 3px solid var(--toast-danger-ink, #7A1F12); border-radius: 12px; padding: 8px 14px; }
 
 /* The host tray's pick-a-game buttons sit in a two-column grid so every game stays visible on
    a standard laptop screen instead of pushing the last button under the scroll edge. */

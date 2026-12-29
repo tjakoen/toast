@@ -91,7 +91,9 @@ export function frameStep() {
   else if (tray && v.w > 900) inR = tray.getBoundingClientRect().width + 28;
   const aw = Math.max(120, v.w - inR), ah = Math.max(120, v.h - inT - inB);
   let L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
-  if (camera.map) {
+  // While a vote is open the whole town stays in view, so the call can see every circle.
+  const whole = camera.map || !!S.lastSync?.ends;
+  if (whole) {
     const r = townExtent();
     L = r.left; T = r.top; R = r.left + r.width; B = r.top + r.height;
   } else {
@@ -105,8 +107,9 @@ export function frameStep() {
     L -= pad; R += pad; T -= pad * 0.9; B += pad * 0.45;
   }
   const lo = camera.fitZ || 0.3;
-  const hi = Math.min(1.5, lo * 1.1);
-  const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB, r: inR }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: camera.map, margin: camera.map ? 0.97 : 1 });
+  // Close in on the group so a call can find its own toast; map mode and a spread-out room zoom back out.
+  const hi = Math.min(1.5, lo * 1.6);
+  const m = ToastCamera.frame({ view: v, inset: { t: inT, b: inB, r: inR }, rect: { L, T, R, B }, z: camera.z, lo, hi, free: whole, margin: whole ? 0.97 : 1 });
   camera.z = m.z; camera.x += m.dx; camera.y += m.dy;
   applyCamera();
 }

@@ -92,7 +92,6 @@ function host(state: RoomState, open: string): string {
     const answered = Object.keys(game.answers).filter((id) => ids.has(id)).length;
     return `${open}
       ${head}
-      ${board}
       <p class="clash-meta"><strong>${esc(clue.category)}</strong> for ${clue.value}</p>
       <blockquote class="take question">${esc(clue.text)}</blockquote>
       <p class="status">${answered} of ${online.length} answered</p>
@@ -103,7 +102,6 @@ function host(state: RoomState, open: string): string {
   if (state.phase === 'reveal' && clue && game.result) {
     return `${open}
       ${head}
-      ${board}
       <p class="clash-meta"><strong>${esc(clue.category)}</strong> for ${clue.value}</p>
       <blockquote class="take question">${esc(clue.text)}</blockquote>
       <div class="answer-reveal">

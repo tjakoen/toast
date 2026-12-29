@@ -102,6 +102,14 @@
       startError.textContent = 'Room ' + code + ' was created in another browser. Open the host screen there.';
       return;
     }
+    // A passing error clears itself, so it never sits on the screen for the rest of the game.
+    let errorTimer = 0;
+    new MutationObserver(() => {
+      const box = document.getElementById('toast-error');
+      if (!box || !box.textContent) return;
+      clearTimeout(errorTimer);
+      errorTimer = setTimeout(() => { const now = document.getElementById('toast-error'); if (now) now.textContent = ''; }, 6000);
+    }).observe(document.getElementById('room'), { childList: true, subtree: true, characterData: true });
     start.hidden = true;
     document.getElementById('room-code-big').replaceChildren(...[...code].map((c) => Object.assign(document.createElement('span'), { className: 'tile', textContent: c })));
     document.getElementById('join-link').href = '/play?code=' + code;

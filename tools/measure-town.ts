@@ -3,8 +3,9 @@
 //
 //   bun run measure:town
 //
-// It drives headless Chromium on the real GPU and prints which renderer it got. A phone viewport on a
-// laptop is not a phone; measure that by opening the page with ?fps on the device itself.
+// It drives headless Chromium on the real GPU and prints which renderer it got. The simulated phone is a
+// phone-sized window with the processor slowed four times; it keeps the laptop's GPU, so a real device
+// can still differ, and opening a page with ?fps on one shows its own numbers.
 
 import { spawn } from 'node:child_process';
 import { loadavg } from 'node:os';
@@ -28,8 +29,10 @@ async function ready() {
   throw new Error('wrangler dev did not start');
 }
 
-async function measure(page: Page, label: string) {
+/** `slowdown` divides the processor's speed, which is how a mid-range phone is stood in for here. */
+async function measure(page: Page, label: string, slowdown = 1) {
   const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
   await cdp.send('Performance.enable');
   const read = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   await page.bringToFront();
@@ -46,6 +49,7 @@ async function measure(page: Page, label: string) {
     requestAnimationFrame(tick);
   }), SECONDS * 1000);
   const after = await read();
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   await cdp.detach();
   const sorted = [...frames].sort((a, b) => a - b);
   const at = (q: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]!.toFixed(1);
@@ -95,6 +99,10 @@ try {
   await host.waitForTimeout(3000);
   await measure(host, 'host town, 16 players');
   await measure(phone, 'phone town, 16 players, idle');
+  await measure(phone, 'simulated mid-range phone (4x slower), 16 players, idle', 4);
+  await phone.keyboard.down('ArrowRight');
+  await measure(phone, 'simulated mid-range phone (4x slower), 16 players, walking', 4);
+  await phone.keyboard.up('ArrowRight');
   console.log(`load averages after: ${loadavg().map((n) => n.toFixed(1)).join(' ')}`);
   for (const ws of bots) ws.close();
 } finally {

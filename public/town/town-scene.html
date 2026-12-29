@@ -270,6 +270,8 @@
 @keyframes leaf{0%{transform:translate(0,-30px) rotate(0)}25%{transform:translate(calc(var(--dr) * .6),26vh) rotate(160deg)}50%{transform:translate(calc(var(--dr) * -.3),52vh) rotate(300deg)}100%{transform:translate(var(--dr),110vh) rotate(620deg)}}
 @media (prefers-reduced-motion: reduce){.bb>img,.bb.tree>img,.puff,.fountain .dr,.fountain .rp,.leaves{animation:none !important}.leaves{display:none}}
 
+.bb.unseen>img,.bb.unseen .frm,.bb.unseen .swing-seat,.puff.unseen{animation-play-state:paused !important}
+
 /* A step is one full cycle that starts and ends at rest, so a walk can finish on a cycle boundary instead of snapping. */
 .pm.walk .lg.L,.pm.stopping .lg.L{animation:legW .72s ease-in-out infinite}
 .pm.walk .lg.R,.pm.stopping .lg.R{animation:legW .72s ease-in-out -.36s infinite}

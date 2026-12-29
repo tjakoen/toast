@@ -56,6 +56,13 @@ async function boot() {
   window.Town.resolve({ toast: previewToast, toastFor: (avatar, w, theme) => previewToast(avatar, w, hatForSeason(theme === 'oven' ? '' : theme)), bases: Object.keys(S.meta.chars), hats: S.meta.pickHats ?? Object.keys(S.meta.hats), hatBases: Object.keys(S.meta.chars).filter((b) => S.meta.chars[b].crownX !== undefined), meta: S.meta });
   S.stage = root.querySelector('.stage');
   S.cam = root.querySelector('.cam');
+  // Scenery the camera cannot see stops animating: style work is most of a frame on a slow phone.
+  if ('IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((entries) => {
+      for (const e of entries) e.target.classList.toggle('unseen', !e.isIntersecting);
+    }, { rootMargin: '120px' });
+    for (const el of root.querySelectorAll('.world .bb:not(.rl), .world .puff, .leaves i')) seen.observe(el);
+  }
   const tickTownClock = () => {
     const hour = root.querySelector('.townclock .ch.hour');
     const minute = root.querySelector('.townclock .ch.minute');

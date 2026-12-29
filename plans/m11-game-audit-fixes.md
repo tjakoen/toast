@@ -84,9 +84,10 @@ Small fixes to things players see as broken come first. The two scoring steps wa
 9. **Quiet the arena while a phone owes an answer (K) (done 2026-12-30).** The pad folds away while a
    phone still has a vote, guess, answer or bet to send, and returns once it is in. Narrow screens drop
    the keyboard hint.
-10. **Measure the town on a quiet machine and a real phone (M).** Optimise only if the median frame is over
-    16.7 ms there. Mac done 2026-12-30: median 16.7 ms with 1 and 16 players, so nothing to optimise
-    there. The real phone is still to be measured (open a page with ?fps).
+10. **Measure the town on a quiet machine and a real phone (M) (done 2026-12-30).** Optimise only if the
+    median frame is over 16.7 ms there. The owner accepted a simulated phone in place of a real one. The
+    Mac holds 16.7 ms; a phone slowed four times went from 17.2 to 16.8 ms after pausing off-screen
+    scenery, and still drops some frames (p95 34 ms).
 
 ## Decisions for Tjakoen
 

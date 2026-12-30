@@ -6,6 +6,9 @@ export const MAX_FRAME_BYTES = 4096;
 /** Messages per second one socket may sustain, and the burst it may spend at once. */
 export const MESSAGE_RATE = 30;
 export const MESSAGE_BURST = 60;
+/** A seated player cut off twice within this stays off. A network stall needs longer than this to
+ * queue a second burst, so it cannot be refused twice; a client stuck flooding is. */
+export const FLOOD_AGAIN_MS = 5000;
 /** The most sockets one room accepts: every player, a few host screens and a few spectators. */
 export const MAX_SOCKETS = 400;
 /** Rooms one address may create per window, and how long the window is. */
@@ -20,6 +23,13 @@ export function take(bucket: Bucket | undefined, now: number, rate = MESSAGE_RAT
   const tokens = Math.min(burst, b.tokens + Math.max(0, now - b.at) / 1000 * rate);
   if (tokens < 1) return { bucket: { tokens, at: now }, ok: false };
   return { bucket: { tokens: tokens - 1, at: now }, ok: true };
+}
+
+/** The close code for a socket that emptied its bucket. A phone's queued steps arrive all at once
+ * after a network stall, so a player's first cut is 1013, which htmx retries. 1008 it does not.
+ * A hostile client ignores both, so the bucket stays the limit. */
+export function floodCloseCode(seated: boolean, lastCut: number | undefined, now: number): 1013 | 1008 {
+  return seated && (lastCut === undefined || now - lastCut >= FLOOD_AGAIN_MS) ? 1013 : 1008;
 }
 
 export function frameBytes(raw: string | ArrayBuffer): number {

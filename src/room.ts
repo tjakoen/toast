@@ -6,7 +6,7 @@ import { arenaMove, arenaPunch, arenaUse } from './arena.ts';
 import { arenaState, errorUpdate, hostAwayUpdate, hostPromoUpdate, hostVoteUpdate, townState, viewFor } from './fragments.ts';
 import { EMOTES, GAMES, RINGS, THEMES, type Emote, type GameId, type HotTakesMode, type Phase, type RoomState, type RoomTheme } from './state-types.ts';
 import { HOST_GRACE_MS, RoomError, actGame, advanceGame, autoAdvance, autoReveal, bump, claimHost, closeElection, closePodium, closeTown, configureGame, createRoom, disconnect, electionWinner, emote, handOver, hydrate, join, jumpTo, kick, openElection, openPodium, openTown, resetSession, resumeTimers, scheduleElection, setAutoAdvance, setAutoReveal, setRoomTheme, setWatching, skipTown, startGame, voteHost, walk } from './room-state.ts';
-import { MAX_FRAME_BYTES, MAX_SOCKETS, frameBytes, take, type Bucket } from './limits.ts';
+import { MAX_FRAME_BYTES, MAX_SOCKETS, frameBytes, floodCloseCode, take, type Bucket } from './limits.ts';
 import { VALID_HOST_KEY } from './helpers.ts';
 import type { AdvanceExpect, ConfigureOptions, GameOptions, PlayerAction } from './game-module.ts';
 
@@ -489,6 +489,9 @@ export class RoomDO extends DurableObject<Env> {
 
   /** One token bucket per socket, in memory: a hibernated room starts every socket with a full one. */
   private readonly buckets = new Map<string, Bucket>();
+  /** Sockets already told to close, whose queued messages are ignored, and when each player was last cut off. */
+  private readonly cut = new WeakSet<WebSocket>();
+  private readonly lastCut = new Map<string, number>();
 
   override async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
@@ -547,11 +550,16 @@ export class RoomDO extends DurableObject<Env> {
       try { ws.close(1009, 'Message too big'); } catch { /* Already closing. */ }
       return;
     }
-    const spent = take(this.buckets.get(socketId), Date.now());
+    if (this.cut.has(ws)) return;
+    const now = Date.now();
+    const spent = take(this.buckets.get(socketId), now);
     this.buckets.set(socketId, spent.bucket);
     if (!spent.ok) {
-      try { ws.close(1008, 'Too many messages'); } catch { /* Already closing. */ }
-      this.buckets.delete(socketId);
+      const pid = attachment(ws).playerId;
+      const code = floodCloseCode(pid !== null, pid === null ? undefined : this.lastCut.get(pid), now);
+      if (pid !== null) this.lastCut.set(pid, now);
+      this.cut.add(ws);
+      try { ws.close(code, 'Too many messages'); } catch { /* Already closing. */ }
       return;
     }
     const att = attachment(ws);
@@ -680,6 +688,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   override async webSocketClose(ws: WebSocket) {
+    this.buckets.delete(this.ctx.getTags(ws)[0]!);
     const att = attachment(ws);
     const s = await this.existing();
     if (!s) return;

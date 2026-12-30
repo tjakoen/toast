@@ -730,3 +730,29 @@ describe('an Estimate It game through the socket', () => {
     expect(a.last('Closest!')).toBeDefined();
   });
 });
+
+describe('a burst after a network stall', () => {
+  // A stalled phone's queued steps arrive in one go; wrangler dev closed it from about 6 s of walking.
+  const burst = async (ws: FakeSocket) => { for (let i = 0; i < 90; i++) await say(ws, { t: 'move', x: 1000 + i, y: 900 }); };
+
+  test('a seated phone is closed with a code it retries, and can walk again once back', async () => {
+    const first = await player('Ana', 'ana');
+    await burst(first);
+    expect(first.closed).toEqual([1013, 'Too many messages']);
+    await room.webSocketClose(first as never);
+    const back = await player('Ana', 'ana');
+    await say(back, { t: 'move', x: 1200, y: 900 });
+    expect(back.closed).toBeNull();
+    expect((await stored()).players.ana!.online).toBe(true);
+  });
+
+  test('cut off again straight away it stays off, and a socket with no seat gets no retry', async () => {
+    await burst(await player('Ana', 'ana'));
+    const again = await player('Ana', 'ana');
+    await burst(again);
+    expect(again.closed?.[0]).toBe(1008);
+    const stranger = await connect('play');
+    await burst(stranger);
+    expect(stranger.closed?.[0]).toBe(1008);
+  });
+});

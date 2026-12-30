@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { MAX_FRAME_BYTES, MESSAGE_BURST, frameBytes, secureRandom, take, windowLimiter } from './limits.ts';
+import { MAX_FRAME_BYTES, MESSAGE_BURST, frameBytes, secureRandom, take, windowLimiter, FLOOD_AGAIN_MS, floodCloseCode } from './limits.ts';
 
 describe('the token bucket', () => {
   test('lets a burst through and then refuses', () => {
@@ -27,6 +27,12 @@ describe('the token bucket', () => {
     for (let i = 0; i < 2000; i++) { const r = take(phone, i * 45); phone = r.bucket; if (!r.ok) refused++; }
     expect(refused).toBe(0);
   });
+});
+test('a player gets one retry, a second cut soon after and a stranger get none', () => {
+  expect(floodCloseCode(true, undefined, 1000)).toBe(1013);
+  expect(floodCloseCode(true, 1000, 1000 + FLOOD_AGAIN_MS)).toBe(1013);
+  expect(floodCloseCode(true, 1000, 999 + FLOOD_AGAIN_MS)).toBe(1008);
+  expect(floodCloseCode(false, undefined, 1000)).toBe(1008);
 });
 test('frames over the cap are measured in bytes', () => {
   expect(frameBytes('x'.repeat(MAX_FRAME_BYTES))).toBe(MAX_FRAME_BYTES);

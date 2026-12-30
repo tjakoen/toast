@@ -210,8 +210,9 @@ async function playRoom(size: number): Promise<Result> {
   }
   clearInterval(loop);
 
-  // The server closes a socket that floods it (src/limits.ts), so losing the spammer to 1008 is the rule working.
-  const cutOff = (b: Bot) => b.role === 'hog' && b.c.closed?.code === 1008;
+  // The server closes a socket that floods it (src/limits.ts), so losing the spammer is the rule working.
+  // Its first cut is 1013, as for any seated player; this bot does not come back for a second.
+  const cutOff = (b: Bot) => b.role === 'hog' && b.c.closed?.code === 1013;
   if (spam && !cutOff(hog)) problems.push('the spammer was never cut off');
   const online = bots.filter((b) => !b.c.closed).length;
   if (reconnects.some((r) => r.includes('FAILED'))) problems.push(`reconnects: ${reconnects.filter((r) => r.includes('FAILED')).slice(0, 3).join('; ')}`);

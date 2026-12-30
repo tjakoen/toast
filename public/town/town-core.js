@@ -17,6 +17,11 @@ export const HUD_CSS = `
   .hud,.ui{position:absolute;z-index:6;color:var(--plaque-text,#FBEFD2);font-family:Redaction,'Times New Roman',Georgia,serif}
   .plq{border:22px solid transparent;border-image:url(/art/plaque-brass.webp) 40 46 fill / 22px 24px stretch;padding:0 4px;display:flex;align-items:center}
   .plq.s{border-width:12px;border-image-width:12px 14px;padding:0 6px}
+  /* The title holds two lines, so its frame is thinner than the other small plaques. */
+  .plq.s.title{border-width:8px 9px;border-image-width:10px 12px;padding:0 3px;line-height:1.2;font-family:Redaction,Georgia,serif}
+  /* On a narrow phone the map button gives up width so the title fits beside it. */
+  @media (max-width:420px){.ui.top .mini{width:76px;height:56px}.ui.top .mini img{width:70px;height:50px}.ui.top{gap:5px}}
+  @media (max-width:340px){.ui.top .me{width:48px}.ui.top .me span + span{display:none}}
   .hud .tit{font:400 30px var(--font-accent,Redaction),Redaction,serif;color:var(--toast-glow,#F3D27A);text-shadow:0 2px 0 var(--toast-wood-edge,#3E2414)}
   .gold{color:var(--toast-glow,#F3D27A)}
   .hud.clock{right:14px;top:10px}

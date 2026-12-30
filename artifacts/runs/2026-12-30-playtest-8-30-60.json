@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-30",
+  "seconds": 69,
+  "results": [
+    {
+      "size": 8,
+      "ok": false,
+      "problems": [
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s",
+        "3 players ended disconnected: Bot000(hog, code 1008), Bot002(flaky, code 1000), Bot006(flaky, code 1000) [reconnects: Bot006 ok, Bot002 ok, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 0.1,
+        "calmFramesPerSec": 9.2,
+        "calmKBPerSec": 10.9,
+        "spamFramesPerSec": 9.6,
+        "spamKBPerSec": 10.5,
+        "gameFramesPerSec": 6.2,
+        "gameKBPerSec": 11.7,
+        "maxFrameKB": 4.2,
+        "echoP50ms": 94,
+        "echoP95ms": 312,
+        "convergenceP50ms": 30,
+        "convergenceP95ms": 302,
+        "convergenceMaxMs": 501,
+        "harnessLagP95ms": 35,
+        "errorFragments": 9,
+        "online": 5,
+        "drops": 3
+      }
+    },
+    {
+      "size": 30,
+      "ok": false,
+      "problems": [
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s; Bot010 FAILED Error: the socket did not open in 8 s",
+        "4 players ended disconnected: Bot000(hog, code 1008), Bot002(flaky, code 1000), Bot006(flaky, code 1000), Bot010(flaky, code 1000) [reconnects: Bot002 ok, Bot010 ok, Bot006 ok, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 0.3,
+        "calmFramesPerSec": 8,
+        "calmKBPerSec": 28.1,
+        "spamFramesPerSec": 8.6,
+        "spamKBPerSec": 29.7,
+        "gameFramesPerSec": 6.9,
+        "gameKBPerSec": 25.8,
+        "maxFrameKB": 9.1,
+        "echoP50ms": 118,
+        "echoP95ms": 245,
+        "convergenceP50ms": 75,
+        "convergenceP95ms": 373,
+        "convergenceMaxMs": 1798,
+        "harnessLagP95ms": 32,
+        "errorFragments": 79,
+        "online": 26,
+        "drops": 4
+      }
+    },
+    {
+      "size": 60,
+      "ok": false,
+      "problems": [
+        "reconnects: Bot002 FAILED Error: the socket did not open in 8 s; Bot006 FAILED Error: the socket did not open in 8 s; Bot010 FAILED Error: the socket did not open in 8 s",
+        "4 players ended disconnected: Bot000(hog, code 1008), Bot002(flaky, code 1000), Bot006(flaky, code 1000), Bot010(flaky, code 1000) [reconnects: Bot002 ok, Bot010 ok, Bot006 ok, Bot002 FAILED Error: the socket did not open in 8 s, Bot006 FAILED Error: the socket did not open in 8 s, Bot010 FAILED Error: the socket did not open in 8 s]"
+      ],
+      "metrics": {
+        "joinSeconds": 0.3,
+        "calmFramesPerSec": 4.8,
+        "calmKBPerSec": 16.5,
+        "spamFramesPerSec": 8.1,
+        "spamKBPerSec": 29.4,
+        "gameFramesPerSec": 5.8,
+        "gameKBPerSec": 23.8,
+        "maxFrameKB": 12.7,
+        "echoP50ms": 112,
+        "echoP95ms": 322,
+        "convergenceP50ms": 138,
+        "convergenceP95ms": 2196,
+        "convergenceMaxMs": 4722,
+        "harnessLagP95ms": 32,
+        "errorFragments": 208,
+        "online": 56,
+        "drops": 4
+      }
+    }
+  ]
+}

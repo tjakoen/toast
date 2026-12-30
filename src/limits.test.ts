@@ -17,6 +17,16 @@ describe('the token bucket', () => {
     for (let i = 0; i < 1000; i++) { const r = take(b, i * 50); b = r.bucket; if (!r.ok) refused++; }
     expect(refused).toBe(0);
   });
+  // The playtest's spammer sends 100 steps a second. A phone walking and punching sends far fewer.
+  test('a 100 a second spammer is cut off within a second, a busy phone never is', () => {
+    let b; let refusedAt = -1;
+    for (let at = 0; at < 5000 && refusedAt < 0; at += 10) { const r = take(b, at); b = r.bucket; if (!r.ok) refusedAt = at; }
+    expect(refusedAt).toBeGreaterThan(0);
+    expect(refusedAt).toBeLessThan(1000);
+    let phone; let refused = 0;
+    for (let i = 0; i < 2000; i++) { const r = take(phone, i * 45); phone = r.bucket; if (!r.ok) refused++; }
+    expect(refused).toBe(0);
+  });
 });
 test('frames over the cap are measured in bytes', () => {
   expect(frameBytes('x'.repeat(MAX_FRAME_BYTES))).toBe(MAX_FRAME_BYTES);

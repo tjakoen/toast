@@ -1,6 +1,6 @@
 // A playtest: a swarm of scripted players uses a real room the way a team would. They walk the
 // town, steer into a circle, vote, play two full Hot Takes games with punches and item grabs
-// under them, drop and rejoin mid-game, and one of them spams the socket. Several rooms of
+// under them, drop and rejoin mid-game, and one of them spams the socket until it is cut off. Several rooms of
 // different sizes run at the same time, so the server is judged under simultaneous load.
 //
 //   bun run playtest                      rooms of 8, 30 and 60 at once (the gate)
@@ -210,9 +210,12 @@ async function playRoom(size: number): Promise<Result> {
   }
   clearInterval(loop);
 
+  // The server closes a socket that floods it (src/limits.ts), so losing the spammer to 1008 is the rule working.
+  const cutOff = (b: Bot) => b.role === 'hog' && b.c.closed?.code === 1008;
+  if (spam && !cutOff(hog)) problems.push('the spammer was never cut off');
   const online = bots.filter((b) => !b.c.closed).length;
   if (reconnects.some((r) => r.includes('FAILED'))) problems.push(`reconnects: ${reconnects.filter((r) => r.includes('FAILED')).slice(0, 3).join('; ')}`);
-  const gone = bots.filter((b) => b.c.closed).map((b) => `${b.name}(${b.role}, code ${b.c.closed!.code})`);
+  const gone = bots.filter((b) => b.c.closed && !cutOff(b)).map((b) => `${b.name}(${b.role}, code ${b.c.closed!.code})`);
   if (gone.length) problems.push(`${gone.length} players ended disconnected: ${gone.slice(0, 4).join(', ')} [reconnects: ${reconnects.join(', ') || 'none ran'}]`);
   const errors = bots.flatMap((b) => b.errors).filter(Boolean);
   const unexpected = errors.filter((e) => !/earlier phase|earlier game|replaced|sit this vote out|A game is running|already here|No Hot Takes|arena opens|Voting is not open|earlier take|Waiting for|town is open/.test(e));
@@ -231,7 +234,7 @@ async function playRoom(size: number): Promise<Result> {
       echoP50ms: pct(echo, 0.5), echoP95ms: pct(echo, 0.95),
       convergenceP50ms: pct(convergence, 0.5), convergenceP95ms: pct(convergence, 0.95), convergenceMaxMs: Math.max(0, ...convergence),
       harnessLagP95ms: Math.max(0, pct(lag, 0.95)),
-      errorFragments: errors.length, online, drops: size - online,
+      errorFragments: errors.length, online, drops: size - online - (cutOff(hog) ? 1 : 0),
     },
   };
   host.close();
